@@ -12,7 +12,7 @@
   --color-mute: #475569; /* secondary text */
   --color-accent: #ffce00; /* secondary buttons / highlighted */
   --color-accent-dark: #f2c200; /* hover on yellow buttons */
-  --color-ink-dark: #1d3258; /* hover on navy buttons, night panels */
+  --color-ink-dark: #1d3258; /* hover on navy buttons */
   --color-sky-bottom: #aacfee; /* bottom of the sky gradient (top is paper-dim) */
 
   /* Fallback colours for talk types the programme gives no colour for */
@@ -231,6 +231,491 @@ aside :is(h1, h2, h3, h4) {
 }
 .session-collapse.is-leaving > * {
   overflow: hidden;
+}
+
+/* ---------- People cards ("My people" map) ----------
+   A deck of cards: the current one in the middle, the ones before it fanned out to the left and
+   the ones after it to the right (positions come from fanStyle() in PeopleCarousel.tsx through
+   --x, --ry, --s and --z). Cards move and flip with a slight overshoot (--ease-spring), slower than
+   the rest of the UI on purpose. */
+.pdeck {
+  --ease-spring: cubic-bezier(0.34, 1.36, 0.64, 1);
+  --cw: 272px;
+  --ch: 440px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.pdeck-dashes {
+  display: flex;
+  gap: 6px;
+  max-width: calc(100% - 32px);
+  color: var(--color-ink);
+}
+.pdeck-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(320px, calc(100% - 32px));
+  height: 22px;
+  color: var(--color-ink);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.pdeck-progress-track {
+  flex: 1;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: color-mix(in srgb, currentColor 20%, transparent);
+}
+.pdeck-progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: currentColor;
+  transition: width 350ms var(--ease-spring);
+}
+.pdeck-progress-count {
+  flex: none;
+}
+.pdeck-dashes button {
+  display: grid;
+  align-items: center;
+  width: 24px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transition: width 350ms var(--ease-spring);
+}
+.pdeck-dashes button::before {
+  content: "";
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: color-mix(in srgb, currentColor 20%, transparent);
+  transition: background-color 300ms;
+}
+.pdeck-dashes button:hover::before {
+  background: color-mix(in srgb, currentColor 40%, transparent);
+}
+.pdeck-dashes button.is-past::before {
+  background: color-mix(in srgb, currentColor 55%, transparent);
+}
+.pdeck-dashes button.is-on {
+  width: 40px;
+}
+.pdeck-dashes button.is-on::before {
+  background: currentColor;
+}
+.pdeck-dashes button:focus-visible,
+.pdeck-stage:focus-visible,
+.pcard button:focus-visible,
+.pdeck-nav button:focus-visible {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+.pdeck-stage {
+  position: relative;
+  width: 100%;
+  height: calc(var(--ch) + 48px);
+  margin-top: 8px;
+  perspective: 1600px;
+  touch-action: pan-y;
+  user-select: none;
+  border-radius: 22px;
+}
+
+.pcard {
+  --c-bg: var(--color-paper);
+  --c-ink: var(--color-ink);
+  --c-dot: var(--color-ink);
+  --c-tint: color-mix(in srgb, var(--color-ink) 8%, transparent);
+  position: absolute;
+  top: 24px;
+  left: 50%;
+  width: var(--cw);
+  height: var(--ch);
+  margin-left: calc(var(--cw) / -2);
+  transform: translateX(calc(var(--x) * var(--cw))) translateZ(calc(var(--z) * 1px)) rotateY(var(--ry)) scale(var(--s));
+  transform-style: preserve-3d;
+  cursor: pointer;
+  transition:
+    transform 600ms var(--ease-spring),
+    opacity 400ms ease;
+}
+.pcard.is-far {
+  pointer-events: none;
+}
+/* the app's colours, used in turn */
+.pcard.look-0 {
+  --c-bg: var(--color-paper-dim);
+  --c-tint: color-mix(in srgb, var(--color-ink) 10%, transparent);
+}
+.pcard.look-1 {
+  --c-bg: var(--color-paper);
+}
+.pcard.look-2 {
+  --c-bg: color-mix(in srgb, var(--color-accent) 22%, var(--color-paper));
+  --c-ink: var(--color-fg);
+  --c-tint: color-mix(in srgb, var(--color-fg) 9%, transparent);
+}
+.pcard.look-3 {
+  --c-bg: var(--color-ink);
+  --c-ink: var(--color-paper);
+  --c-dot: var(--color-sky-bottom);
+  --c-tint: color-mix(in srgb, var(--color-paper) 14%, transparent);
+}
+.pcard.look-4 {
+  --c-bg: var(--color-sky-bottom);
+  --c-ink: var(--color-ink-dark);
+  --c-dot: var(--color-ink-dark);
+  --c-tint: color-mix(in srgb, var(--color-ink-dark) 12%, transparent);
+}
+
+.pcard-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 700ms var(--ease-spring);
+}
+.pcard:not(.is-active):hover .pcard-inner {
+  transform: translateY(-10px);
+}
+.pcard.is-flipped .pcard-inner {
+  transform: rotateY(180deg);
+}
+.pface {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 18px 18px;
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--c-bg);
+  color: var(--c-ink);
+  backface-visibility: hidden;
+  box-shadow:
+    inset 0 1px rgb(255 255 255 / 0.35),
+    0 22px 44px -16px rgb(20 32 58 / 0.4),
+    0 2px 6px rgb(0 0 0 / 0.06);
+  transition: filter 400ms;
+}
+.pcard:not(.is-active) .pface {
+  filter: saturate(0.85) brightness(0.97);
+}
+.pface-back {
+  padding-top: 22px;
+  transform: rotateY(180deg);
+}
+
+.pcard-art {
+  position: relative;
+  flex: none;
+  height: 130px;
+  margin-bottom: 16px;
+  overflow: hidden;
+  border-radius: 12px;
+  color: var(--c-dot);
+}
+.pcard-art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.pcard-num {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--c-bg);
+  color: var(--c-ink);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.pcard-q {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0.75;
+  outline: none;
+}
+.pcard-a {
+  margin: 6px 0 0;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.22;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+/* the person's place: wraps rather than being cut off */
+.pcard-aff {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.35;
+  opacity: 0.75;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+/* "First talk": when and where to catch them, at the foot of the card */
+.pcard-for {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: auto 0 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--c-tint);
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+.pcard-for-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-top: -1px;
+  border-radius: 50%;
+  background: var(--c-ink);
+  color: var(--c-bg);
+}
+.pcard-next {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+}
+.pcard-next-k {
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.7;
+}
+.pcard-next strong {
+  display: -webkit-box;
+  overflow: hidden;
+  font-weight: 600;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+}
+.pcard-next small {
+  font-size: 12px;
+  opacity: 0.8;
+}
+.pcard-for + .pcard-foot {
+  margin-top: 0;
+}
+/* the talk count and "More" sit at the bottom of the card */
+.pcard-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 34px;
+  margin-top: auto;
+  padding-top: 12px;
+}
+.pcard-tone {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: var(--c-tint);
+  font-size: 12px;
+  font-weight: 600;
+}
+.pcard-flip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--c-tint);
+  color: var(--c-ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: scale 150ms var(--ease-out);
+}
+.pcard-flip svg {
+  transition: transform 450ms var(--ease-spring);
+}
+.pcard-flip:hover svg {
+  transform: rotate(180deg);
+}
+.pcard-flip:active {
+  scale: 0.96;
+}
+.pcard-common {
+  margin: 6px 0 0;
+  font-size: 12px;
+  opacity: 0.75;
+}
+.pcard-back {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  margin: 14px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.pcard-back li {
+  position: relative;
+  padding-left: 18px;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.pcard-back li::before {
+  content: "";
+  position: absolute;
+  top: 0.5em;
+  left: 2px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.55;
+}
+.pcard-back strong {
+  display: block;
+  font-weight: 600;
+}
+.pcard-back small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  opacity: 0.75;
+}
+/* after a flip, the first few talks rise in one after another */
+.pcard.is-flipped .pcard-back li {
+  animation: pcard-rise 400ms both;
+}
+.pcard.is-flipped .pcard-back li:nth-child(1) {
+  animation-delay: 250ms;
+}
+.pcard.is-flipped .pcard-back li:nth-child(2) {
+  animation-delay: 320ms;
+}
+.pcard.is-flipped .pcard-back li:nth-child(3) {
+  animation-delay: 390ms;
+}
+@keyframes pcard-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+.pdeck-nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 360px;
+}
+.pdeck-prev,
+.pdeck-next {
+  border: 0;
+  cursor: pointer;
+  transition: scale 150ms var(--ease-out);
+}
+.pdeck-prev {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-control);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  box-shadow: inset 0 0 0 1px var(--color-ink);
+}
+.pdeck-prev:hover:not(:disabled) {
+  background: var(--color-paper-dim);
+}
+.pdeck-prev:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.pdeck-next {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  height: 52px;
+  padding: 0 24px;
+  border-radius: var(--radius-control);
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+}
+.pdeck-next:hover {
+  background: var(--color-ink-dark);
+}
+.pdeck-next-k {
+  font-weight: 500;
+  opacity: 0.65;
+}
+.pdeck-next-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pdeck-arrow {
+  flex: none;
+  transition: transform 250ms var(--ease-spring);
+}
+.pdeck-arrow.is-back {
+  rotate: 180deg;
+}
+.pdeck-next:hover .pdeck-arrow {
+  transform: translateX(3px);
+}
+.pdeck-prev:active:not(:disabled),
+.pdeck-next:active {
+  scale: 0.97;
+}
+
+/* Reduced motion: cards swap places and flip without moving through the air */
+@media (prefers-reduced-motion: reduce) {
+  .pcard,
+  .pcard-inner,
+  .pdeck-dashes button,
+  .pdeck-progress-fill,
+  .pcard-flip svg,
+  .pdeck-arrow {
+    transition: none;
+  }
+  .pcard.is-flipped .pcard-back li {
+    animation: none;
+  }
+  .pcard:not(.is-active):hover .pcard-inner {
+    transform: none;
+  }
 }
 
 /* Reduced motion: steps and results still fade, but don't move.

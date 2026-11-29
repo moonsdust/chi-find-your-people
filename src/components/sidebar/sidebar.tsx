@@ -361,7 +361,7 @@ export default function Sidebar({
               ({track.locations.length})
             </span>
             <span
-              className={`${tagSmall} ml-auto min-w-0 ${selectedIndex >= 0 ? "bg-accent text-fg" : "text-ink"}`}
+              className={`${tagSmall} ml-auto min-w-0 ${selectedIndex >= 0 ? "bg-ink text-paper" : "text-ink"}`}
             >
               <span className="truncate">{selectedRoom ?? "All rooms"}</span>
             </span>
@@ -424,7 +424,7 @@ export default function Sidebar({
               Programme details aren’t available right now.
             </p>
           ) : sessions.length === 0 ? (
-            <p className="border border-ink/30 p-6 text-center text-sm text-mute">
+            <p className="rounded-control bg-paper-dim p-6 text-center text-sm text-mute">
               {q
                 ? `Nothing in this track matches “${q}”.`
                 : "No sessions match these filters."}

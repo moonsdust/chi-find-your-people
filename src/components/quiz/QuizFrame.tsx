@@ -51,7 +51,7 @@ export function QuizFrame({ id, title, step, total, onClose, footer, status = ""
             </p>
             <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-ink/15" aria-hidden="true">
               <div
-                className="h-full origin-left bg-accent transition-transform duration-200 ease-in-out"
+                className="h-full origin-left bg-ink transition-transform duration-200 ease-in-out"
                 style={{ transform: `scaleX(${(step + 1) / total})` }}
               />
             </div>
@@ -143,11 +143,10 @@ export function ChoiceChips<T extends string | number>({
   );
 }
 
-/** A talk in a results list: colour square, title, type (and optional extra line). */
-export function TalkLine({ title, typeName, color, extra }: { title: string; typeName: string; color: string; extra?: ReactNode }) {
+/** A talk in a results list: title, type (and optional extra line). */
+export function TalkLine({ title, typeName, extra }: { title: string; typeName: string; color?: string; extra?: ReactNode }) {
   return (
-    <li className="flex gap-2 text-sm leading-snug">
-      <span className="mt-1.5 size-2 shrink-0" style={{ backgroundColor: color }} aria-hidden="true" />
+    <li className="text-sm leading-snug">
       <span>
         {title} <span className="text-xs text-mute">({typeName})</span>
         {extra && <span className="mt-0.5 block text-xs text-mute">{extra}</span>}
@@ -176,13 +175,12 @@ export function TalkDetails({
     <li className="flex items-start gap-2">
       <details className="group/talk min-w-0 flex-1">
         <summary className={`-mx-2 flex cursor-pointer list-none [&::-webkit-details-marker]:hidden gap-2 rounded-control px-2 py-1.5 text-sm leading-snug hover:bg-paper-dim ${focusRing}`}>
-          <span className="mt-1.5 size-2 shrink-0" style={{ backgroundColor: talk.color }} aria-hidden="true" />
           <span className="flex-1">
             <span className="text-fg">{talk.title}</span> <span className="text-xs text-mute">({talk.typeName})</span>
           </span>
           <Chevron className="mt-0.5 group-open/talk:rotate-180" />
         </summary>
-        <div className="mt-1 mb-3 ml-1 space-y-2 border-l-2 border-accent pl-3 text-sm">
+        <div className="mt-1 mb-3 ml-1 space-y-2 border-l-2 border-ink/30 pl-3 text-sm">
           {where && (
             <p className="text-xs">
               <span className="font-semibold">Where: </span>

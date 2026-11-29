@@ -34,7 +34,6 @@ function theme() {
     ink: cssVar("--color-ink"),
     fg: cssVar("--color-fg"),
     mute: cssVar("--color-mute"),
-    accent: cssVar("--color-accent"),
     font: cssVar("--font-sans", undefined, "sans-serif"),
   };
 }
@@ -76,7 +75,7 @@ interface Writer {
   gap: (px: number) => void;
   /** A section heading (e.g. the day); a page may start here, and it stays with the card after it */
   heading: (label: string) => void;
-  /** A card: white box with the yellow bar, sized to what `body` writes. Pages break between cards. */
+  /** A card: white box with a navy outline, sized to what `body` writes. Pages break between cards. */
   card: (body: (c: CardWriter) => void) => void;
 }
 interface CardWriter {
@@ -133,8 +132,8 @@ function layout(ctx: CanvasRenderingContext2D, C: Theme, title: string, subtitle
     const top = y;
     if (!afterHeading) breaks.push(top - 12); // the first card after a heading stays with it
     afterHeading = false;
-    const x = PAD + CARD_PAD + 8; // room for the yellow bar
-    const max = inner - CARD_PAD * 2 - 8;
+    const x = PAD + CARD_PAD;
+    const max = inner - CARD_PAD * 2;
     const talk: CardWriter["talk"] = (t, where) => {
       const start = y;
       text(`${t.title} (${t.typeName})`, x + 28, 24, 400, C.fg, max - 28);
@@ -162,8 +161,6 @@ function layout(ctx: CanvasRenderingContext2D, C: Theme, title: string, subtitle
       ctx.strokeStyle = C.ink;
       ctx.lineWidth = 2;
       ctx.strokeRect(PAD + 1, top + 1, inner - 2, h - 2);
-      ctx.fillStyle = C.accent;
-      ctx.fillRect(PAD, top, 10, h);
       run(true);
     }
     y = top + h + 24;
@@ -172,7 +169,7 @@ function layout(ctx: CanvasRenderingContext2D, C: Theme, title: string, subtitle
   content({ text, gap, heading, card });
 
   breaks.push(y - 12);
-  text("Made with the CHI schedule planner", PAD, 22, 400, C.mute, inner);
+  text("Made with the CHI Find Your People", PAD, 22, 400, C.mute, inner);
   return { height: y + PAD - 22, breaks };
 }
 

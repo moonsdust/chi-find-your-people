@@ -13,7 +13,7 @@ import { useSavedPeople } from "./utils/savedPeople";
 import { Toaster } from "sonner";
 import { buildTracks } from "./types/tracks";
 import { getTopicMap } from "./utils/topicPeople";
-import { myPeopleMap, myScheduleMap, type MapView } from "./utils/myMaps";
+import { myPeopleMap, type MapView } from "./utils/myMaps";
 import { loadJSON, saveJSON } from "./utils/share";
 import type { ID, ProgrammeData } from "./types/programmeData";
 
@@ -23,7 +23,7 @@ const NO_FILTER: SearchFilter = { contentId: null, contentTypeId: null };
     fallback in case that never fires (e.g. transitions switched off), so it's longer than the fade. */
 const PANEL_EXIT_FALLBACK_MS = 300;
 
-/** Which map was showing (everyone, your people, your schedule), so it opens that way next time */
+/** Which map was showing (everyone or your people), so it opens that way next time */
 const MAP_VIEW_KEY = "chi-map-view-mode";
 
 /** Your matches from "Find people like me" (gold on the map), kept so they're still there next visit */
@@ -72,10 +72,10 @@ export default function App() {
   // Memoised so the three.js scene is only rebuilt when the programme actually changes
   let tracks = useMemo(() => (programme ? buildTracks(programme) : []), [programme]);
   let topicMap = useMemo(() => (programme ? getTopicMap(programme) : { topics: [], topicsOf: new Map<ID, number[]>() }), [programme]);
-  // The map on screen: everyone, or one of your own (only your saved people / your schedule's presenters)
+  // The map on screen: everyone, or your saved people
   let [mapView, setMapView] = useState<MapView>(() => {
     const v = loadJSON<MapView>(MAP_VIEW_KEY);
-    return v === "people" || v === "schedule" ? v : "all";
+    return v === "people" ? v : "all";
   });
   let changeMapView = useCallback((v: MapView) => {
     setMapView(v);
@@ -83,13 +83,8 @@ export default function App() {
     setPanel((p) => (p === "track" || p === "search" ? p : null));
   }, []);
   let viewMap = useMemo(
-    () =>
-      mapView === "people"
-        ? myPeopleMap(topicMap, savedPeople)
-        : mapView === "schedule" && programme
-          ? myScheduleMap(topicMap, programme, saved)
-          : topicMap,
-    [mapView, topicMap, savedPeople, saved, programme],
+    () => (mapView === "people" ? myPeopleMap(topicMap, savedPeople) : topicMap),
+    [mapView, topicMap, savedPeople],
   );
 
   // Kept stable (useCallback) because FlowerMap rebuilds the scene when these change
@@ -231,7 +226,7 @@ export default function App() {
           topics={viewMap.topics}
           mapView={mapView}
           onMapViewChange={changeMapView}
-          myCounts={{ people: savedPeople.length, schedule: savedCount(saved) }}
+          myCounts={{ people: savedPeople.length }}
           tracks={tracks}
           programme={programme}
           controlsRef={controlsRef}

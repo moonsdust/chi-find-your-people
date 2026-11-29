@@ -1,11 +1,11 @@
 export const focusRing =
-  "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink";
 
 /* Toggle chips (locations, quiz answers) */
 export const chip =
   "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-control border px-3.5 text-sm " +
   focusRing;
-export const chipOn = "border-accent bg-accent text-fg";
+export const chipOn = "border-ink bg-ink text-paper";
 export const chipOff = "border-ink bg-paper text-ink hover:bg-paper-dim";
 
 /* Regular buttons */
@@ -16,7 +16,11 @@ const btn =
 export const btnPrimary = `${btn} border-ink bg-ink text-paper hover:bg-ink-dark`;
 export const btnSecondary = `${btn} border-ink bg-paper text-ink hover:bg-paper-dim`;
 /** Small "← All tracks" style back button */
-export const btnBack = `${btn} min-h-11 px-3.5 text-sm border-accent bg-accent text-fg hover:bg-accent-dark`;
+export const btnBack = `${btn} min-h-11 px-3.5 text-sm border-ink bg-paper text-ink hover:bg-paper-dim`;
+/** Quiet text button, for actions that shouldn't compete (e.g. "Redo the quiz") */
+export const btnQuiet =
+  "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-control px-3 text-sm text-ink underline-offset-2 hover:underline " +
+  focusRing;
 
 /* Square icon button (e.g. close ✕) */
 export const iconBtn =

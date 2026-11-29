@@ -20,7 +20,6 @@ export interface SceneCallbacks {
   onHoverChange(index: number): void;
   /** Tip (person) under the pointer on the focused flower, or -1. */
   onTipHoverChange?(index: number): void;
-  onPlayingChange(playing: boolean): void;
 }
 
 export interface FlowerScene {
@@ -29,8 +28,6 @@ export interface FlowerScene {
   selectTip(index: number): void;
   /** Tips to draw in gold on each flower (e.g. your matches from "Find people like me"), by flower index */
   setHighlights(tipsByFlower: ReadonlyArray<ReadonlyArray<number>>): void;
-  setPlaying(playing: boolean): void;
-  setNight(night: boolean): void;
   setMode3d(on: boolean): void;
   /** DOM nodes for the tip labels, indexed by tip (null where there's none). Only labels with the `is-shown` class are placed. */
   setLabelElements(els: Array<HTMLElement | null>): void;
@@ -63,8 +60,6 @@ interface FlowerMesh extends FlowerData {
   /** soft filled cup under the strands */
   cupMaterial: THREE.MeshBasicMaterial;
   cupGeometry: THREE.BufferGeometry;
-  cupColorsDay: number[];
-  cupColorsNight: number[];
   /** filaments + anthers: hidden in the overview, shown when hovered or open */
   detail: { opacity: number };
   filamentMaterial: THREE.LineBasicMaterial;
@@ -75,10 +70,6 @@ interface FlowerMesh extends FlowerData {
   fade: { opacity: number };
   petalGeometry: THREE.BufferGeometry;
   pistilGeometry: THREE.BufferGeometry;
-  petalColorsDay: number[];
-  petalColorsNight: number[];
-  pistilColorsDay: number[];
-  pistilColorsNight: number[];
   baseOpacity: number;
   tipMarkers: THREE.Points;
   hitSphere: THREE.Sphere;
@@ -141,6 +132,12 @@ const cupHeightFor = (radius: number) =>
 /** Each flower gets its own shade of blue (hue and lightness shifted per flower, centre stays
     dark) so neighbouring flowers are easy to tell apart. 0 = all the same. */
 const TRACK_TINT = { hue: 0.07, lightness: 0.06 };
+/** Flower `fi`'s shade: a golden-ratio step per flower spreads the shades evenly. Hue is in turns
+    (0-1), lightness in 0-1, both added to the base blue. List view uses this too. */
+export const flowerTint = (fi: number) => {
+  const t = ((fi * 0.618034) % 1) - 0.5;
+  return { hue: t * TRACK_TINT.hue, lightness: t * TRACK_TINT.lightness };
+};
 /** The centre: a smaller pale disc, plus mountain laurel's ring of ten small pockets around it. */
 const CENTRE = {
   discRatio: 0.11,
@@ -787,14 +784,6 @@ function addRivers(scene: THREE.Scene, palette: Palette) {
   scene.add(riverMesh);
 
   return {
-    set(night: boolean) {
-      (material.uniforms.uGlow.value as THREE.Color).copy(
-        hex(night ? palette.blueLight : palette.blueSoft),
-      );
-      (material.uniforms.uCore.value as THREE.Color).copy(
-        hex(night ? palette.bluePale : palette.ink),
-      );
-    },
     dispose() {
       distanceTexture.dispose();
     },
@@ -819,7 +808,7 @@ export function createFlowerScene(
   const viewWidth = () => Math.max(1, host.clientWidth);
   const viewHeight = () => Math.max(1, host.clientHeight);
   const isTouch = window.matchMedia("(pointer:coarse)").matches;
-  // Reduced motion: no auto-rotation, and the camera and 2D/3D switch jump straight to where
+  // Reduced motion: the camera and 2D/3D switch jump straight to where
   // they're going instead of flying there (fades still play). Kept up to date if the setting changes.
   const reducedMotionQuery = window.matchMedia(
     "(prefers-reduced-motion:reduce)",
@@ -941,26 +930,21 @@ export function createFlowerScene(
     const fade = { opacity: 0.95 }; // shared fade value for this flower's layers
 
     // strings: fine strands from the center out to the lobed rim, bowing toward the middle of each lobe
-    const nightInner = hex(palette.ink),
-      nightMid = hex(palette.blueSoft),
-      nightOuter = hex(palette.bluePale),
-      dayInner = hex(palette.ink),
+    const dayInner = hex(palette.ink),
       dayMid = hex(palette.blueMid),
       dayOuter = hex(palette.blueLight);
-    // this track's shade: a golden-ratio step per flower spreads the shades evenly, in [-0.5, 0.5)
-    const tint = ((fi * 0.618034) % 1) - 0.5;
-    for (const c of [dayMid, dayOuter, nightMid, nightOuter])
-      c.offsetHSL(tint * TRACK_TINT.hue, 0, tint * TRACK_TINT.lightness);
+    // this flower's own shade
+    const tint = flowerTint(fi);
+    for (const c of [dayMid, dayOuter]) c.offsetHSL(tint.hue, 0, tint.lightness);
     const color = new THREE.Color();
     const swirl = 0.13;
-    const { petalPositions, petalColorsDay, petalColorsNight } = reuse(
+    const { petalPositions, petalColorsDay } = reuse(
       "petals",
       fi,
       0,
       () => {
         const petalPositions: number[] = [],
-          petalColorsDay: number[] = [],
-          petalColorsNight: number[] = [];
+          petalColorsDay: number[] = [];
         const strandCount =
             PETAL.strandsBase + Math.round(radius * PETAL.strandsPerRadius),
           strandSteps = 14;
@@ -968,8 +952,7 @@ export function createFlowerScene(
           const startAngle =
             (k / strandCount) * Math.PI * 2 + randomBetween(-0.01, 0.01);
           let prev: Vec3 | null = null,
-            prevDay: Vec3 | null = null,
-            prevNight: Vec3 | null = null;
+            prevDay: Vec3 | null = null;
           for (let q = 0; q <= strandSteps; q++) {
             const u = q / strandSteps,
               ph =
@@ -980,22 +963,15 @@ export function createFlowerScene(
               p = cupPoint(ph, u);
             if (u < 0.5) color.copy(dayInner).lerp(dayMid, u * 2);
             else color.copy(dayMid).lerp(dayOuter, (u - 0.5) * 2);
-            const dayR = color.r,
-              dayG = color.g,
-              dayB = color.b;
-            if (u < 0.5) color.copy(nightInner).lerp(nightMid, u * 2);
-            else color.copy(nightMid).lerp(nightOuter, (u - 0.5) * 2);
-            if (prev && prevDay && prevNight) {
+            if (prev && prevDay) {
               petalPositions.push(...prev, ...p);
-              petalColorsDay.push(...prevDay, dayR, dayG, dayB);
-              petalColorsNight.push(...prevNight, color.r, color.g, color.b);
+              petalColorsDay.push(...prevDay, color.r, color.g, color.b);
             }
             prev = p;
-            prevDay = [dayR, dayG, dayB];
-            prevNight = [color.r, color.g, color.b];
+            prevDay = [color.r, color.g, color.b];
           }
         }
-        return { petalPositions, petalColorsDay, petalColorsNight };
+        return { petalPositions, petalColorsDay };
       },
     );
 
@@ -1080,12 +1056,9 @@ export function createFlowerScene(
       PISTIL_RINGS = 5;
     const pistilPositions: number[] = [],
       pistilColorsDay: number[] = [],
-      pistilColorsNight: number[] = [],
       pistilIndices: number[] = [];
     const pistilCenterDay = hex(palette.ink),
-      pistilEdgeDay = hex(palette.blueMist),
-      pistilCenterNight = hex(palette.blueDeep),
-      pistilEdgeNight = hex(palette.white);
+      pistilEdgeDay = hex(palette.blueMist);
     const pistilColor = new THREE.Color();
     const pistilEdge = (ph: number) =>
       pistilRadius * (1 + 0.14 * Math.cos(5 * (ph - rotation)));
@@ -1102,8 +1075,6 @@ export function createFlowerScene(
         );
         pistilColor.copy(pistilCenterDay).lerp(pistilEdgeDay, t2);
         pistilColorsDay.push(pistilColor.r, pistilColor.g, pistilColor.b);
-        pistilColor.copy(pistilCenterNight).lerp(pistilEdgeNight, t2);
-        pistilColorsNight.push(pistilColor.r, pistilColor.g, pistilColor.b);
       }
     }
     for (let a = 0; a < PISTIL_SEGMENTS; a++) {
@@ -1208,7 +1179,7 @@ export function createFlowerScene(
     scene.add(petals);
 
     // cup: the petal surface itself, the same shape as the strands, shaded dark in the middle to light at the rim
-    const { cupPositions, cupColorsDay, cupColorsNight, cupIndices } = reuse(
+    const { cupPositions, cupColorsDay, cupIndices } = reuse(
       "cup",
       fi,
       0,
@@ -1217,7 +1188,6 @@ export function createFlowerScene(
           CUP_RINGS = 12;
         const cupPositions: number[] = [],
           cupColorsDay: number[] = [],
-          cupColorsNight: number[] = [],
           cupIndices: number[] = [];
         for (let a = 0; a <= CUP_SEGMENTS; a++) {
           const ph = (a / CUP_SEGMENTS) * Math.PI * 2;
@@ -1227,9 +1197,6 @@ export function createFlowerScene(
             if (t < 0.5) color.copy(dayInner).lerp(dayMid, t * 2);
             else color.copy(dayMid).lerp(dayOuter, (t - 0.5) * 2);
             cupColorsDay.push(color.r, color.g, color.b);
-            if (t < 0.5) color.copy(nightInner).lerp(nightMid, t * 2);
-            else color.copy(nightMid).lerp(nightOuter, (t - 0.5) * 2);
-            cupColorsNight.push(color.r, color.g, color.b);
           }
         }
         for (let a = 0; a < CUP_SEGMENTS; a++) {
@@ -1239,7 +1206,7 @@ export function createFlowerScene(
             cupIndices.push(p, q, p + 1, q, q + 1, p + 1);
           }
         }
-        return { cupPositions, cupColorsDay, cupColorsNight, cupIndices };
+        return { cupPositions, cupColorsDay, cupIndices };
       },
     );
     const cupGeometry = new THREE.BufferGeometry();
@@ -1330,8 +1297,6 @@ export function createFlowerScene(
       petalMaterial,
       cupMaterial,
       cupGeometry,
-      cupColorsDay,
-      cupColorsNight,
       detail: { opacity: 0 },
       filamentMaterial,
       antherMaterial,
@@ -1341,10 +1306,6 @@ export function createFlowerScene(
       fade,
       petalGeometry,
       pistilGeometry,
-      petalColorsDay,
-      petalColorsNight,
-      pistilColorsDay,
-      pistilColorsNight,
       baseOpacity,
       tipMarkers,
       hitSphere: new THREE.Sphere(center.clone(), radius),
@@ -1408,8 +1369,7 @@ export function createFlowerScene(
   fitFarPlane();
   orbit.phi = orbitTarget.phi = orbitHome.phi = 0.001;
 
-  let playing = true,
-    focusIndex = -1,
+  let focusIndex = -1,
     hoverIndex = -1,
     dragDistance = 0;
   let mode3d = false,
@@ -1436,10 +1396,6 @@ export function createFlowerScene(
   const pointers = new Map<number, { x: number; y: number }>();
   const hitPoint = new THREE.Vector3();
 
-  const setPlaying = (b: boolean) => {
-    playing = b;
-    callbacks.onPlayingChange(b);
-  };
   const selectTip = (j: number) => callbacks.onTipChange(j);
   const setHover = (i: number) => {
     if (i !== hoverIndex) {
@@ -1470,7 +1426,6 @@ export function createFlowerScene(
       distance: focusDistance(c),
       phi: mode3d ? 0.55 : 0.001,
     });
-    setPlaying(false);
     flowers.forEach((k, j) => {
       k.tipMarkers.visible = j === i;
     });
@@ -1486,34 +1441,10 @@ export function createFlowerScene(
     flowers.forEach((k) => {
       k.tipMarkers.visible = false;
     });
-    setPlaying(true);
     selectTip(-1);
     callbacks.onFocusChange(-1);
   };
 
-  const setNight = (on: boolean) => {
-    flowers.forEach((k) => {
-      (
-        k.petalGeometry.getAttribute("color") as THREE.BufferAttribute
-      ).array.set(on ? k.petalColorsNight : k.petalColorsDay);
-      k.petalGeometry.getAttribute("color").needsUpdate = true;
-      (
-        k.pistilGeometry.getAttribute("color") as THREE.BufferAttribute
-      ).array.set(on ? k.pistilColorsNight : k.pistilColorsDay);
-      k.pistilGeometry.getAttribute("color").needsUpdate = true;
-      (k.cupGeometry.getAttribute("color") as THREE.BufferAttribute).array.set(
-        on ? k.cupColorsNight : k.cupColorsDay,
-      );
-      k.cupGeometry.getAttribute("color").needsUpdate = true;
-      k.antherMaterial.color.copy(hex(on ? palette.blueMist : palette.ink));
-      k.pocketMaterial.color.copy(hex(on ? palette.blueMist : palette.ink));
-      (k.tipMarkers.material as THREE.PointsMaterial).color.copy(
-        hex(on ? palette.blueMist : palette.ink),
-      );
-    });
-    rivers.set(on);
-    dirty = true;
-  };
   const setMode3d = (on: boolean) => {
     mode3d = on;
     flattenTarget = on ? 1 : 0.02;
@@ -1876,8 +1807,6 @@ export function createFlowerScene(
     if (host.clientWidth === 0 || hidden) return;
     const move = reducedMotion ? 1 : approach(0.08, frames); // camera + 2D/3D: jump when reduced
     const fade = approach(0.15, frames);
-    if (playing && !drag && !reducedMotion)
-      orbitTarget.theta += 0.0005 * frames;
     // Nothing is moving and nothing changed: skip the frame
     let moving = dirty || flatten !== flattenTarget || flattenDirty;
     for (const key of [
@@ -1971,8 +1900,6 @@ export function createFlowerScene(
     showAll,
     selectTip,
     setHighlights,
-    setPlaying,
-    setNight,
     setMode3d,
     setLabelElements(els) {
       labelEls = els;

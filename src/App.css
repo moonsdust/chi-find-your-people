@@ -1,7 +1,8 @@
 /* Default theme */
 .flower-map {
-  --btn-paused-bg: var(--color-ink);
+  --btn-pressed-bg: var(--color-ink);
   --text: var(--color-fg);
+  --focus: var(--color-ink); /* keyboard focus ring */
   --btn-bg: color-mix(in srgb, var(--color-paper) 55%, transparent);
   --border: var(--color-ink);
   --edge-gap: 24px;
@@ -35,17 +36,6 @@
   --scene-tip: var(--color-accent);   /* gold tips (rooms) */
   --scene-bridge: #e39b00;            /* bridges + centre disc */
 }
-
-/* Night theme */
-.is-night {
-  --popover-bg: var(--color-ink-dark);
-  --popover-text: var(--color-paper);
-  --text: var(--color-paper);
-  --btn-bg: color-mix(in srgb, var(--color-ink) 92%, transparent);
-  --border: color-mix(in srgb, var(--color-paper) 75%, transparent);
-  background: var(--color-ink);
-}
-
 /* Loading screen */
 .loading-page {
   display: flex; 
@@ -85,8 +75,27 @@
   font-size: 13px;
   opacity: 0.7;
 }
+/* "About this map": a small link after the subtitle */
+.map-about-link {
+  margin-left: 10px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  pointer-events: auto; /* the title area itself lets drags through to the map */
+}
+.map-about-link:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
 
-/* Everyone / My people / My schedule: one segmented control under the title */
+/* Everyone / My people: one segmented control under the title */
 .map-views {
   position: absolute;
   top: calc(env(safe-area-inset-top, 0px) + 112px);
@@ -110,7 +119,7 @@
   width: var(--pill-w, 0px);
   translate: var(--pill-x, 0px) 0;
   border-radius: calc(var(--radius-control) - 2px);
-  background: var(--btn-paused-bg);
+  background: var(--btn-pressed-bg);
   pointer-events: none;
 }
 .map-views.is-ready .map-views-pill {
@@ -118,11 +127,7 @@
     translate 280ms cubic-bezier(0.3, 1.25, 0.5, 1),
     width 280ms cubic-bezier(0.3, 1.25, 0.5, 1),
     background-color 200ms var(--ease-out);
-}
-.is-night .map-views-pill {
-  background: var(--color-paper);
-}
-.map-views.is-hidden {
+}.map-views.is-hidden {
   opacity: 0;
   filter: blur(4px);
   pointer-events: none;
@@ -150,24 +155,44 @@
 }
 .map-view-btn[aria-pressed="true"] {
   color: var(--color-paper);
-}
-/* night: the background is ink too, so the picked map turns light (like the paused button) */
-.is-night .map-view-btn[aria-pressed="true"] {
-  color: var(--color-fg);
-}
-@media (prefers-reduced-motion: reduce) {
+}@media (prefers-reduced-motion: reduce) {
   .map-views.is-ready .map-views-pill {
     transition: background-color 200ms var(--ease-out);
   }
 }
 .map-view-btn:focus-visible {
-  outline: 3px solid var(--color-accent);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 .map-view-count {
   font-size: 11px;
   font-variant-numeric: tabular-nums;
   opacity: 0.7;
+}
+
+/* "My people" map: the saved people as a deck of cards, in the middle of the map area.
+   The fanned-out cards may run past the edges; the map clips them. */
+.map-people {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  translate: 0 -50%;
+  z-index: 1;
+}
+/* Phones and narrow maps: the deck sits between the map switcher and the buttons at the bottom,
+   with shorter cards so it fits */
+.is-compact .map-people {
+  top: calc(env(safe-area-inset-top, 0px) + 168px);
+  translate: none;
+}
+.is-compact .pdeck {
+  --cw: min(272px, calc(100vw - 96px));
+  --ch: clamp(300px, calc(100svh - 470px), 440px);
+}
+.is-compact .pcard-art {
+  height: 100px;
+  margin-bottom: 12px;
 }
 
 /* Your own map, still empty */
@@ -209,7 +234,8 @@
   line-height: 1.5;
   /* a card, so it stands out from the flowers behind it */
   background: var(--btn-bg);
-  border: 1px solid var(--border);
+  border: 0;
+  box-shadow: 0 6px 20px -8px rgb(20 32 58 / 0.25);
   border-radius: var(--radius-control);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
@@ -240,31 +266,24 @@
 }
 .map-btn:hover {
   background: color-mix(in srgb, var(--color-paper) 85%, transparent);
-}
-.is-night .map-btn:not(.map-action-btn, .map-back-btn):hover {
-  background: var(--color-ink-dark);
-}
-.map-btn:focus-visible,
+}.map-btn:focus-visible,
 .search-input:focus-visible,
 .room-dot:focus-visible {
-  outline: 3px solid var(--color-accent);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
-.map-btn.is-paused {
-  background: var(--btn-paused-bg);
+.map-btn.is-pressed {
+  background: var(--btn-pressed-bg);
   color: var(--color-paper);
-}
-.is-night .map-btn.is-paused {
-  background: var(--color-paper);
-  color: var(--color-fg);
-}
-.map-btn[hidden] {
+}.map-btn[hidden] {
   display: none;
 }
+/* List / 3D: a row under the main buttons, so the search bar can sit
+   in the middle of the bottom edge */
 .map-controls {
   position: absolute;
   right: var(--edge-gap);
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 18px);
+  top: calc(env(safe-area-inset-top, 0px) + 80px);
   display: flex;
   gap: 8px;
 }
@@ -272,13 +291,9 @@
   position: absolute;
   top: calc(env(safe-area-inset-top, 0px) + 24px);
   right: var(--edge-gap);
-  background: var(--color-accent);
-  color: var(--color-fg);
-  border: 1px solid var(--color-accent);
-  border-radius: var(--radius-control);
 }
 
-/* "Plan my schedule" / "Find people like me" */
+/* About / My schedule & people / Plan my schedule / Find people like me */
 .map-actions {
   position: absolute;
   top: calc(env(safe-area-inset-top, 0px) + 24px);
@@ -286,13 +301,17 @@
   display: flex;
   gap: 8px;
 }
-.map-action-btn,
-.map-action-btn:hover {
-  background: var(--color-accent);
-  color: var(--color-fg);
-  border-color: var(--color-accent);
+/* the one main action ("Find people like me"): solid navy; the rest look like the other map buttons */
+.map-primary-btn {
+  background: var(--color-ink);
+  color: var(--color-paper);
+  border-color: var(--color-ink);
+  font-weight: 600;
 }
-/* number of saved talks/sessions on the "My schedule" button */
+.map-primary-btn:hover {
+  background: var(--color-ink-dark);
+  border-color: var(--color-ink-dark);
+}/* number of saved talks/sessions on the "My schedule" button */
 .saved-count {
   display: inline-block;
   min-width: 20px;
@@ -305,11 +324,6 @@
   line-height: 20px;
   text-align: center;
   font-variant-numeric: tabular-nums;
-}
-.map-action-btn:hover,
-.map-back-btn:hover {
-  background: var(--color-accent-dark);
-  border-color: var(--color-accent-dark);
 }
 
 /* The overview buttons and "← All tracks" swap places by fading, not popping.
@@ -353,8 +367,10 @@
 .map-search {
   position: absolute;
   z-index: 3; /* its suggestions open over the List view card */
-  left: 280px;
-  right: 640px; /* room for the List / About / Night / 3D / Pause buttons */
+  left: 50%;
+  translate: -50% 0;
+  /* centred, and narrow enough to clear the help card in the bottom-left corner */
+  width: min(var(--search-width), calc(100% - 2 * 292px));
   bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
 }
 .search-input {
@@ -441,14 +457,14 @@
   margin-bottom: 10px;
   padding: 8px 12px;
   border-radius: var(--radius-control);
-  background: var(--color-accent);
-  color: var(--color-fg);
+  background: var(--color-ink);
+  color: var(--color-paper);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
 }
 .search-all:hover {
-  background: var(--color-accent-dark);
+  background: var(--color-ink-dark);
 }
 .search-all kbd {
   font: inherit;
@@ -501,9 +517,9 @@
 }
 .search-tag[aria-selected="true"],
 .search-tag:hover {
-  background: var(--color-accent);
-  color: var(--color-fg);
-  border-color: var(--color-accent);
+  background: var(--color-ink);
+  color: var(--color-paper);
+  border-color: var(--color-ink);
 }
 
 /* location labels projected next to each tip (positioned by the engine every frame) */
@@ -534,9 +550,9 @@
     scale 160ms var(--ease-out); /* keeps the press scale-down */
 }
 .room-label.is-active {
-  background: var(--color-accent);
-  color: var(--color-fg);
-  border-color: var(--color-accent);
+  background: var(--color-ink);
+  color: var(--color-paper);
+  border-color: var(--color-ink);
 }
 
 /* Location dots: an invisible hit area over each gold tip (drawn by the scene), placed by the
@@ -568,7 +584,7 @@
   height: 16px;
   translate: -50% -50%;
   border-radius: 50%;
-  border: 2px solid var(--color-accent);
+  border: 2px solid var(--text);
   opacity: 0;
   scale: 0.5;
   transition:
@@ -649,8 +665,8 @@
   padding: 10px 16px;
   border: 0;
   border-radius: var(--radius-control);
-  background: var(--color-accent);
-  color: var(--color-fg);
+  background: var(--color-ink);
+  color: var(--color-paper);
   font: inherit;
   font-size: 14px;
   font-weight: 600;
@@ -763,16 +779,15 @@
   background: color-mix(in srgb, currentColor 8%, transparent);
 }
 .map-list button:focus-visible {
-  outline: 3px solid var(--color-accent);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 .map-list button[aria-pressed="true"],
 .map-list button[aria-current="true"] {
-  background: var(--color-accent);
-  border-color: var(--color-accent);
-  color: var(--color-fg);
-}
-.map-list-name {
+  background: var(--color-ink);
+  border-color: var(--color-ink);
+  color: var(--color-paper);
+}.map-list-name {
   font-weight: 500;
 }
 .map-list-meta {
@@ -781,21 +796,100 @@
   font-variant-numeric: tabular-nums;
   opacity: 0.7;
 }
-/* Relative size of each topic (its people / the biggest topic's), along the row's foot */
+/* Relative size of each topic (its people / the biggest topic's), along the row's foot,
+   in the topic's own flower blue */
 .map-list-bar {
   position: absolute;
   left: 12px;
   bottom: 6px;
-  width: max(3px, calc((100% - 24px) * var(--share)));
-  height: 3px;
+  width: max(4px, calc((100% - 24px) * var(--share)));
+  height: 4px;
   border-radius: 2px;
-  background: currentColor;
-  opacity: 0.18;
+  background: var(--shade, var(--color-ink));
 }
-.is-night .map-list {
-  background: var(--color-ink);
+.map-list button[aria-current="true"] .map-list-bar {
+  background: var(--color-paper);
 }
-.is-compact .map-list {
+.map-list-count {
+  font-weight: 400;
+  opacity: 0.6;
+}
+/* filter box and sort, with a clear gap below the heading and its description */
+.map-list-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+  margin-bottom: 4px;
+}
+.map-list-tools input {
+  flex: 1 1 180px;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--color-paper);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+}
+.map-list-tools input:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.map-list-sort {
+  display: flex;
+  gap: 4px;
+}
+.map-list .map-list-sort button {
+  width: auto;
+  min-height: 44px;
+  padding: 0 12px;
+  border-color: var(--border);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.map-list .map-list-status {
+  min-height: 0;
+  margin: 4px 0 8px;
+}
+.map-list .map-list-status:empty {
+  margin: 0;
+}
+.map-list-group {
+  margin: 14px 0 4px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0.7;
+}
+/* a topic row: the topic itself, then a small button to preview it in place */
+.map-list-row {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+}
+.map-list .map-list-main {
+  flex: 1;
+  min-width: 0;
+}
+.map-list .map-list-peek {
+  flex: none;
+  justify-content: center;
+  width: 44px;
+  padding: 0;
+}
+.map-list-peek svg {
+  transition: rotate 200ms var(--ease-out);
+}
+.map-list-peek[aria-expanded="true"] svg {
+  rotate: 180deg;
+}
+.map-list .map-list-preview p {
+  margin: 0 12px 8px;
+  opacity: 0.85;
+}.is-compact .map-list {
   top: calc(env(safe-area-inset-top, 0px) + 110px);
   bottom: calc(env(safe-area-inset-bottom, 0px) + 200px);
 }
@@ -822,8 +916,9 @@
 .is-compact .map-hint {
   left: 16px;
   right: 16px;
-  top: calc(env(safe-area-inset-top, 0px) + 168px); /* below the map switcher */
+  top: calc(env(safe-area-inset-top, 0px) + 168px); /* just below the map switcher */
   bottom: auto;
+  margin-top: 0;
   max-width: none;
   padding: 10px 12px;
 }
@@ -852,6 +947,8 @@
   left: auto;
   right: auto;
   bottom: auto;
+  width: auto;
+  translate: none;
 }
 .is-compact .map-back-btn {
   top: calc(env(safe-area-inset-top, 0px) + 16px);

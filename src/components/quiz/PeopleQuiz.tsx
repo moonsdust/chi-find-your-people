@@ -7,6 +7,7 @@ import type { ID, ProgrammeData } from "../../types/programmeData";
 import {
   findPeople,
   getMethodOptions,
+  MAX_PEOPLE,
   peopleToText,
   type PeopleAnswers,
 } from "../../utils/people";
@@ -19,7 +20,7 @@ import {
   shareText,
 } from "../../utils/share";
 import { getTopicIndex } from "../../utils/topics";
-import { btnPrimary, btnSecondary, focusRing } from "../ui/styles";
+import { btnPrimary, btnQuiet, btnSecondary, focusRing } from "../ui/styles";
 import { RedoIcon } from "../ui/RedoIcon";
 import { peopleCount } from "../../utils/programme";
 import {
@@ -220,7 +221,7 @@ export default function PeopleQuiz({
         <p className="mt-2 text-sm text-mute">
           {matches.length === 0
             ? "No presenters matched your answers."
-            : `The following are presenters whose work are closest to your interests. The top ${Math.min(PAGE, matches.length)} are gold on the map.`}
+            : `The following are presenters whose work is closest to your interests. The top ${Math.min(PAGE, matches.length)} are gold on the map.`}
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
           {/* keeps your answers so you can tweak them */}
@@ -235,20 +236,25 @@ export default function PeopleQuiz({
           <button
             type="button"
             onClick={startOver}
-            className={`${btnSecondary} min-h-11 text-sm`}
+            className={btnQuiet}
           >
             <RedoIcon /> Redo the quiz
           </button>
         </div>
 
         {matches.length === 0 ? (
-          <p className="mt-6 border border-ink/30 p-6 text-center text-sm text-mute">
+          <p className="mt-6 rounded-control bg-paper-dim p-6 text-center text-sm text-mute">
             Try picking more topics, or describe your work in different words.
           </p>
         ) : (
           <>
+            <p className="mt-6 text-sm text-mute">
+              {matches.length === MAX_PEOPLE
+                ? `Your ${MAX_PEOPLE} best matches, best first.`
+                : `${peopleCount(matches.length)} matched, best first.`}
+            </p>
             {/* how many are saved so far, and where to find them */}
-            <p className="mt-6 text-sm text-mute" aria-live="polite">
+            <p className="mt-2 text-sm text-mute" aria-live="polite">
               {savedPeople.length === 0
                 ? "Tap Add on anyone you’d like to meet to keep them in your list."
                 : `${peopleCount(savedPeople.length)} in your list.`}{" "}

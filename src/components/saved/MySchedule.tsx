@@ -4,6 +4,7 @@
 import { useMemo, useState } from "react";
 import type { KeyboardEvent } from "react";
 import type { ProgrammeData } from "../../types/programmeData";
+import { FuzzyIndex } from "../../utils/fuzzy";
 import { peopleToText } from "../../utils/people";
 import { togglePerson, useSavedPeople } from "../../utils/savedPeople";
 import { PersonCard } from "./PersonCard";
@@ -19,6 +20,7 @@ import { canShareText, copyText, saveFile, shareText } from "../../utils/share";
 import { QuizFrame } from "../quiz/QuizFrame";
 import { SessionTalks } from "../quiz/SessionTalks";
 import { SaveButton } from "../ui/SaveButton";
+import { SearchBox } from "../ui/SearchBox";
 import { SessionBlock } from "../ui/SessionBlock";
 import { Tag } from "../ui/Tag";
 import {
@@ -64,9 +66,11 @@ export default function MySchedule({
   const [tab, setTab] = useState<SavedTab>(initialTab);
   const [status, setStatus] = useState("");
   const [making, setMaking] = useState(false);
+  const [query, setQuery] = useState("");
   const selectTab = (t: SavedTab) => {
     setTab(t);
     setStatus("");
+    setQuery("");
   };
   // Tabs: arrow keys move between them and select them (standard tab keyboard behaviour)
   const onTabKey = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -105,6 +109,45 @@ export default function MySchedule({
     [programme, saved],
   );
   const sessions = days.flatMap((d) => d.sessions);
+
+  // Search box: filters the open tab (typos and partial words are fine)
+  const q = query.trim();
+  const sessionHits = useMemo(() => {
+    if (!q || tab !== "sessions") return null;
+    const list = days.flatMap((d) => d.sessions);
+    const index = new FuzzyIndex(
+      list.map((s) => {
+        const talks = [...s.matches, ...s.others];
+        return [
+          { text: s.name, weight: 3 },
+          { text: talks.map((t) => t.title).join(" "), weight: 3 },
+          { text: talks.flatMap((t) => t.authors).join(" "), weight: 2 },
+          { text: `${s.room} ${s.floor ?? ""}`, weight: 2 },
+        ];
+      }),
+    );
+    return new Set([...index.search(q, { typing: true }).keys()].map((i) => list[i].id));
+  }, [q, tab, days]);
+  const shownDays = sessionHits
+    ? days
+        .map((d) => ({ ...d, sessions: d.sessions.filter((s) => sessionHits.has(s.id)) }))
+        .filter((d) => d.sessions.length > 0)
+    : days;
+  const shownSessionCount = shownDays.reduce((n, d) => n + d.sessions.length, 0);
+
+  const peopleHits = useMemo(() => {
+    if (!q || tab !== "people") return null;
+    const index = new FuzzyIndex(
+      people.map((p) => [
+        { text: p.name, weight: 3 },
+        { text: p.affiliation, weight: 2 },
+        { text: p.reasons.join(" "), weight: 2 },
+        { text: p.talks.map((t) => t.title).join(" "), weight: 2 },
+      ]),
+    );
+    return new Set([...index.search(q, { typing: true }).keys()].map((i) => people[i].id));
+  }, [q, tab, people]);
+  const shownPeople = peopleHits ? people.filter((p) => peopleHits.has(p.id)) : people;
   const talkCount = sessions.reduce((n, s) => n + s.matches.length, 0);
   const summary = `${plural(sessions.length, "session")} over ${plural(days.length, "day")}.`;
   const text = programme ? scheduleToText(programme, days) : "";
@@ -274,7 +317,7 @@ export default function MySchedule({
       >
         {tab === "people" ? (
           people.length === 0 ? (
-            <div className="border border-ink/30 p-6 text-center text-sm text-mute">
+            <div className="rounded-control bg-paper-dim p-6 text-center text-sm text-mute">
               <p>
                 No people yet. In “Find people like me”, tap Add on anyone you’d
                 like to meet.
@@ -294,8 +337,23 @@ export default function MySchedule({
               <p className="text-sm text-mute">
                 {peopleCount(people.length)} to meet. Saved on this device.
               </p>
+              <SearchBox
+                id="saved-people-search"
+                className="mt-4"
+                label="Search your people"
+                placeholder="Search names, places, talks…"
+                value={query}
+                onChange={setQuery}
+              />
+              {peopleHits && (
+                <p className="mt-3 text-sm text-mute" aria-live="polite">
+                  {shownPeople.length === 0
+                    ? `No one matches “${q}”.`
+                    : `Showing ${shownPeople.length} of ${peopleCount(people.length)}.`}
+                </p>
+              )}
               <ol className="mt-6 space-y-5">
-                {people.map((p) => (
+                {shownPeople.map((p) => (
                   <PersonCard
                     key={p.id}
                     person={p}
@@ -309,9 +367,9 @@ export default function MySchedule({
         ) : !programme ? (
           <p className="text-sm text-mute">The programme hasn’t loaded yet.</p>
         ) : sessions.length === 0 ? (
-          <div className="border border-ink/30 p-6 text-center text-sm text-mute">
+          <div className="rounded-control bg-paper-dim p-6 text-center text-sm text-mute">
             <p>
-              Nothing here yet. Open a track and tap Add on a talk or session.
+              Nothing here yet. Open a topic or search for a talk, then tap Add.
             </p>
             {onOpenQuiz && (
               <button
@@ -328,8 +386,23 @@ export default function MySchedule({
             <p className="text-sm text-mute">
               {summary} {plural(talkCount, "talk")}. Saved on this device.
             </p>
+            <SearchBox
+              id="saved-sessions-search"
+              className="mt-4"
+              label="Search your sessions"
+              placeholder="Search sessions, talks or people…"
+              value={query}
+              onChange={setQuery}
+            />
+            {sessionHits && (
+              <p className="mt-3 text-sm text-mute" aria-live="polite">
+                {shownSessionCount === 0
+                  ? `No sessions match “${q}”.`
+                  : `Showing ${shownSessionCount} of ${plural(sessions.length, "session")}.`}
+              </p>
+            )}
             <div className="mt-6 space-y-8">
-              {days.map((day) => (
+              {shownDays.map((day) => (
                 <section key={day.key} aria-labelledby={`saved-day-${day.key}`}>
                   <h4
                     id={`saved-day-${day.key}`}

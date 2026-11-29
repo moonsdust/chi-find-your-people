@@ -28,7 +28,7 @@ import { Chevron } from "../ui/Chevron";
 import { addSessions, isSessionSaved, toggleSession, useSavedSchedule } from "../../utils/savedSchedule";
 import { SessionTalks } from "./SessionTalks";
 import { canShareText, copyText, loadJSON, removeJSON, saveFile, saveJSON, shareText } from "../../utils/share";
-import { btnPrimary, btnSecondary, chip, chipOff, chipOn, focusRing } from "../ui/styles";
+import { btnPrimary, btnQuiet, btnSecondary, chip, chipOff, chipOn, focusRing } from "../ui/styles";
 import { ChoiceChips, QuizFrame, QuizQuestion, toggleIn } from "./QuizFrame";
 
 const STORAGE_KEY = "chi-schedule-quiz-v2"; // v2: topics replaced tracks
@@ -429,13 +429,13 @@ export default function ScheduleQuiz({ programme, onClose, className = "" }: Sch
             ))}
           </ul>
           {/* clears every answer and goes back to question 1 */}
-          <button type="button" onClick={startOver} className={`${btnSecondary} mt-3 min-h-11 text-sm`}>
+          <button type="button" onClick={startOver} className={`${btnQuiet} mt-3`}>
             <RedoIcon /> Redo the quiz
           </button>
         </div>
 
         {sessionCount === 0 ? (
-          <div className="mt-6 border border-ink/30 p-6 text-center">
+          <div className="mt-6 rounded-control bg-paper-dim p-6 text-center">
             <p className="text-sm text-mute">
               {fixes.length
                 ? "One change would find some sessions:"

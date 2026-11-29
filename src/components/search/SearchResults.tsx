@@ -1,11 +1,16 @@
 // "Search": the results page for a search typed in the map's search box (Enter or "See all results").
 // Opens like the other panels: its own page on phones, the right half of the screen on desktop.
-// Tracks and rooms open that flower; talks can be expanded and added to My schedule.
+// People can be added to your people; tracks and rooms open that flower; talks can be expanded
+// and added to My schedule.
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type { ProgrammeData } from "../../types/programmeData";
 import type { Track } from "../../types/tracks";
-import { plural } from "../../utils/programme";
+import { lookups, peopleCount, plural } from "../../utils/programme";
+import { toPersonTalk } from "../../utils/people";
+import { isPersonSaved, togglePerson, useSavedPeople, type SavedPerson } from "../../utils/savedPeople";
+import { getTopicMap } from "../../utils/topicPeople";
+import { PersonCard } from "../saved/PersonCard";
 import { searchProgramme, type TalkResult } from "../../utils/search";
 import {
   isSessionSaved,
@@ -20,6 +25,8 @@ import { btnSecondary, chip, chipOff, focusRing } from "../ui/styles";
 
 /** Talks shown at first; "Show more" adds another batch */
 const TALKS_PER_PAGE = 30;
+/** People shown at first; "Show more" adds another batch */
+const PEOPLE_PER_PAGE = 10;
 
 export interface SearchResultsProps {
   programme: ProgrammeData | null;
@@ -75,7 +82,9 @@ export default function SearchResults({
 }: SearchResultsProps) {
   const [text, setText] = useState(query);
   const [limit, setLimit] = useState(TALKS_PER_PAGE);
+  const [peopleLimit, setPeopleLimit] = useState(PEOPLE_PER_PAGE);
   const saved = useSavedSchedule();
+  const savedPeople = useSavedPeople();
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   // A new search from the map's box replaces what's here
@@ -96,14 +105,35 @@ export default function SearchResults({
     () =>
       programme
         ? searchProgramme(programme, tracks, deferred)
-        : { tracks: [], rooms: [], talks: [] },
+        : { people: [], tracks: [], rooms: [], talks: [] },
     [programme, tracks, deferred],
   );
-  useEffect(() => setLimit(TALKS_PER_PAGE), [deferred]);
+  useEffect(() => {
+    setLimit(TALKS_PER_PAGE);
+    setPeopleLimit(PEOPLE_PER_PAGE);
+  }, [deferred]);
   const total =
-    results.tracks.length + results.rooms.length + results.talks.length;
+    results.people.length + results.tracks.length + results.rooms.length + results.talks.length;
+
+  // The people on screen, with their talks and topics, as they'd be saved
+  const shownPeople = useMemo((): SavedPerson[] => {
+    if (!programme) return [];
+    const { contents } = lookups(programme);
+    const topicMap = getTopicMap(programme);
+    return results.people.slice(0, peopleLimit).map((p) => ({
+      id: p.id,
+      name: p.name,
+      affiliation: p.affiliation,
+      reasons: (topicMap.topicsOf.get(p.id) ?? []).map((i) => topicMap.topics[i].label),
+      talks: p.talkIds.flatMap((id) => {
+        const c = contents.get(id);
+        return c ? [toPersonTalk(programme, c)] : [];
+      }),
+    }));
+  }, [programme, results.people, peopleLimit]);
 
   const summary = [
+    results.people.length && peopleCount(results.people.length),
     results.tracks.length && plural(results.tracks.length, "track"),
     results.rooms.length && plural(results.rooms.length, "room"),
     results.talks.length && plural(results.talks.length, "talk"),
@@ -129,7 +159,7 @@ export default function SearchResults({
           type="search"
           autoComplete="off"
           enterKeyHint="search"
-          placeholder="Search talks, rooms, authors…"
+          placeholder="Search people, talks, rooms…"
           value={text}
           onChange={(e) => setText(e.target.value)}
           className={`min-h-12 w-full rounded-control border border-ink bg-paper px-4 text-base placeholder:text-ink/50 ${focusRing}`}
@@ -145,7 +175,7 @@ export default function SearchResults({
       </h3>
       <p className="mt-2 text-sm text-mute" aria-live="polite">
         {!deferred
-          ? "Type a talk title, an author, a room or a topic."
+          ? "Type a person’s name, a talk title, a room or a topic."
           : total === 0
             ? "No matches. Try another spelling or fewer words."
             : `${summary}. ${
@@ -156,6 +186,36 @@ export default function SearchResults({
       </p>
 
       <div className="mt-8 space-y-10">
+        {results.people.length > 0 && (
+          <Section title="People" count={results.people.length}>
+            <ol className="space-y-5">
+              {shownPeople.map((p) => (
+                <PersonCard
+                  key={p.id}
+                  person={p}
+                  reasonsLabel="Topics"
+                  saved={isPersonSaved(savedPeople, p.id)}
+                  onToggle={() => togglePerson(p)}
+                />
+              ))}
+            </ol>
+            {results.people.length > peopleLimit && (
+              <div className="space-y-2 pt-2 text-center">
+                <p className="text-xs text-mute">
+                  Showing {peopleLimit} of {results.people.length} people.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setPeopleLimit(peopleLimit + PEOPLE_PER_PAGE)}
+                  className={`${btnSecondary} w-full text-sm`}
+                >
+                  Show {Math.min(PEOPLE_PER_PAGE, results.people.length - peopleLimit)} more people
+                </button>
+              </div>
+            )}
+          </Section>
+        )}
+
         {results.tracks.length > 0 && (
           <Section title="Tracks" count={results.tracks.length}>
             <ul className="flex flex-wrap gap-2">

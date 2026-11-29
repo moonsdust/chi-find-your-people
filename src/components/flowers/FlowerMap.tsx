@@ -16,7 +16,6 @@ import {
   plural,
 } from "../../utils/programme";
 import type {
-  CSSProperties,
   FocusEvent,
   KeyboardEvent,
   PointerEvent as ReactPointerEvent,
@@ -30,6 +29,9 @@ import { getContentTypeColor } from "../../utils/contentTypeColor";
 import { FuzzyIndex, type Field } from "../../utils/fuzzy";
 import { loadJSON, saveJSON } from "../../utils/share";
 import type { MapView } from "../../utils/myMaps";
+import { useSavedPeople } from "../../utils/savedPeople";
+import { PeopleCarousel } from "../saved/PeopleCarousel";
+import { MapList } from "./MapList";
 
 /** Remembers whether someone prefers List view, so it opens that way next time */
 const VIEW_KEY = "chi-map-view";
@@ -64,11 +66,11 @@ export interface FlowerMapProps {
   matchedIds?: ReadonlySet<ID>;
   /** Shows an "About" button next to the view controls */
   onOpenAbout?: () => void;
-  /** Which map this is: everyone, your saved people, or your schedule's presenters (shows a switcher) */
+  /** Which map this is: everyone, or your saved people as cards (shows a switcher) */
   mapView?: MapView;
   onMapViewChange?: (view: MapView) => void;
-  /** How many people / talks and sessions you've saved, shown on the switcher */
-  myCounts?: { people: number; schedule: number };
+  /** How many people you've saved, shown on the switcher */
+  myCounts?: { people: number };
   /** Research topics, one flower each; each person in a topic is a filament */
   topics?: TopicFlower[];
   /** Tracks, for search (they open their details panel; they aren't drawn) */
@@ -139,12 +141,7 @@ const MAP_VIEWS: { view: MapView; label: string; subtitle: string }[] = [
   {
     view: "people",
     label: "My people",
-    subtitle: "Your saved people, by topic",
-  },
-  {
-    view: "schedule",
-    label: "My schedule",
-    subtitle: "Who’s presenting in your schedule, by topic",
+    subtitle: "Your saved people",
   },
 ];
 
@@ -167,8 +164,8 @@ export default function FlowerMap({
   onPersonSelect,
   onOpenTrack,
   onSearchSubmit,
-  title = "CHI 2027",
-  subtitle = "Find your people",
+  title = "CHI Find Your People",
+  subtitle = "Everyone presenting at the conference",
   className,
 }: FlowerMapProps) {
   const flowers = useMemo(() => toFlowerData(topics), [topics]);
@@ -183,7 +180,6 @@ export default function FlowerMap({
   const dotElsRef = useRef<Array<HTMLButtonElement | null>>([]);
   const sceneRef = useRef<FlowerScene | null>(null);
   const focusedTopicIndexRef = useRef(-1);
-  const nightRef = useRef(false);
   const mode3dRef = useRef(false);
   const listHeadingRef = useRef<HTMLHeadingElement>(null);
   const searchListId = useId();
@@ -194,9 +190,7 @@ export default function FlowerMap({
   const [hoverIndex, setHoverIndex] = useState(-1);
   // person dot under the pointer (or keyboard focus) on the open flower; their name is shown
   const [hoverTipIndex, setHoverTipIndex] = useState(-1);
-  const [playing, setPlaying] = useState(true);
   // UI state owned by React
-  const [night, setNight] = useState(false);
   const [mode3d, setMode3d] = useState(false);
   // List view: the same topics and people as the map, as a plain list (for screen readers,
   // keyboard users, or anyone who prefers it).
@@ -205,12 +199,17 @@ export default function FlowerMap({
   );
   const listViewRef = useRef(listView);
   // One of your own maps with nothing in it yet: no scene to draw, just a note on how to fill it
-  const isEmpty = mapView !== "all" && topics.length === 0;
-  const isEmptyRef = useRef(isEmpty);
-  isEmptyRef.current = isEmpty;
+  // "My people" with people saved: shown as cards instead of flowers
+  const savedPeople = useSavedPeople();
+  const showCards = mapView === "people" && savedPeople.length > 0;
+  const isEmpty = mapView === "people" ? !showCards : mapView !== "all" && topics.length === 0;
+  // No flowers on screen: an empty map, or the people cards
+  const noScene = isEmpty || showCards;
+  const isEmptyRef = useRef(noScene);
+  isEmptyRef.current = noScene;
   useEffect(() => {
-    sceneRef.current?.setHidden(listViewRef.current || isEmpty);
-  }, [isEmpty]);
+    sceneRef.current?.setHidden(listViewRef.current || noScene);
+  }, [noScene]);
   const [announcement, setAnnouncement] = useState("");
   const [isTouch, setIsTouch] = useState(false);
   const [query, setQuery] = useState("");
@@ -258,7 +257,6 @@ export default function FlowerMap({
     setFocusIndex(-1);
     setActiveTipIndex(-1);
     setHoverIndex(-1);
-    setPlaying(true);
     // Built after the next paint so the click that triggered it isn't delayed. When switching maps,
     // it also waits for the switcher's highlight to finish sliding (MAP_SWITCH_SETTLE), because
     // building blocks the page and would freeze the slide. The old frame stays on the canvas until
@@ -309,9 +307,7 @@ export default function FlowerMap({
       },
       onHoverChange: setHoverIndex,
       onTipHoverChange: setHoverTipIndex,
-      onPlayingChange: setPlaying,
     });
-    scene.setNight(nightRef.current);
     scene.setMode3d(mode3dRef.current);
     scene.setHidden(listViewRef.current || isEmptyRef.current);
     sceneRef.current = scene;
@@ -606,13 +602,6 @@ export default function FlowerMap({
   };
 
   /* ----- toolbar actions ----- */
-  const toggleNight = () => {
-    const on = !night;
-    nightRef.current = on;
-    setNight(on);
-    sceneRef.current?.setNight(on);
-    setAnnouncement(on ? "Night mode" : "Day mode");
-  };
   const setList = (on: boolean) => {
     listViewRef.current = on;
     setListView(on);
@@ -625,7 +614,6 @@ export default function FlowerMap({
   // (another panel took its place), the list shows the people itself.
   const topicPanelOpen = !!activePanel?.startsWith("topic-");
   const showPeopleList = focusIndex >= 0 && !topicPanelOpen;
-  const maxTopicPeople = Math.max(1, ...topics.map((t) => t.people.length));
   // Move focus into the list when it opens, and when it switches between topics and a topic's people
   const listFocusRun = useRef(false);
   useEffect(() => {
@@ -701,10 +689,10 @@ export default function FlowerMap({
       cancelAnimationFrame(ready);
       ro.disconnect();
     };
-  }, [mapView, onMapViewChange, myCounts?.people, myCounts?.schedule]);
+  }, [mapView, onMapViewChange, myCounts?.people]);
 
   // Help text in the corner. Hidden while a flower or a panel (schedule, people, about) is open.
-  const showHint = !focused && !activePanel && !listView && !isEmpty;
+  const showHint = !focused && !activePanel && !listView && !noScene;
   const controlsHint = isTouch
     ? "Drag to rotate, pinch to zoom. Tap a flower or use search bar."
     : "Drag to rotate, scroll to zoom. Hover a topic (the flower) and click to see its people, or use search bar.";
@@ -714,11 +702,10 @@ export default function FlowerMap({
       ref={rootRef}
       className={[
         "flower-map",
-        night ? "is-night" : "",
         isCompact ? "is-compact" : "",
         isTiny ? "is-tiny" : "",
         listView ? "is-list" : "",
-        isEmpty ? "is-empty" : "",
+        noScene ? "is-empty" : "",
         className ?? "",
       ]
         .filter(Boolean)
@@ -747,6 +734,12 @@ export default function FlowerMap({
               ? subtitle
               : MAP_VIEWS.find((v) => v.view === mapView)?.subtitle}
         </span>
+        {/* About: a small link rather than one of the main buttons */}
+        {onOpenAbout && !focused && activePanel !== "about" && (
+          <button type="button" className="map-about-link" onClick={onOpenAbout}>
+            About this map
+          </button>
+        )}
       </header>
 
       {/* Switch between the main map and your own ones. Faded out (not removed) while a flower is open. */}
@@ -760,12 +753,7 @@ export default function FlowerMap({
         >
           <span className="map-views-pill" aria-hidden="true" />
           {MAP_VIEWS.map(({ view, label }) => {
-            const count =
-              view === "people"
-                ? myCounts?.people
-                : view === "schedule"
-                  ? myCounts?.schedule
-                  : undefined;
+            const count = view === "people" ? myCounts?.people : undefined;
             return (
               <button
                 key={view}
@@ -787,39 +775,26 @@ export default function FlowerMap({
       {/* Your own map with nothing in it yet: say how to fill it */}
       {isEmpty && (
         <div className="map-empty">
-          {mapView === "people" ? (
-            <>
-              <p>
-                No people saved yet. Save people from “Find people like me” or a
-                topic, and they’ll grow here, one filament each.
-              </p>
-              {onOpenPeople && (
-                <button
-                  type="button"
-                  className="map-btn map-action-btn"
-                  onClick={onOpenPeople}
-                >
-                  Find people like me
-                </button>
-              )}
-            </>
-          ) : (
-            <>
-              <p>
-                Nothing in your schedule yet. Add talks or sessions, and the
-                people presenting them will grow here.
-              </p>
-              {onOpenQuiz && (
-                <button
-                  type="button"
-                  className="map-btn map-action-btn"
-                  onClick={onOpenQuiz}
-                >
-                  Plan my schedule
-                </button>
-              )}
-            </>
+          <p>
+            No people saved yet. Save people from “Find people like me”, a
+            topic or search, and they’ll show here as cards.
+          </p>
+          {onOpenPeople && (
+            <button
+              type="button"
+              className="map-btn map-action-btn"
+              onClick={onOpenPeople}
+            >
+              Find people like me
+            </button>
           )}
+        </div>
+      )}
+
+      {/* "My people" as cards, one per saved person */}
+      {showCards && !listView && (
+        <div className="map-people">
+          <PeopleCarousel people={savedPeople} />
         </div>
       )}
 
@@ -842,74 +817,21 @@ export default function FlowerMap({
         &#8592; All topics
       </button>
 
-      {/* List view: every topic (or, with one open, its people) as buttons that do exactly what
-          clicking a flower or a tip does, so nothing on the map needs the 3D view */}
+      {/* List view: the topics (or one topic's people) as buttons that do what clicking the map does */}
       {listView && (
-        <nav className="map-list" aria-labelledby="map-list-title">
-          <h2 id="map-list-title" ref={listHeadingRef} tabIndex={-1}>
-            {showPeopleList && focused
-              ? `People in ${focused.name}`
-              : "All topics"}
-          </h2>
-          <p>
-            {showPeopleList
-              ? "Choose a person to see their talks. “All topics” goes back."
-              : topicPanelOpen && focused
-                ? `${focused.name} is open in the panel, with everyone presenting on it.`
-                : "Bigger bars have more people. Choose a topic to see who’s presenting."}
-          </p>
-          <ul>
-            {showPeopleList
-              ? topics[focusIndex].people.map((p, j) => (
-                  <li key={`person-${p.id}`}>
-                    <button
-                      type="button"
-                      aria-pressed={j === activeTipIndex}
-                      onClick={() => sceneRef.current?.selectTip(j)}
-                    >
-                      <span className="map-list-name">
-                        {p.name}
-                        {matchedIds.has(p.id) ? " (your match)" : ""}
-                      </span>
-                      <span className="map-list-meta">
-                        {p.affiliation || plural(p.talks.length, "talk")}
-                      </span>
-                    </button>
-                  </li>
-                ))
-              : topics.map((t, i) => (
-                  <li key={`topic-${t.id}`}>
-                    <button
-                      type="button"
-                      aria-current={i === focusIndex ? "true" : undefined}
-                      onClick={() =>
-                        i === focusIndex
-                          ? sceneRef.current?.showAll()
-                          : sceneRef.current?.openFlower(i)
-                      }
-                    >
-                      <span className="map-list-name">{t.label}</span>
-                      <span className="map-list-meta">
-                        {peopleCount(t.people.length)}
-                        {matchedTips[i]?.length
-                          ? `, ${matchedTips[i].length} matched`
-                          : ""}
-                      </span>
-                      {/* the map's "bigger flower = more people", kept in the list */}
-                      <span
-                        className="map-list-bar"
-                        aria-hidden="true"
-                        style={
-                          {
-                            "--share": t.people.length / maxTopicPeople,
-                          } as CSSProperties
-                        }
-                      />
-                    </button>
-                  </li>
-                ))}
-          </ul>
-        </nav>
+        <MapList
+          topics={topics}
+          focusIndex={focusIndex}
+          activeTipIndex={activeTipIndex}
+          showPeopleList={showPeopleList}
+          topicPanelOpen={topicPanelOpen}
+          matchedIds={matchedIds}
+          matchedTips={matchedTips}
+          headingRef={listHeadingRef}
+          onOpenTopic={(i) => sceneRef.current?.openFlower(i)}
+          onShowAll={() => sceneRef.current?.showAll()}
+          onSelectTip={(j) => sceneRef.current?.selectTip(j)}
+        />
       )}
 
       <div className="map-dock">
@@ -944,10 +866,11 @@ export default function FlowerMap({
                 <span className="label-short">Plan</span>
               </button>
             )}
+            {/* the main thing to do here, so it's the one solid button */}
             {onOpenPeople && activePanel !== "people" && (
               <button
                 type="button"
-                className="map-btn map-action-btn map-people-btn"
+                className="map-btn map-action-btn map-primary-btn map-people-btn"
                 onClick={onOpenPeople}
               >
                 <span className="label-long">Find people like me</span>
@@ -959,50 +882,23 @@ export default function FlowerMap({
         <div className="map-controls">
           <button
             type="button"
-            className={`map-btn${listView ? " is-paused" : ""}`}
+            className={`map-btn${listView ? " is-pressed" : ""}`}
             aria-pressed={listView}
             onClick={() => setList(!listView)}
           >
             <span className="label-long">List view</span>
-            <span className="label-short">List</span>
-          </button>
-          {onOpenAbout && activePanel !== "about" && (
-            <button type="button" className="map-btn" onClick={onOpenAbout}>
-              About
-            </button>
-          )}
-          <button
-            type="button"
-            className="map-btn"
-            aria-pressed={night}
-            onClick={toggleNight}
-          >
-            <span className="label-long">
-              {night ? "Day mode" : "Night mode"}
-            </span>
-            <span className="label-short">{night ? "Day" : "Night"}</span>
+            <span className="label-short">List view</span>
           </button>
           <button
             type="button"
             className="map-btn map-only"
             onClick={toggleMode}
-            hidden={listView || isEmpty}
+            hidden={listView || noScene}
           >
             <span className="label-long">
               {mode3d ? "View in 2D" : "View in 3D"}
             </span>
             <span className="label-short">{mode3d ? "2D" : "3D"}</span>
-          </button>
-          <button
-            type="button"
-            className={`map-btn map-only${playing ? "" : " is-paused"}`}
-            hidden={listView || isEmpty}
-            onClick={() => sceneRef.current?.setPlaying(!playing)}
-          >
-            <span className="label-long">
-              {playing ? "Pause rotation" : "Resume rotation"}
-            </span>
-            <span className="label-short">{playing ? "Pause" : "Play"}</span>
           </button>
         </div>
 

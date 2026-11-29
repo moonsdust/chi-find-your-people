@@ -1,10 +1,11 @@
-// Full search for the search results page: tracks, rooms and talks matching a query.
+// Full search for the search results page: people, tracks, rooms and talks matching a query.
 // The indexes are built once per programme and cached.
 import type { ID, ProgrammeData } from "../types/programmeData";
 import type { Track } from "../types/tracks";
 import { getContentTypeColor } from "./contentTypeColor";
 import { FuzzyIndex } from "./fuzzy";
-import { authorNames, lookups, roomName, typeName } from "./programme";
+import { authorNames, lookups, personName, roomName, typeName } from "./programme";
+import { affiliationOf } from "./people";
 import { formatShortDay, formatTimeRange } from "./trackDetails";
 
 export interface TrackResult {
@@ -34,13 +35,25 @@ export interface TalkResult {
   where?: string;
 }
 
+/** A presenter: someone who's an author on at least one talk */
+export interface PersonResult {
+  id: ID;
+  name: string;
+  affiliation: string;
+  /** their talks, in programme order */
+  talkIds: ID[];
+}
+
 export interface SearchResults {
+  people: PersonResult[];
   tracks: TrackResult[];
   rooms: RoomResult[];
   talks: TalkResult[];
 }
 
 interface Indexes {
+  people: PersonResult[];
+  peopleIndex: FuzzyIndex;
   tracks: Track[];
   trackIndex: FuzzyIndex;
   rooms: RoomResult[];
@@ -82,7 +95,30 @@ function build(programme: ProgrammeData, tracks: Track[]): Indexes {
     };
   });
 
+  // everyone who presents, once each, with the affiliation from their first talk
+  const byPerson = new Map<ID, PersonResult>();
+  for (const c of contents) {
+    for (const a of c.authors) {
+      const p = L.people.get(a.personId);
+      if (!p) continue;
+      const known = byPerson.get(p.id);
+      if (known) {
+        if (!known.talkIds.includes(c.id)) known.talkIds.push(c.id);
+      } else {
+        byPerson.set(p.id, { id: p.id, name: personName(p), affiliation: affiliationOf(a, p), talkIds: [c.id] });
+      }
+    }
+  }
+  const people = [...byPerson.values()];
+
   const built: Indexes = {
+    people,
+    peopleIndex: new FuzzyIndex(
+      people.map((p) => [
+        { text: p.name, weight: 3 },
+        { text: p.affiliation, weight: 1.5 },
+      ]),
+    ),
     tracks,
     trackIndex: new FuzzyIndex(tracks.map((t) => [{ text: t.name, weight: 3 }])),
     rooms,
@@ -105,13 +141,14 @@ function build(programme: ProgrammeData, tracks: Track[]): Indexes {
 
 /** Best matches first. An empty query returns nothing. */
 export function searchProgramme(programme: ProgrammeData, tracks: Track[], query: string): SearchResults {
-  if (!query.trim()) return { tracks: [], rooms: [], talks: [] };
+  if (!query.trim()) return { people: [], tracks: [], rooms: [], talks: [] };
   const ix = build(programme, tracks);
   const ranked = <T,>(index: FuzzyIndex, items: T[], label: (t: T) => string) =>
     [...index.search(query)]
       .sort((a, b) => b[1] - a[1] || label(items[a[0]]).localeCompare(label(items[b[0]])))
       .map(([doc]) => items[doc]);
   return {
+    people: ranked(ix.peopleIndex, ix.people, (p) => p.name),
     tracks: ranked(ix.trackIndex, tracks, (t) => t.name).map((t) => ({
       trackIndex: tracks.indexOf(t),
       name: t.name,

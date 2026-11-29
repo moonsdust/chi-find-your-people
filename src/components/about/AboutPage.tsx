@@ -1,4 +1,4 @@
-// A short "About" page. Opens like the other panels: its own page on phones,
+// A short "About this map" page. Opens like the other panels: its own page on phones,
 // the right half of the screen on desktop.
 import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
@@ -54,70 +54,62 @@ export default function AboutPage({
             tabIndex={-1}
             className="text-2xl font-semibold leading-tight tracking-tight outline-none"
           >
-            About this app
+            About this map
           </h3>
-          <p className="mt-3">An interactive view of the CHI programme.</p>
+          <p className="mt-3">
+            This is the CHI programme drawn as a map. Use it to find people whose
+            work is like yours, and to plan which talks to go to.
+          </p>
         </div>
 
-        <Section title="Reading the flowers">
+        <Section title="Reading the map">
           <ul className="list-disc space-y-1.5 pl-5">
+            <li>Each flower is a research topic, such as Accessibility or Health.</li>
             <li>
-              Each flower is a research topic, such as Accessibility or Health.
+              Each thin line in a flower is one person giving a talk on that
+              topic. More people make a bigger flower.
             </li>
+            <li>Lines between flowers join topics that share a lot of speakers.</li>
+            <li>A person can be in more than one topic.</li>
+            <li>After “Find people like me”, the people who match you are gold.</li>
             <li>
-              Each filament is a person presenting a talk on that topic. Bigger
-              flowers have more people.
-            </li>
-            <li>
-              Tap a flower to see its people and their talks. Tap a filament’s
-              tip to jump to that person.
-            </li>
-            <li>
-              After “Find people like me”, your matches are gold on every flower
-              they’re in.
-            </li>
-            <li>
-              A bridge joins two topics that share many presenters, so topics
-              with a lot of people in common sit side by side. The biggest topic
-              bridges to the centre.
-            </li>
-            <li>
-              “My people” and “My schedule” show the same map with only your
-              saved people, or only the presenters in your schedule.
-            </li>
-            <li>
-              Topics are found from the words in each talk’s title and session
-              name, so someone can be in more than one.
-            </li>
-            <li>
-              The flowers represents Pennsylvania's state flower, Mountain
-              laurel. The three rivers running through Pittsburgh and its
-              bridges are shown
+              The flowers are mountain laurel, Pennsylvania’s state flower. The
+              rivers are Pittsburgh’s three rivers.
             </li>
           </ul>
         </Section>
 
-        <Section title="Features">
+        <Section title="What you can do">
           <ul className="list-disc space-y-1.5 pl-5">
+            <li>Drag to turn the map. Scroll or pinch to zoom.</li>
             <li>
-              Search topics, people, tracks and talks. Tracks and talks open
-              their schedule details.
+              Tap a flower to see who’s in that topic and what they’re
+              presenting.
             </li>
             <li>
-              Plan my schedule: answer a few questions to get a list of sessions
-              with no time clashes. You can save it as a PDF or copy it.
+              Search for a person, topic, room or talk. Press Enter to see all
+              results.
             </li>
             <li>
-              Find people like me: see presenters whose work matches yours, with
-              times and rooms.
+              Find people like me: answer three questions and get up to 30
+              people, best match first.
             </li>
-            <li>Night mode, 3D view and pause rotation.</li>
+            <li>
+              Plan my schedule: answer a few questions and get sessions that
+              don’t overlap.
+            </li>
+            <li>
+              Tap Add to save a person, talk or session. “My people” shows your
+              saved people as cards. “My schedule &amp; people” lists everything
+              you’ve saved, and can save it as a PDF.
+            </li>
+            <li>List view shows the map as a plain list.</li>
           </ul>
         </Section>
 
-        <Section title="Programme data">
+        <Section title="Where the data comes from">
           <p>
-            Sessions, talks, rooms and authors come from the{" "}
+            Talks, times, rooms and authors come from the{" "}
             <a
               href="https://chidigitalexperience.org"
               target="_blank"
@@ -126,8 +118,8 @@ export default function AboutPage({
             >
               CHI Digital Experience
             </a>{" "}
-            programme data. The app checks for updates every minute. Times are
-            shown as published, in conference local time.
+            programme data. The map checks for changes every minute. Times are
+            the conference’s local time.
           </p>
           {(published || programme?.cc_licence) && (
             <p className="text-xs text-mute">
@@ -137,10 +129,10 @@ export default function AboutPage({
           )}
         </Section>
 
-        <Section title="Your answers">
+        <Section title="Your saved things">
           <p>
-            Quiz answers are stored in this browser only and are not sent
-            anywhere.
+            Your answers and the people, talks and sessions you save are kept
+            in this browser only. They aren’t sent anywhere.
           </p>
         </Section>
 

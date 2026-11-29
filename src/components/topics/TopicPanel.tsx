@@ -88,11 +88,11 @@ export default function TopicPanel({
   );
   const visible = filtered.slice(0, visibleCount);
 
-  // Other topics each person is in, shown as tags ("Also in …")
+  // Other topics each person is in ("Also in …")
   const otherTopics = (id: ID) =>
     (topicMap.topicsOf.get(id) ?? [])
       .filter((i) => i !== topicIndex)
-      .map((i) => `Also in ${topicMap.topics[i].label}`);
+      .map((i) => topicMap.topics[i].label);
 
   // New topic: focus its title (for screen readers), reset the search
   useEffect(() => {
@@ -215,7 +215,7 @@ export default function TopicPanel({
 
         <section aria-label="People">
           {filtered.length === 0 ? (
-            <p className="border border-ink/30 p-6 text-center text-sm text-mute">
+            <p className="rounded-control bg-paper-dim p-6 text-center text-sm text-mute">
               No one matches “{q}”. Try another spelling.
             </p>
           ) : (
@@ -227,6 +227,7 @@ export default function TopicPanel({
                     key={p.id}
                     ref={selected ? selectedRef : undefined}
                     person={{ ...p, reasons: otherTopics(p.id) }}
+                    reasonsLabel="Also in"
                     matched={matchedIds.has(p.id)}
                     saved={isPersonSaved(savedPeople, p.id)}
                     onToggle={() =>
@@ -234,15 +235,13 @@ export default function TopicPanel({
                         ...p,
                         reasons: [
                           topic.label,
-                          ...otherTopics(p.id).map((r) =>
-                            r.replace(/^Also in /, ""),
-                          ),
+                          ...otherTopics(p.id),
                         ],
                       })
                     }
                     className={
                       selected
-                        ? "scroll-mt-40 outline-2 outline-offset-8 outline-accent"
+                        ? "scroll-mt-40 outline-2 outline-offset-8 outline-ink"
                         : "scroll-mt-40"
                     }
                   />
