@@ -65,6 +65,10 @@ body {
 aside :is(h1, h2, h3, h4) {
   color: var(--color-fg);
 }
+/* ...except on a card (e.g. the "My card" preview), which has its own text colour */
+aside .pface :is(h2, h3, h4) {
+  color: inherit;
+}
 
 /* ---------- motion guidelines ----------
    - UI animations stay under 300ms (except Sonner's toasts).
@@ -246,12 +250,7 @@ aside :is(h1, h2, h3, h4) {
   flex-direction: column;
   align-items: center;
 }
-.pdeck-dashes {
-  display: flex;
-  gap: 6px;
-  max-width: calc(100% - 32px);
-  color: var(--color-ink);
-}
+/* progress: a bar that fills as you move through the cards, and "5 / 30" */
 .pdeck-progress {
   display: flex;
   align-items: center;
@@ -259,9 +258,6 @@ aside :is(h1, h2, h3, h4) {
   width: min(320px, calc(100% - 32px));
   height: 22px;
   color: var(--color-ink);
-  font-size: 13px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
 }
 .pdeck-progress-track {
   flex: 1;
@@ -277,41 +273,12 @@ aside :is(h1, h2, h3, h4) {
   background: currentColor;
   transition: width 350ms var(--ease-spring);
 }
-.pdeck-progress-count {
+.pdeck-count {
   flex: none;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
-.pdeck-dashes button {
-  display: grid;
-  align-items: center;
-  width: 24px;
-  height: 22px;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  transition: width 350ms var(--ease-spring);
-}
-.pdeck-dashes button::before {
-  content: "";
-  display: block;
-  height: 6px;
-  border-radius: 3px;
-  background: color-mix(in srgb, currentColor 20%, transparent);
-  transition: background-color 300ms;
-}
-.pdeck-dashes button:hover::before {
-  background: color-mix(in srgb, currentColor 40%, transparent);
-}
-.pdeck-dashes button.is-past::before {
-  background: color-mix(in srgb, currentColor 55%, transparent);
-}
-.pdeck-dashes button.is-on {
-  width: 40px;
-}
-.pdeck-dashes button.is-on::before {
-  background: currentColor;
-}
-.pdeck-dashes button:focus-visible,
 .pdeck-stage:focus-visible,
 .pcard button:focus-visible,
 .pdeck-nav button:focus-visible {
@@ -321,6 +288,7 @@ aside :is(h1, h2, h3, h4) {
 
 .pdeck-stage {
   position: relative;
+  overscroll-behavior: contain; /* a sideways trackpad swipe moves cards, not the browser back a page */
   width: 100%;
   height: calc(var(--ch) + 48px);
   margin-top: 8px;
@@ -342,7 +310,6 @@ aside :is(h1, h2, h3, h4) {
   height: var(--ch);
   margin-left: calc(var(--cw) / -2);
   transform: translateX(calc(var(--x) * var(--cw))) translateZ(calc(var(--z) * 1px)) rotateY(var(--ry)) scale(var(--s));
-  transform-style: preserve-3d;
   cursor: pointer;
   transition:
     transform 600ms var(--ease-spring),
@@ -350,6 +317,16 @@ aside :is(h1, h2, h3, h4) {
 }
 .pcard.is-far {
   pointer-events: none;
+}
+/* while scrolling, the cards follow the scroll closely (short and smooth, no spring), and so does
+   the progress bar; when the scroll stops they settle on a card with the spring above */
+.pdeck-stage.is-scrolling .pcard {
+  transition:
+    transform 120ms var(--ease-out),
+    opacity 120ms var(--ease-out);
+}
+.pdeck:has(.is-scrolling) .pdeck-progress-fill {
+  transition: width 120ms var(--ease-out);
 }
 /* the app's colours, used in turn */
 .pcard.look-0 {
@@ -381,14 +358,10 @@ aside :is(h1, h2, h3, h4) {
   position: relative;
   width: 100%;
   height: 100%;
-  transform-style: preserve-3d;
   transition: transform 700ms var(--ease-spring);
 }
 .pcard:not(.is-active):hover .pcard-inner {
   transform: translateY(-10px);
-}
-.pcard.is-flipped .pcard-inner {
-  transform: rotateY(180deg);
 }
 .pface {
   position: absolute;
@@ -405,14 +378,27 @@ aside :is(h1, h2, h3, h4) {
     inset 0 1px rgb(255 255 255 / 0.35),
     0 22px 44px -16px rgb(20 32 58 / 0.4),
     0 2px 6px rgb(0 0 0 / 0.06);
-  transition: filter 400ms;
+  transition:
+    transform 700ms var(--ease-spring),
+    filter 400ms;
 }
 .pcard:not(.is-active) .pface {
   filter: saturate(0.85) brightness(0.97);
 }
+/* Each face turns over on its own (no shared 3D space), and the back ends up with no transform
+   at all, because iOS Safari won't scroll the list of talks inside a face that's flipped in 3D */
+.pface-front {
+  transform: perspective(1600px) rotateY(0deg);
+}
+.pcard.is-flipped .pface-front {
+  transform: perspective(1600px) rotateY(-180deg);
+}
 .pface-back {
   padding-top: 22px;
-  transform: rotateY(180deg);
+  transform: perspective(1600px) rotateY(180deg);
+}
+.pcard.is-flipped .pface-back {
+  transform: none;
 }
 
 /* The picture shrinks first when the card is short (e.g. a phone with its browser bars showing),
@@ -423,6 +409,10 @@ aside :is(h1, h2, h3, h4) {
 .pface > .pcard-art {
   flex: 0 1 130px;
   min-height: 24px;
+}
+/* on the back, the list of talks gives up space instead and scrolls, so the buttons stay in view */
+.pface > .pcard-back {
+  flex-shrink: 1;
 }
 .pcard-art {
   position: relative;
@@ -478,6 +468,268 @@ aside :is(h1, h2, h3, h4) {
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
 }
+/* ---------- "My card" (MyCardPanel.tsx) ----------
+   The same card as the people deck, standing still in the panel. */
+.mycard-preview {
+  --cw: 272px;
+  --ch: 440px;
+  --ease-spring: cubic-bezier(0.34, 1.36, 0.64, 1);
+  margin: 0;
+  justify-self: center;
+}
+.pcard.is-static {
+  position: relative;
+  top: auto;
+  left: auto;
+  margin: 0;
+  transform: none;
+  cursor: default;
+  transition: none;
+}
+.pcard-placeholder {
+  opacity: 0.45;
+}
+.pcard-interest {
+  -webkit-line-clamp: 4;
+}
+.pcard-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.pcard-topics .pcard-tone {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pcard-link {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.pcard-link span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pcard-tint-probe {
+  background: var(--c-tint);
+}
+/* the back of "My card": how to find you, in big type */
+.mycard-back {
+  gap: 6px;
+}
+.mycard-back-k {
+  margin: 14px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0.75;
+}
+.mycard-back-link {
+  color: inherit;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.mycard-back-interest {
+  margin: 14px 0 0;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+/* ---------- "Show my card" (CardShowcase.tsx) ----------
+   The timing lives in the storyboard at the top of CardShowcase.tsx and arrives here as CSS variables.
+   The card's grow / shrink (.mycard-show-move) and its lean, shine and lift (--tilt-x, --tilt-y,
+   --shine, --lift on .mycard-show-tilt) are driven from there; the backdrop, buttons and hint are
+   faded here by the phase class (is-opening, is-open, is-closing). */
+.mycard-show {
+  --cw: min(340px, 86vw, calc(74svh / 1.62));
+  --ch: calc(var(--cw) * 1.62);
+  --ease-spring: cubic-bezier(0.34, 1.36, 0.64, 1);
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 16px;
+}
+/* the backdrop is its own layer so it can fade without fading the card */
+.mycard-show::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: color-mix(in srgb, var(--color-ink-dark) 88%, transparent);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  transition: opacity var(--open-backdrop) var(--ease-out);
+}
+.mycard-show.is-open::before {
+  opacity: 1;
+}
+.mycard-show.is-closing::before {
+  opacity: 0;
+  transition-duration: var(--close-backdrop);
+}
+.mycard-show-move {
+  will-change: transform;
+}
+.mycard-show-tilt {
+  position: relative;
+  border-radius: 22px;
+  transform: perspective(900px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)) scale(var(--lift, 1));
+  cursor: pointer;
+  touch-action: none;
+}
+/* the shine: a soft light where the pointer is, as strong as the lean */
+.mycard-show-tilt::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle at var(--shine-x, 50%) var(--shine-y, 50%), rgb(255 255 255 / 0.3), transparent 55%);
+  opacity: var(--shine, 0);
+  pointer-events: none;
+}
+.mycard-show-tilt:focus-visible {
+  outline: 3px solid var(--color-paper);
+  outline-offset: 6px;
+}
+.mycard-show .pcard-a {
+  font-size: 26px;
+}
+/* buttons and hint: rise in one after another once the card is on its way; fade out on close */
+.mycard-show-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.mycard-show-actions > *,
+.mycard-show-hint {
+  opacity: 0;
+  translate: 0 8px;
+  transition:
+    opacity 260ms var(--ease-out),
+    translate 260ms var(--ease-out);
+}
+.mycard-show.is-open .mycard-show-actions > *,
+.mycard-show.is-open .mycard-show-hint {
+  opacity: 1;
+  translate: 0 0;
+}
+.mycard-show.is-open .mycard-show-actions > :nth-child(1) {
+  transition-delay: var(--buttons-delay);
+}
+.mycard-show.is-open .mycard-show-actions > :nth-child(2) {
+  transition-delay: calc(var(--buttons-delay) + var(--stagger));
+}
+.mycard-show.is-open .mycard-show-actions > :nth-child(3) {
+  transition-delay: calc(var(--buttons-delay) + 2 * var(--stagger));
+}
+.mycard-show.is-open .mycard-show-hint {
+  transition-delay: calc(var(--buttons-delay) + 3 * var(--stagger));
+}
+.mycard-show.is-closing .mycard-show-actions > *,
+.mycard-show.is-closing .mycard-show-hint {
+  opacity: 0;
+  transition-duration: 120ms;
+  transition-delay: 0ms;
+}
+.mycard-show-actions button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--color-paper);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-paper);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.mycard-show-actions button:first-child {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-weight: 600;
+}
+.mycard-show-actions button:active {
+  scale: 0.97;
+}
+.mycard-show-actions button:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.mycard-show-hint {
+  margin: 0;
+  color: var(--color-paper);
+  font-size: 13px;
+}
+.mycard-show.is-open .mycard-show-hint {
+  opacity: 0.75;
+}
+/* Reduced motion: the card just fades in and out with the backdrop */
+@media (prefers-reduced-motion: reduce) {
+  .mycard-show-move {
+    opacity: 0;
+    transition: opacity var(--open-backdrop) var(--ease-out);
+  }
+  .mycard-show.is-open .mycard-show-move {
+    opacity: 1;
+  }
+  .mycard-show.is-closing .mycard-show-move {
+    opacity: 0;
+  }
+  .mycard-show-actions > *,
+  .mycard-show-hint {
+    translate: none;
+  }
+}
+
+/* colour choices: a round swatch and its name; the picked one gets a ring */
+.mycard-swatch {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px 0 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+.mycard-swatch-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 30%, transparent);
+}
+.mycard-swatch:has(input:checked) {
+  border-color: var(--color-ink);
+  font-weight: 600;
+}
+.mycard-swatch:has(input:checked) .mycard-swatch-dot {
+  box-shadow:
+    0 0 0 2px var(--color-paper),
+    0 0 0 4px var(--color-ink);
+}
+.mycard-swatch:has(input:focus-visible) {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
 /* the talk count and "More" sit at the bottom of the card */
 .pcard-foot {
   display: flex;
@@ -534,9 +786,30 @@ aside :is(h1, h2, h3, h4) {
   gap: 12px;
   min-height: 0;
   margin: 14px 0 0;
-  padding: 0;
+  padding: 0 8px 0 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   list-style: none;
+}
+/* An always-visible scrollbar in the card's own colours, so it's clear there are more talks below
+   (phones otherwise hide it until you scroll) */
+.pcard-back::-webkit-scrollbar {
+  width: 6px;
+}
+.pcard-back::-webkit-scrollbar-track {
+  border-radius: 3px;
+  background: var(--c-tint);
+}
+.pcard-back::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--c-ink) 55%, transparent);
+}
+@supports not selector(::-webkit-scrollbar) {
+  .pcard-back {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--c-ink) 55%, transparent) var(--c-tint);
+  }
 }
 .pcard-back li {
   position: relative;
@@ -663,7 +936,7 @@ aside :is(h1, h2, h3, h4) {
 @media (prefers-reduced-motion: reduce) {
   .pcard,
   .pcard-inner,
-  .pdeck-dashes button,
+  .pface,
   .pdeck-progress-fill,
   .pcard-flip svg,
   .pdeck-arrow {
@@ -671,6 +944,10 @@ aside :is(h1, h2, h3, h4) {
   }
   .pcard.is-flipped .pcard-back li {
     animation: none;
+  }
+  .pdeck-stage.is-scrolling .pcard,
+  .pdeck:has(.is-scrolling) .pdeck-progress-fill {
+    transition: none;
   }
   .pcard:not(.is-active):hover .pcard-inner {
     transform: none;

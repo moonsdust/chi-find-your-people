@@ -23,7 +23,7 @@ const NO_FILTER: SearchFilter = { contentId: null, contentTypeId: null };
     fallback in case that never fires (e.g. transitions switched off), so it's longer than the fade. */
 const PANEL_EXIT_FALLBACK_MS = 300;
 
-/** Which map was showing (everyone or your people), so it opens that way next time */
+/** Which view was showing (everyone, your people or your card), so it opens that way next time */
 const MAP_VIEW_KEY = "chi-map-view-mode";
 
 /** Your matches from "Find people like me" (gold on the map), kept so they're still there next visit */
@@ -75,7 +75,7 @@ export default function App() {
   // The map on screen: everyone, or your saved people
   let [mapView, setMapView] = useState<MapView>(() => {
     const v = loadJSON<MapView>(MAP_VIEW_KEY);
-    return v === "people" ? v : "all";
+    return v === "people" || v === "card" ? v : "all";
   });
   let changeMapView = useCallback((v: MapView) => {
     setMapView(v);

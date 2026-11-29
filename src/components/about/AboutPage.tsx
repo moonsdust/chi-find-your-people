@@ -69,7 +69,10 @@ export default function AboutPage({
               Each thin line in a flower is one person giving a talk on that
               topic. More people make a bigger flower.
             </li>
-            <li>Lines between flowers join topics that share a lot of speakers.</li>
+            <li>
+              Lines between flowers are Pittsburgh’s bridges. They join topics that
+              share a lot of speakers.
+            </li>
             <li>A person can be in more than one topic.</li>
             <li>After “Find people like me”, the people who match you are gold.</li>
             <li>
@@ -106,6 +109,12 @@ export default function AboutPage({
               saved people as cards. “My schedule &amp; people” lists everything
               you’ve saved, and can save it as a PDF.
             </li>
+            <li>
+              My card: make a card about yourself, with your name, what you’re
+              interested in, up to three topics and a link. Pick a colour and shuffle
+              the bridge. It saves in this browser, so it’s there next time. Show it
+              full screen (tap to flip it over), or save it as an image.
+            </li>
             <li>List view shows the map as a plain list.</li>
           </ul>
         </Section>
@@ -134,8 +143,8 @@ export default function AboutPage({
 
         <Section title="Your saved things">
           <p>
-            Your answers and the people, talks and sessions you save are kept
-            in this browser only. They aren’t sent anywhere.
+            Your answers, your card, and the people, talks and sessions you save
+            are kept in this browser only. They aren’t sent anywhere.
           </p>
         </Section>
 

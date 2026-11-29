@@ -4,7 +4,8 @@ import type { ID } from "../types/programmeData";
 import type { SavedPerson } from "./savedPeople";
 import type { TopicMap, TopicPerson } from "./topicPeople";
 
-export type MapView = "all" | "people";
+/** "card" isn't a map: it shows the My card builder in the map's place */
+export type MapView = "all" | "people" | "card";
 
 /** Keep only some people (and, optionally, only some of their talks) in each topic */
 function filterTopicMap(map: TopicMap, keep: (p: TopicPerson) => TopicPerson | null): TopicMap {

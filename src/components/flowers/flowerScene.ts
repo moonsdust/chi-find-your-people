@@ -28,7 +28,6 @@ export interface FlowerScene {
   selectTip(index: number): void;
   /** Tips to draw in gold on each flower (e.g. your matches from "Find people like me"), by flower index */
   setHighlights(tipsByFlower: ReadonlyArray<ReadonlyArray<number>>): void;
-  setMode3d(on: boolean): void;
   /** DOM nodes for the tip labels, indexed by tip (null where there's none). Only labels with the `is-shown` class are placed. */
   setLabelElements(els: Array<HTMLElement | null>): void;
   /** DOM nodes for the tip rings, indexed by tip (null where there's none). Each sits on its tip. */
@@ -124,8 +123,7 @@ const PETAL = {
 /** The overview fits every flower inside this share of the smaller screen side, leaving room for
     the title, buttons and search bar around the edges. */
 const FRAME_FILL = 0.8;
-/** Cup depth (the 3D view) grows with the flower up to a cap, so big tracks don't become walls
-    that hide the small ones and the bridges. */
+/** Cup depth grows with the flower up to a cap (it shapes the shading of the petals) */
 const CUP_HEIGHT = { ratio: 0.55, max: 5.5 };
 const cupHeightFor = (radius: number) =>
   Math.min(radius * CUP_HEIGHT.ratio, CUP_HEIGHT.max);
@@ -580,47 +578,12 @@ function layoutFlowers(radii: number[], shared: number[][]): FlowerLayout {
 
 /* ---------- bridges ---------- */
 
-/** Suspension bridge: straight deck from rim to rim, arched cable, vertical hangers. */
-function bridgeGeometry(
-  a: THREE.Vector3,
-  b: THREE.Vector3,
-): THREE.BufferGeometry {
-  const points: number[] = [],
-    STEPS = 24,
-    sag = Math.min(5, 1.2 + a.distanceTo(b) * 0.12),
-    up = new THREE.Vector3(0, 1, 0);
-  let prevDeck = a.clone(),
-    prevCable = a.clone();
-  for (let s = 1; s <= STEPS; s++) {
-    const t = s / STEPS,
-      deck = a.clone().lerp(b, t),
-      cable = deck.clone().addScaledVector(up, sag * 4 * t * (1 - t));
-    points.push(
-      prevDeck.x,
-      prevDeck.y,
-      prevDeck.z,
-      deck.x,
-      deck.y,
-      deck.z,
-      prevCable.x,
-      prevCable.y,
-      prevCable.z,
-      cable.x,
-      cable.y,
-      cable.z,
-    );
-    if (s % 2 === 0 && s < STEPS)
-      points.push(deck.x, deck.y, deck.z, cable.x, cable.y, cable.z);
-    prevDeck = deck;
-    prevCable = cable;
-  }
-  return new THREE.BufferGeometry().setAttribute(
-    "position",
-    new THREE.Float32BufferAttribute(points, 3),
-  );
+/** A link (the map's "bridge") between two flowers: a straight line from rim to rim. */
+function bridgeGeometry(a: THREE.Vector3, b: THREE.Vector3): THREE.BufferGeometry {
+  return new THREE.BufferGeometry().setFromPoints([a, b]);
 }
 
-/** Bridges land on the outer edge of a flower, at the height of its rim, so they meet the petals instead of hanging below them. */
+/** Links land on the outer edge of a flower (the lobed rim), so they meet the petals. */
 function bridgeAnchor(
   center: THREE.Vector3,
   radius: number,
@@ -632,12 +595,10 @@ function bridgeAnchor(
   dir.normalize();
   const u = Math.atan2(dir.z, dir.x) - rotation,
     lobe = Math.cos(5 * u),
-    crimp = Math.cos(20 * u),
     r = radius * (1 + 0.1 * lobe) * 1.02,
     point = center.clone();
   point.x += dir.x * r;
   point.z += dir.z * r;
-  point.y = center.y + cupHeightFor(radius) * (1 + 0.14 * lobe + 0.05 * crimp);
   return point;
 }
 
@@ -808,7 +769,7 @@ export function createFlowerScene(
   const viewWidth = () => Math.max(1, host.clientWidth);
   const viewHeight = () => Math.max(1, host.clientHeight);
   const isTouch = window.matchMedia("(pointer:coarse)").matches;
-  // Reduced motion: the camera and 2D/3D switch jump straight to where
+  // Reduced motion: the camera jumps straight to where
   // they're going instead of flying there (fades still play). Kept up to date if the setting changes.
   const reducedMotionQuery = window.matchMedia(
     "(prefers-reduced-motion:reduce)",
@@ -1372,8 +1333,8 @@ export function createFlowerScene(
   let focusIndex = -1,
     hoverIndex = -1,
     dragDistance = 0;
-  let mode3d = false,
-    flattenTarget = 0.02,
+  // the map is drawn flattened (top-down); `flatten` is the ground's height scale
+  let flattenTarget = 0.02,
     flatten = 0.02,
     flattenDirty = true;
   /** `angle`: the pointer's angle around the view's centre (2D view only), so the map turns with it */
@@ -1426,7 +1387,7 @@ export function createFlowerScene(
       targetY: c.center.y + c.radius * 0.3,
       targetZ: c.center.z,
       distance: focusDistance(c),
-      phi: mode3d ? 0.55 : 0.001,
+      phi: 0.001,
     });
     flowers.forEach((k, j) => {
       k.tipMarkers.visible = j === i;
@@ -1445,13 +1406,6 @@ export function createFlowerScene(
     });
     selectTip(-1);
     callbacks.onFocusChange(-1);
-  };
-
-  const setMode3d = (on: boolean) => {
-    mode3d = on;
-    flattenTarget = on ? 1 : 0.02;
-    orbitHome.phi = on ? 1.15 : 0.001;
-    orbitTarget.phi = focusIndex < 0 ? orbitHome.phi : on ? 0.55 : 0.001;
   };
 
   /** Gold dots on the given tips (your matches), drawn over the flower in every view. The filaments
@@ -1688,10 +1642,10 @@ export function createFlowerScene(
       drag = {
         x: e.clientX,
         y: e.clientY,
-        angle: mode3d ? null : pointerAngle(e),
-        // Touch in the top-down view: one finger moves the map (two fingers zoom and turn it),
-        // like a map app. A mouse drag turns it, as before.
-        pan: e.pointerType === "touch" && !mode3d,
+        angle: pointerAngle(e),
+        // Touch: one finger moves the map (two fingers zoom and turn it), like a map app.
+        // A mouse drag turns it.
+        pan: e.pointerType === "touch",
         id: e.pointerId,
       };
       dragDistance = 0;
@@ -1721,7 +1675,7 @@ export function createFlowerScene(
         pinchDistance = d;
         // twisting two fingers turns the map (clockwise on screen = theta going up, as for a drag)
         const a = Math.atan2(q.y - p.y, q.x - p.x);
-        if (twistAngle !== null && !mode3d) {
+        if (twistAngle !== null) {
           let turn = a - twistAngle;
           if (turn > Math.PI) turn -= 2 * Math.PI;
           else if (turn < -Math.PI) turn += 2 * Math.PI;
@@ -1766,23 +1720,13 @@ export function createFlowerScene(
           dy = e.clientY - drag.y;
         dragDistance += Math.abs(dx) + Math.abs(dy);
         let turn = 0;
-        let angle: number | null = null;
-        if (mode3d) {
-          // Tilted view: sideways drag orbits (the near side follows the pointer), up/down tilts
-          turn = -dx * 0.006;
-          orbitTarget.phi = Math.min(
-            2.6,
-            Math.max(0.25, orbitTarget.phi - dy * 0.006),
-          );
-        } else {
-          // Top-down view: turn the map by how far the pointer went around the centre, so the
-          // spot you grabbed stays under the pointer (clockwise on screen = theta going up)
-          angle = pointerAngle(e);
-          if (angle !== null && drag.angle !== null) {
-            turn = angle - drag.angle;
-            if (turn > Math.PI) turn -= 2 * Math.PI;
-            else if (turn < -Math.PI) turn += 2 * Math.PI;
-          }
+        // Turn the map by how far the pointer went around the centre, so the spot you grabbed
+        // stays under the pointer (clockwise on screen = theta going up)
+        const angle = pointerAngle(e);
+        if (angle !== null && drag.angle !== null) {
+          turn = angle - drag.angle;
+          if (turn > Math.PI) turn -= 2 * Math.PI;
+          else if (turn < -Math.PI) turn += 2 * Math.PI;
         }
         orbitTarget.theta += turn;
         const dt = e.timeStamp - lastDragTime;
@@ -1854,7 +1798,7 @@ export function createFlowerScene(
     frameId = requestAnimationFrame(frame);
     // Hidden (phones while a panel is open, or List view): don't draw at all
     if (host.clientWidth === 0 || hidden) return;
-    const move = reducedMotion ? 1 : approach(0.08, frames); // camera + 2D/3D: jump when reduced
+    const move = reducedMotion ? 1 : approach(0.08, frames); // camera: jump when reduced
     const fade = approach(0.15, frames);
     // Nothing is moving and nothing changed: skip the frame
     let moving = dirty || flatten !== flattenTarget || flattenDirty;
@@ -1952,7 +1896,6 @@ export function createFlowerScene(
     showAll,
     selectTip,
     setHighlights,
-    setMode3d,
     setLabelElements(els) {
       labelEls = els;
       placedTips = tipsWithElements();

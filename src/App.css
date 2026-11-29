@@ -122,10 +122,11 @@
   background: var(--btn-pressed-bg);
   pointer-events: none;
 }
+/* moving on screen: ease-in-out with no overshoot, so the highlight never runs past the switcher's ends */
 .map-views.is-ready .map-views-pill {
   transition:
-    translate 280ms cubic-bezier(0.3, 1.25, 0.5, 1),
-    width 280ms cubic-bezier(0.3, 1.25, 0.5, 1),
+    translate 280ms var(--ease-in-out),
+    width 280ms var(--ease-in-out),
     background-color 200ms var(--ease-out);
 }.map-views.is-hidden {
   opacity: 0;
@@ -180,6 +181,60 @@
   translate: 0 -50%;
   z-index: 1;
 }
+/* "My card": the card builder in the map's place, as a scrolling card between the switcher and
+   the search bar */
+.map-card-builder {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  translate: -50% 0;
+  top: calc(env(safe-area-inset-top, 0px) + 170px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 96px);
+  width: min(980px, calc(100% - 2 * var(--edge-gap)));
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 24px 24px 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--color-paper);
+  color: var(--text);
+  user-select: text;
+}
+.is-compact .map-card-builder {
+  top: calc(env(safe-area-inset-top, 0px) + 168px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 124px);
+  padding: 18px 16px 0;
+}
+/* Show my card / Save as image stay in view at the bottom while the form scrolls */
+.mycard-builder-actions {
+  position: sticky;
+  bottom: 0;
+  margin: 24px -24px 0;
+  padding: 12px 24px 4px;
+  border-top: 1px solid color-mix(in srgb, var(--border) 25%, transparent);
+  background: var(--color-paper);
+}
+.mycard-builder-intro {
+  margin-top: 4px;
+}
+/* phones: the subtitle already says "Make a card…", so the heading is for screen readers only */
+.is-compact .mycard-builder-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.is-compact .mycard-builder-intro {
+  margin-top: 0;
+}
+.is-compact .mycard-builder-actions {
+  margin: 20px -16px 0;
+  padding: 10px 16px 2px;
+}
+
 /* Phones and narrow maps: the deck sits between the map switcher and the buttons at the bottom,
    with shorter cards so it fits */
 .is-compact .map-people {
@@ -191,7 +246,13 @@
   --ch: clamp(240px, calc(100svh - 440px), 440px);
 }
 .is-compact .pdeck-stage {
-  height: calc(var(--ch) + 32px);
+  height: calc(var(--ch) + 24px);
+}
+.is-compact .pdeck-nav button {
+  height: 44px;
+}
+.is-compact .pdeck-nav .pdeck-prev {
+  width: 44px;
 }
 .is-compact .pcard {
   top: 16px;
@@ -284,7 +345,7 @@
 }.map-btn[hidden] {
   display: none;
 }
-/* List / 3D: a row under the main buttons, so the search bar can sit
+/* List view / My card: a row under the main buttons, so the search bar can sit
    in the middle of the bottom edge */
 .map-controls {
   position: absolute;
@@ -714,27 +775,33 @@
 /* Always-visible scrollbar (macOS hides overlay scrollbars until you scroll). Chrome and Safari need
    ::-webkit-scrollbar for this. The standard properties are for Firefox only, because in Chrome they
    turn the ::-webkit-scrollbar styles off. */
-.map-list {
+.map-list,
+.map-card-builder {
   overflow-y: scroll;
 }
-.map-list::-webkit-scrollbar {
+.map-list::-webkit-scrollbar,
+.map-card-builder::-webkit-scrollbar {
   width: 10px;
 }
-.map-list::-webkit-scrollbar-track {
+.map-list::-webkit-scrollbar-track,
+.map-card-builder::-webkit-scrollbar-track {
   background: transparent;
   margin: 6px 0;
 }
-.map-list::-webkit-scrollbar-thumb {
+.map-list::-webkit-scrollbar-thumb,
+.map-card-builder::-webkit-scrollbar-thumb {
   background: color-mix(in srgb, var(--text) 30%, transparent);
   border: 2px solid transparent;
   background-clip: padding-box;
   border-radius: 999px;
 }
-.map-list::-webkit-scrollbar-thumb:hover {
+.map-list::-webkit-scrollbar-thumb:hover,
+.map-card-builder::-webkit-scrollbar-thumb:hover {
   background-color: color-mix(in srgb, var(--text) 45%, transparent);
 }
 @supports not selector(::-webkit-scrollbar) {
-  .map-list {
+  .map-list,
+  .map-card-builder {
     scrollbar-width: thin;
     scrollbar-color: color-mix(in srgb, var(--text) 30%, transparent) transparent;
   }
@@ -943,18 +1010,28 @@
 .is-compact .map-action-btn {
   flex: 1;
 }
-/* List view / 3D: top right, at the right end of the map switcher row */
+/* List view / My card: top right, at the end of the map switcher row, a little smaller to fit */
 .is-compact .map-controls {
   position: absolute;
   top: calc(env(safe-area-inset-top, 0px) + 116px);
   right: 16px;
   gap: 6px;
 }
+.is-compact .map-controls .map-btn {
+  min-height: 44px;
+  padding: 0 10px;
+  font-size: 12.5px;
+}
 .is-tiny .map-controls {
   gap: 4px;
 }
 .is-tiny .map-controls .map-btn {
-  padding: 9px 10px;
+  padding: 0 8px;
+}
+/* very narrow: the switcher's buttons a little tighter so both fit on one row */
+.is-tiny .map-view-btn {
+  padding-left: 10px;
+  padding-right: 10px;
 }
 .is-compact .map-search {
   position: relative;

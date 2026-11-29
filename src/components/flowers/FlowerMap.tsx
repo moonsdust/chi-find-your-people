@@ -32,6 +32,7 @@ import type { MapView } from "../../utils/myMaps";
 import { useSavedPeople } from "../../utils/savedPeople";
 import { PeopleCarousel } from "../saved/PeopleCarousel";
 import { MapList } from "./MapList";
+import MyCardBuilder from "../card/MyCardBuilder";
 
 /** Remembers whether someone prefers List view, so it opens that way next time */
 const VIEW_KEY = "chi-map-view";
@@ -143,6 +144,7 @@ const MAP_VIEWS: { view: MapView; label: string; subtitle: string }[] = [
     label: "My people",
     subtitle: "Your saved people",
   },
+  { view: "card", label: "My card", subtitle: "Make a card to show people you meet" },
 ];
 
 export default function FlowerMap({
@@ -180,7 +182,6 @@ export default function FlowerMap({
   const dotElsRef = useRef<Array<HTMLButtonElement | null>>([]);
   const sceneRef = useRef<FlowerScene | null>(null);
   const focusedTopicIndexRef = useRef(-1);
-  const mode3dRef = useRef(false);
   const listHeadingRef = useRef<HTMLHeadingElement>(null);
   const searchListId = useId();
 
@@ -191,7 +192,6 @@ export default function FlowerMap({
   // person dot under the pointer (or keyboard focus) on the open flower; their name is shown
   const [hoverTipIndex, setHoverTipIndex] = useState(-1);
   // UI state owned by React
-  const [mode3d, setMode3d] = useState(false);
   // List view: the same topics and people as the map, as a plain list (for screen readers,
   // keyboard users, or anyone who prefers it).
   const [listView, setListView] = useState(
@@ -202,9 +202,11 @@ export default function FlowerMap({
   // "My people" with people saved: shown as cards instead of flowers
   const savedPeople = useSavedPeople();
   const showCards = mapView === "people" && savedPeople.length > 0;
-  const isEmpty = mapView === "people" ? !showCards : mapView !== "all" && topics.length === 0;
-  // No flowers on screen: an empty map, or the people cards
-  const noScene = isEmpty || showCards;
+  const isEmpty = mapView === "people" ? !showCards : mapView === "card" ? false : mapView !== "all" && topics.length === 0;
+  // "My card": the card builder in the map's place
+  const showBuilder = mapView === "card";
+  // No flowers on screen: an empty map, the people cards, or the card builder
+  const noScene = isEmpty || showCards || showBuilder;
   const isEmptyRef = useRef(noScene);
   isEmptyRef.current = noScene;
   useEffect(() => {
@@ -308,7 +310,6 @@ export default function FlowerMap({
       onHoverChange: setHoverIndex,
       onTipHoverChange: setHoverTipIndex,
     });
-    scene.setMode3d(mode3dRef.current);
     scene.setHidden(listViewRef.current || isEmptyRef.current);
     sceneRef.current = scene;
     return scene;
@@ -624,14 +625,6 @@ export default function FlowerMap({
     if (listView) listHeadingRef.current?.focus({ preventScroll: true });
   }, [listView, showPeopleList ? focusIndex : -1]);
 
-  const toggleMode = () => {
-    const on = !mode3d;
-    mode3dRef.current = on;
-    setMode3d(on);
-    sceneRef.current?.setMode3d(on);
-    setAnnouncement(on ? "3D view" : "2D view");
-  };
-
   // the tooltip follows the pointer; positioned directly on the DOM node so it doesn't cause re-renders,
   // and with `translate` (not left/top) so each move doesn't trigger layout
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -791,6 +784,13 @@ export default function FlowerMap({
         </div>
       )}
 
+      {/* "My card": build your own card */}
+      {showBuilder && (
+        <div className="map-card-builder">
+          <MyCardBuilder programme={programme} />
+        </div>
+      )}
+
       {/* "My people" as cards, one per saved person */}
       {showCards && !listView && (
         <div className="map-people">
@@ -818,7 +818,7 @@ export default function FlowerMap({
       </button>
 
       {/* List view: the topics (or one topic's people) as buttons that do what clicking the map does */}
-      {listView && (
+      {listView && !showBuilder && (
         <MapList
           topics={topics}
           focusIndex={focusIndex}
@@ -834,27 +834,17 @@ export default function FlowerMap({
         />
       )}
 
-      {/* List view / 3D: desktop, under the main buttons; phones, top right by the map switcher */}
+      {/* List view: desktop, under the main buttons; phones, top right by the map switcher */}
       <div className="map-controls">
         <button
           type="button"
           className={`map-btn${listView ? " is-pressed" : ""}`}
           aria-pressed={listView}
           onClick={() => setList(!listView)}
+          hidden={mapView === "card"}
         >
           <span className="label-long">List view</span>
           <span className="label-short">List view</span>
-        </button>
-        <button
-          type="button"
-          className="map-btn map-only"
-          onClick={toggleMode}
-          hidden={listView || noScene}
-        >
-          <span className="label-long">
-            {mode3d ? "View in 2D" : "View in 3D"}
-          </span>
-          <span className="label-short">{mode3d ? "2D" : "3D"}</span>
         </button>
       </div>
 
