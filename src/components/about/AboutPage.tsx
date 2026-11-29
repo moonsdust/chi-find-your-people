@@ -86,7 +86,7 @@ export default function AboutPage({
           <ul className="list-disc space-y-1.5 pl-5">
             <li>
               On a computer, drag to turn the map and scroll to zoom. On a phone, drag to
-              move it, pinch to zoom and twist two fingers to turn it.
+              move it, pinch to zoom and twist with two fingers to turn it.
             </li>
             <li>
               Tap a flower to see who’s in that topic and what they’re
