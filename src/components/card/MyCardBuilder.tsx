@@ -105,7 +105,7 @@ export default function MyCardBuilder({ programme, className = "" }: MyCardBuild
         Make your card
       </h2>
       <p className="mycard-builder-intro text-sm text-mute">
-        This digital card can give others an introduction of who you are. Scroll down to customize your card.
+        Show this digital card to others so they can get a glimpse into who you are. Scroll down to customize your card.
       </p>
       {showing && (
         <CardShowcase
