@@ -105,7 +105,7 @@ export default function MyCardBuilder({ programme, className = "" }: MyCardBuild
         Make your card
       </h2>
       <p className="mycard-builder-intro text-sm text-mute">
-        Your card saves in this browser as you go. Show it full screen, or save it as an image.
+        Your card saves in this browser as you go. Scroll down to customize your card.
       </p>
       {showing && (
         <CardShowcase
