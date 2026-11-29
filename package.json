@@ -11,9 +11,11 @@
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",
+    "allo-font": "^1.0.3",
     "flowbite": "^4.0.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "sonner": "^2.0.8",
     "tailwindcss": "^4.3.3",
     "three": "^0.186.1"
   },
