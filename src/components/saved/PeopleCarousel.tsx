@@ -71,21 +71,6 @@ function ArrowIcon({ back = false }: { back?: boolean }) {
   );
 }
 
-function ClockIcon() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
-      <circle cx="8" cy="8" r="5.8" />
-      <path d="M8 4.8V8l2.2 1.4" />
-    </svg>
-  );
-}
-
-/** Someone's earliest talk at the conference (people saved before talk times were kept: their first listed) */
-function firstTalk(p: SavedPerson) {
-  const timed = p.talks.filter((t) => t.start != null).sort((a, b) => a.start! - b.start!);
-  return timed[0] ?? p.talks[0];
-}
-
 export function PeopleCarousel({ people }: { people: SavedPerson[] }) {
   const [picked, setPicked] = useState(0);
   const [flipped, setFlipped] = useState(false);
@@ -217,23 +202,6 @@ export function PeopleCarousel({ people }: { people: SavedPerson[] }) {
                   <p className="pcard-q">{p.reasons[0] ? `Into ${p.reasons[0]}` : "Person to meet"}</p>
                   <h3 className="pcard-a">{p.name}</h3>
                   {p.affiliation && <p className="pcard-aff">{p.affiliation}</p>}
-                  {(() => {
-                    const t = firstTalk(p);
-                    if (!t) return null;
-                    const where = [t.when, t.room].filter(Boolean).join(", ");
-                    return (
-                      <div className="pcard-for">
-                        <span className="pcard-for-icon">
-                          <ClockIcon />
-                        </span>
-                        <span className="pcard-next">
-                          <span className="pcard-next-k">First talk</span>
-                          <strong>{t.title}</strong>
-                          {where && <small>{where}</small>}
-                        </span>
-                      </div>
-                    );
-                  })()}
                   <div className="pcard-foot">
                     <span className="pcard-tone">{plural(p.talks.length, "talk")}</span>
                     {isCurrent && (

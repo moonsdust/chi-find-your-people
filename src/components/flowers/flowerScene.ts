@@ -1377,7 +1377,9 @@ export function createFlowerScene(
     flatten = 0.02,
     flattenDirty = true;
   /** `angle`: the pointer's angle around the view's centre (2D view only), so the map turns with it */
-  let drag: { x: number; y: number; angle: number | null } | null = null;
+  let drag: { x: number; y: number; angle: number | null; pan?: boolean; id?: number } | null = null;
+  /** Two-finger twist: the angle between the fingers last frame, or null */
+  let twistAngle: number | null = null;
   /** Spin speed of the drag (radians per ms), for the glide after letting go */
   let dragVelocity = 0,
     lastDragTime = 0;
@@ -1675,6 +1677,7 @@ export function createFlowerScene(
       pointers.delete(e.pointerId);
       drag = null;
       pinchDistance = 0;
+      twistAngle = null;
     },
     listenerOptions,
   );
@@ -1686,6 +1689,10 @@ export function createFlowerScene(
         x: e.clientX,
         y: e.clientY,
         angle: mode3d ? null : pointerAngle(e),
+        // Touch in the top-down view: one finger moves the map (two fingers zoom and turn it),
+        // like a map app. A mouse drag turns it, as before.
+        pan: e.pointerType === "touch" && !mode3d,
+        id: e.pointerId,
       };
       dragDistance = 0;
       dragVelocity = 0;
@@ -1712,7 +1719,46 @@ export function createFlowerScene(
             Math.max(3, (orbitTarget.distance * pinchDistance) / d),
           );
         pinchDistance = d;
+        // twisting two fingers turns the map (clockwise on screen = theta going up, as for a drag)
+        const a = Math.atan2(q.y - p.y, q.x - p.x);
+        if (twistAngle !== null && !mode3d) {
+          let turn = a - twistAngle;
+          if (turn > Math.PI) turn -= 2 * Math.PI;
+          else if (turn < -Math.PI) turn += 2 * Math.PI;
+          orbitTarget.theta += turn;
+        }
+        twistAngle = a;
         dragDistance += 10;
+        return;
+      }
+      twistAngle = null;
+      if (drag?.pan && drag.id !== e.pointerId) {
+        // a different finger is now the one moving (e.g. after a pinch): carry on from where it is
+        drag = { ...drag, id: e.pointerId, x: e.clientX, y: e.clientY };
+        return;
+      }
+      if (drag?.pan) {
+        // Move the map with the finger: shift the camera's target the other way, in world units
+        // per screen pixel, along the screen's right and up directions on the ground
+        const dx = e.clientX - drag.x,
+          dy = e.clientY - drag.y;
+        dragDistance += Math.abs(dx) + Math.abs(dy);
+        const k = (2 * orbit.distance * HALF_FOV_TAN) / viewHeight(),
+          s = Math.sin(orbit.theta),
+          c = Math.cos(orbit.theta);
+        let x = orbitTarget.targetX - (c * dx + s * dy) * k,
+          z = orbitTarget.targetZ + (s * dx - c * dy) * k;
+        // keep the map's middle within reach, so it can't be dragged away and lost
+        const ox = x - mapCircle.x,
+          oz = z - mapCircle.z,
+          far = Math.hypot(ox, oz);
+        if (far > sceneExtent) {
+          x = mapCircle.x + (ox / far) * sceneExtent;
+          z = mapCircle.z + (oz / far) * sceneExtent;
+        }
+        orbitTarget.targetX = x;
+        orbitTarget.targetZ = z;
+        drag = { ...drag, x: e.clientX, y: e.clientY };
         return;
       }
       if (drag) {
@@ -1752,13 +1798,16 @@ export function createFlowerScene(
     (e) => {
       // Let go mid-spin: carry on at the same speed and ease to a stop. The camera closes 8% of the
       // gap per 60fps frame, so a gap of (speed per frame / 0.08) starts it at exactly that speed.
-      if (drag && !reducedMotion && e.timeStamp - lastDragTime < 60) {
+      if (drag && !drag.pan && !reducedMotion && e.timeStamp - lastDragTime < 60) {
         const glide = (dragVelocity * (1000 / 60)) / 0.08;
         orbitTarget.theta += Math.max(-1.5, Math.min(1.5, glide));
       }
-      drag = null;
       pointers.delete(e.pointerId);
       pinchDistance = 0;
+      twistAngle = null;
+      // one finger lifted after a pinch: the other keeps moving the map
+      if (drag?.pan && pointers.size > 0) return;
+      drag = null;
       if (dragDistance > 5) return;
       setMouse(e);
       raycaster.setFromCamera(mouse, camera);
@@ -1818,8 +1867,11 @@ export function createFlowerScene(
       "targetZ",
     ] as const) {
       const gap = orbitTarget[key] - orbit[key];
-      // While dragging, the rotation follows the pointer directly instead of easing behind it
-      const follow = drag && (key === "theta" || key === "phi") ? 1 : move;
+      // While dragging, the rotation (and, for a finger moving the map, the position) follows the
+      // pointer directly instead of easing behind it
+      const follows =
+        key === "theta" || key === "phi" || (drag?.pan && (key === "targetX" || key === "targetZ"));
+      const follow = drag && follows ? 1 : move;
       // "Arrived" once the rest of the move is too small to see (an angle under ~0.006°, a distance
       // under 0.001 units), so the loop goes idle instead of easing invisibly for seconds
       if (Math.abs(gap) < (key === "theta" || key === "phi" ? 1e-4 : 1e-3))

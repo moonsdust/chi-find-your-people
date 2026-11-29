@@ -34,8 +34,6 @@ export interface PersonTalk {
   session?: string;
   when?: string;
   room?: string;
-  /** Start time (ms, conference clock), for finding someone's first talk */
-  start?: number;
 }
 
 export interface PersonMatch {
@@ -66,7 +64,6 @@ export function toPersonTalk(programme: ProgrammeData, c: ProgrammeData["content
     room: session
       ? `${roomName(L, session.roomId)}${floorOf.has(session.roomId) ? ` (${floorOf.get(session.roomId)})` : ""}`
       : undefined,
-    start: slot?.startDate,
     when: slot
       ? formatInConferenceTz(programme, slot.startDate, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
       : undefined,

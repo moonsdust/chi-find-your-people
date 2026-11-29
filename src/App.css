@@ -188,10 +188,16 @@
 }
 .is-compact .pdeck {
   --cw: min(272px, calc(100vw - 96px));
-  --ch: clamp(300px, calc(100svh - 470px), 440px);
+  --ch: clamp(240px, calc(100svh - 440px), 440px);
 }
-.is-compact .pcard-art {
-  height: 100px;
+.is-compact .pdeck-stage {
+  height: calc(var(--ch) + 32px);
+}
+.is-compact .pcard {
+  top: 16px;
+}
+.is-compact .pface > .pcard-art {
+  flex-basis: 100px;
   margin-bottom: 12px;
 }
 
@@ -890,8 +896,8 @@
   margin: 0 12px 8px;
   opacity: 0.85;
 }.is-compact .map-list {
-  top: calc(env(safe-area-inset-top, 0px) + 110px);
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 200px);
+  top: calc(env(safe-area-inset-top, 0px) + 168px); /* below the switcher row, so List view can be turned off */
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 124px);
 }
 .label-short {
   display: none;
@@ -937,10 +943,18 @@
 .is-compact .map-action-btn {
   flex: 1;
 }
+/* List view / 3D: top right, at the right end of the map switcher row */
 .is-compact .map-controls {
-  position: static;
-  justify-content: center;
-  flex-wrap: wrap;
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 116px);
+  right: 16px;
+  gap: 6px;
+}
+.is-tiny .map-controls {
+  gap: 4px;
+}
+.is-tiny .map-controls .map-btn {
+  padding: 9px 10px;
 }
 .is-compact .map-search {
   position: relative;

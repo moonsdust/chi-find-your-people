@@ -415,10 +415,17 @@ aside :is(h1, h2, h3, h4) {
   transform: rotateY(180deg);
 }
 
+/* The picture shrinks first when the card is short (e.g. a phone with its browser bars showing),
+   so the name, place and buttons always fit */
+.pface > * {
+  flex-shrink: 0;
+}
+.pface > .pcard-art {
+  flex: 0 1 130px;
+  min-height: 24px;
+}
 .pcard-art {
   position: relative;
-  flex: none;
-  height: 130px;
   margin-bottom: 16px;
   overflow: hidden;
   border-radius: 12px;
@@ -470,54 +477,6 @@ aside :is(h1, h2, h3, h4) {
   overflow: hidden;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
-}
-/* "First talk": when and where to catch them, at the foot of the card */
-.pcard-for {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  margin: auto 0 0;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: var(--c-tint);
-  font-size: 13.5px;
-  line-height: 1.4;
-}
-.pcard-for-icon {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  margin-top: -1px;
-  border-radius: 50%;
-  background: var(--c-ink);
-  color: var(--c-bg);
-}
-.pcard-next {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 1px;
-}
-.pcard-next-k {
-  font-size: 11px;
-  font-weight: 600;
-  opacity: 0.7;
-}
-.pcard-next strong {
-  display: -webkit-box;
-  overflow: hidden;
-  font-weight: 600;
-  -webkit-line-clamp: 1;
-  -webkit-box-orient: vertical;
-}
-.pcard-next small {
-  font-size: 12px;
-  opacity: 0.8;
-}
-.pcard-for + .pcard-foot {
-  margin-top: 0;
 }
 /* the talk count and "More" sit at the bottom of the card */
 .pcard-foot {

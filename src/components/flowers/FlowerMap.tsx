@@ -694,7 +694,7 @@ export default function FlowerMap({
   // Help text in the corner. Hidden while a flower or a panel (schedule, people, about) is open.
   const showHint = !focused && !activePanel && !listView && !noScene;
   const controlsHint = isTouch
-    ? "Drag to rotate, pinch to zoom. Tap a flower or use search bar."
+    ? "Drag to move, pinch to zoom, twist two fingers to turn. Tap a flower or use search bar."
     : "Drag to rotate, scroll to zoom. Hover a topic (the flower) and click to see its people, or use search bar.";
 
   return (
@@ -834,6 +834,30 @@ export default function FlowerMap({
         />
       )}
 
+      {/* List view / 3D: desktop, under the main buttons; phones, top right by the map switcher */}
+      <div className="map-controls">
+        <button
+          type="button"
+          className={`map-btn${listView ? " is-pressed" : ""}`}
+          aria-pressed={listView}
+          onClick={() => setList(!listView)}
+        >
+          <span className="label-long">List view</span>
+          <span className="label-short">List view</span>
+        </button>
+        <button
+          type="button"
+          className="map-btn map-only"
+          onClick={toggleMode}
+          hidden={listView || noScene}
+        >
+          <span className="label-long">
+            {mode3d ? "View in 2D" : "View in 3D"}
+          </span>
+          <span className="label-short">{mode3d ? "2D" : "3D"}</span>
+        </button>
+      </div>
+
       <div className="map-dock">
         {/* Desktop: top-right. Phones: a row at the bottom. */}
         {(onOpenQuiz || onOpenPeople || onOpenSaved) && (
@@ -879,29 +903,6 @@ export default function FlowerMap({
             )}
           </div>
         )}
-        <div className="map-controls">
-          <button
-            type="button"
-            className={`map-btn${listView ? " is-pressed" : ""}`}
-            aria-pressed={listView}
-            onClick={() => setList(!listView)}
-          >
-            <span className="label-long">List view</span>
-            <span className="label-short">List view</span>
-          </button>
-          <button
-            type="button"
-            className="map-btn map-only"
-            onClick={toggleMode}
-            hidden={listView || noScene}
-          >
-            <span className="label-long">
-              {mode3d ? "View in 2D" : "View in 3D"}
-            </span>
-            <span className="label-short">{mode3d ? "2D" : "3D"}</span>
-          </button>
-        </div>
-
         <div className="map-search" ref={searchRef} onBlur={onSearchBlur}>
           <div
             id={searchListId}
