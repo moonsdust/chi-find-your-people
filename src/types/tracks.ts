@@ -1,23 +1,25 @@
 // Each track holds sessions and rooms 
 import type { ProgrammeData } from "./programmeData";
+import { lookups, roomName, trackLabel } from "../utils/programme";
 
 // Interface for Track's location
 export interface TrackLocation {
+  roomId: number;
   room: string;
   sessions: number;
 }
 
 /**
- * A track is drawn as one flower.
- * - Flower size (area) = total sessions across its locations.
- * - Each filament / tip on the flower = one location.
+ * A track and the rooms its sessions are in. Tracks aren't drawn on the map;
+ * search uses them to open the track details panel.
  */
 export interface Track {
+  id: number;
   name: string;
   locations: TrackLocation[];
 }
 
-export function toRadialTracks(programme: ProgrammeData): Track[] {
+export function buildTracks(programme: ProgrammeData): Track[] {
   // Format the programme data that's passed in. 
   // Stores into TrackLocation and Track for now.
 
@@ -26,14 +28,15 @@ export function toRadialTracks(programme: ProgrammeData): Track[] {
   // Get track info 
   for (let track of programme.tracks) {
     tracks.set(track.id, {
-      name: track.name ?? `Track ${track.id}`,
+      id: track.id,
+      name: trackLabel(track.name, track.id),
       locations: [],
     });
   }
 
   // Get track location info 
-  let rooms = new Map(programme.rooms.map((room) => [room.id, room.name]));
-  let contentById = new Map(programme.contents.map((content) => [content.id, content]));
+  let L = lookups(programme);
+  let contentById = L.contents;
 
   for (let session of programme.sessions) {
     for (let contentId of session.contentIds) {
@@ -43,13 +46,13 @@ export function toRadialTracks(programme: ProgrammeData): Track[] {
       let track = tracks.get(content.trackId);
       if (!track) continue;
 
-      let room = rooms.get(session.roomId) ?? `Room ${session.roomId}`;
+      let room = roomName(L, session.roomId);
       let location = track.locations.find((item) => item.room === room);
 
       if (location) {
         location.sessions += 1;
       } else {
-        track.locations.push({ room, sessions: 1 });
+        track.locations.push({ roomId: session.roomId, room, sessions: 1 });
       }
     }
   }

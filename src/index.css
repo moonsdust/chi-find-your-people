@@ -1,8 +1,294 @@
+/* Allo by Josh Puckett (SIL Open Font License), from the allo-font npm package: https://allo.joshpuckett.me */
+@import "allo-font";
 @import "tailwindcss";
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
 @import "flowbite/src/themes/default";
 
-html, body, #root { 
-  margin: 0; 
-  height: 100%; 
+@theme static {
+  --color-paper: #fbfbfb; /* sidebar background */
+  --color-paper-dim: #e4f1fc; /* background */
+  --color-ink: #294270; /* lines, labels, primary buttons */
+  --color-fg: #14203a; /* headings and strong text */
+  --color-body: #33405a; /* body text: a little lighter than headings */
+  --color-mute: #475569; /* secondary text */
+  --color-accent: #ffce00; /* secondary buttons / highlighted */
+  --color-accent-dark: #f2c200; /* hover on yellow buttons */
+  --color-ink-dark: #1d3258; /* hover on navy buttons, night panels */
+  --color-sky-bottom: #aacfee; /* bottom of the sky gradient (top is paper-dim) */
+
+  /* Fallback colours for talk types the programme gives no colour for */
+  --color-type-1: #4f46e5;
+  --color-type-2: #0f766e;
+  --color-type-3: #c2410c;
+  --color-type-4: #be123c;
+  --color-type-5: #6d28d9;
+  --color-type-6: #0369a1;
+  --color-type-7: #4d7c0f;
+  --color-type-8: #a21caf;
+
+  --font-sans: "Allo", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Body line height 1.65. Tailwind's text sizes carry their own
+     line heights, so they're set here too; leading-tight/snug (headings, tags) still win. */
+  --text-xs--line-height: 1.65;
+  --text-sm--line-height: 1.65;
+  --text-base--line-height: 1.65;
+  --leading-relaxed: 1.65; /* paragraphs that set it explicitly (abstracts, About) */
+
+  --radius-control: 10px; /* everything clickable: buttons, search boxes, chips, clickable tags (Tailwind: rounded-control) */
+  --radius-tag: 0px; /* tags you can't click (Tailwind: rounded-tag) */
+
+  /* Motion curves (Tailwind: ease-out, ease-in-out), stronger than Tailwind's defaults */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1); /* things entering or leaving */
+  --ease-in-out: cubic-bezier(
+    0.77,
+    0,
+    0.175,
+    1
+  ); /* things moving or changing on screen */
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-body);
+  font-family: var(--font-sans);
+  line-height: 1.65;
+}
+
+/* Panel headings stay the darker heading colour */
+aside :is(h1, h2, h3, h4) {
+  color: var(--color-fg);
+}
+
+/* ---------- motion guidelines ----------
+   - UI animations stay under 300ms (except Sonner's toasts).
+   - Entering and leaving use --ease-out; moving on screen uses --ease-in-out. No ease-in.
+   - Popovers start at scale 0.95-0.97 (not 0) and grow from their anchor.
+   - Only the first tooltip animates; the next ones show instantly.
+   - Hover colour changes are instant.
+   - Clickable elements scale down slightly when pressed.
+   Uses the `scale` property instead of `transform` so it doesn't conflict with elements
+   positioned with transform, like the room labels on the flower. */
+/* :where() keeps these at zero specificity, so an element's own transitions still apply */
+:where(button:not(:disabled), [role="button"], [role="option"]) {
+  transition: scale 160ms var(--ease-out);
+}
+:where(button:not(:disabled), [role="button"], [role="option"]):active {
+  scale: 0.97;
+}
+
+/* ---------- panel animation ----------
+   Panel contents fade in from a blur, top section first. Closing blurs them out. */
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    filter: none;
+  }
+}
+.panel-enter > * {
+  animation: panel-in 220ms var(--ease-out) both;
+}
+/* header, then body, then footer */
+.panel-enter > :nth-child(2) {
+  animation-delay: 40ms;
+}
+.panel-enter > :nth-child(3) {
+  animation-delay: 80ms;
+}
+/* Closing: the whole panel fades, background included, because on desktop it fades out
+   over the flowers (which have already gone back to full width). A transition, not keyframes,
+   so reopening it part-way (.panel-return) fades it back from wherever it got to.
+   App.tsx removes the panel when this opacity transition ends. */
+.panel-leave {
+  opacity: 0;
+  filter: blur(4px);
+  pointer-events: none;
+  transition:
+    opacity 150ms var(--ease-out),
+    filter 150ms var(--ease-out);
+}
+.panel-return {
+  transition:
+    opacity 150ms var(--ease-out),
+    filter 150ms var(--ease-out);
+}
+
+/* Phones: the flower screen is hidden while a panel is open; when it comes back
+   (display: none -> block restarts the animation) it fades in instead of snapping. */
+@keyframes viz-in {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    filter: none;
+  }
+}
+.viz-pane {
+  animation: viz-in 220ms var(--ease-out) both;
+}
+
+/* ---------- accordions ----------
+   <details class="accordion"> animates its height when opening and closing.
+   Browsers without interpolate-size open and close it instantly. */
+.accordion {
+  interpolate-size: allow-keywords;
+}
+.accordion::details-content {
+  block-size: 0;
+  overflow: hidden;
+  transition:
+    block-size 200ms var(--ease-out),
+    content-visibility 200ms allow-discrete;
+}
+.accordion[open]::details-content {
+  block-size: auto;
+}
+/* its chevron turns in step with the content (other chevrons stay at their quicker 150ms) */
+.accordion > summary svg {
+  transition-duration: 200ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .accordion::details-content {
+    transition: none;
+  }
+}
+
+/* ---------- questionnaire steps ----------
+   Next slides the new question in from the right, Back from the left.
+   Only the new step animates; the old one is replaced. */
+.quiz-step {
+  transition:
+    opacity 200ms var(--ease-out),
+    translate 200ms var(--ease-out);
+}
+@starting-style {
+  .quiz-step {
+    opacity: 0;
+  }
+  .quiz-step-fwd {
+    translate: 12px 0;
+  }
+  .quiz-step-back {
+    translate: -12px 0;
+  }
+}
+
+/* "Your schedule": after the last question, the first few days slide up one after another
+   (not when the panel is reopened). Later days show without animation. Doesn't block clicks. */
+.quiz-step-fwd .quiz-reveal:nth-child(-n + 3) {
+  transition:
+    opacity 250ms var(--ease-out),
+    translate 250ms var(--ease-out);
+}
+.quiz-step-fwd .quiz-reveal:nth-child(2) {
+  transition-delay: 50ms;
+}
+.quiz-step-fwd .quiz-reveal:nth-child(3) {
+  transition-delay: 110ms;
+}
+@starting-style {
+  .quiz-step-fwd .quiz-reveal:nth-child(-n + 3) {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+/* ---------- removing a session from My schedule ----------
+   The session collapses (with the gap and line above it) before it's removed,
+   so the sessions below slide up. 200ms = SESSION_COLLAPSE_MS in MySchedule.tsx */
+.session-collapse {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows 200ms var(--ease-out),
+    opacity 150ms var(--ease-out),
+    padding-top 200ms var(--ease-out),
+    margin-block 200ms var(--ease-out),
+    border-top-width 200ms var(--ease-out);
+}
+.session-collapse > * {
+  min-height: 0;
+}
+.session-collapse.is-leaving {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  padding-top: 0;
+  margin-block: 0;
+  border-top-width: 0;
+  pointer-events: none;
+}
+.session-collapse.is-leaving > * {
+  overflow: hidden;
+}
+
+/* Reduced motion: steps and results still fade, but don't move.
+   (Removing a session skips the collapse entirely; see MySchedule.tsx.) */
+@media (prefers-reduced-motion: reduce) {
+  .quiz-step,
+  .quiz-step-fwd .quiz-reveal:nth-child(-n + 3) {
+    translate: none;
+  }
+}
+
+/* Reduced motion: a plain, quick fade */
+@media (prefers-reduced-motion: reduce) {
+  .panel-enter > *,
+  .viz-pane {
+    animation-duration: 150ms;
+    animation-delay: 0ms;
+    filter: none;
+    transform: none;
+  }
+  .panel-leave {
+    filter: none;
+  }
+  @keyframes panel-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes viz-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+
+/* ---------- Toasts (Sonner) ----------
+   Sonner's default styles with the app's font, colours and corner radius.
+   (Selectors are more specific than Sonner's, which load after this file.) */
+:root [data-sonner-toaster][data-sonner-theme] {
+  --normal-bg: var(--color-paper);
+  --normal-border: color-mix(in srgb, var(--color-ink) 18%, transparent);
+  --normal-text: var(--color-fg);
+  --border-radius: var(--radius-control);
+  font-family: var(--font-sans);
+}
+[data-sonner-toaster]
+  [data-sonner-toast][data-styled="true"]
+  [data-description] {
+  color: var(--color-body);
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-button] {
+  border-radius: 6px;
+  background: var(--color-ink);
+  color: var(--color-paper);
 }

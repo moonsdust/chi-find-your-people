@@ -1,35 +1,52 @@
 /* Default theme */
-.rg {
-  --ink: #294270;
-  --fg: #14203a;
-  --btn: rgba(255, 255, 255, 0.55);
-  --bd: #294270;
-  --gap: 24px;
-  --pop: #fff;
-  --popfg: #14203a;
+.flower-map {
+  --btn-paused-bg: var(--color-ink);
+  --text: var(--color-fg);
+  --btn-bg: color-mix(in srgb, var(--color-paper) 55%, transparent);
+  --border: var(--color-ink);
+  --edge-gap: 24px;
+  --search-width: 720px; /* width of the search bar and its suggestions */
+  --popover-bg: var(--color-paper);
+  --popover-text: var(--color-fg);
   position: relative;
   width: 100%;
   height: 100%;
   overflow: hidden;
   box-sizing: border-box;
-  background: linear-gradient(#e4f1fc, #aacfee);
-  font-family: "Roboto", Helvetica, Arial, sans-serif;
-  color: var(--fg);
+  background: linear-gradient(var(--color-paper-dim), var(--color-sky-bottom));
+  font-family: var(--font-sans);
+  color: var(--text);
   user-select: none;
   -webkit-user-select: none;
 }
 
-/* Night theme */
-.rg-night {
-  --pop: #1d3258;
-  --popfg: #fff;
-  --fg: #fff;
-  --btn: rgba(41, 66, 112, 0.92);
-  --bd: rgba(255, 255, 255, 0.75);
-  background: #294270;
+/* Flower, river and bridge colours. flowerScene.ts reads these when the scene is built
+   (WebGL can't use CSS directly). Shades of the ink blue, light to dark: */
+.flower-map {
+  --scene-ink: var(--color-ink);
+  --scene-blue-deep: #3d5c96;
+  --scene-blue-mid: #3f5f98;
+  --scene-blue-soft: #5f7fb0;
+  --scene-blue-light: #8fa8d4;
+  --scene-blue-pale: #aec4e8;
+  --scene-blue-mist: #dbe6f7;
+  --scene-blue-white: #f4f8ff;
+  --scene-white: #fbfbfb;
+  --scene-tip: var(--color-accent);   /* gold tips (rooms) */
+  --scene-bridge: #e39b00;            /* bridges + centre disc */
 }
 
-/* Loading page related stuff */
+/* Night theme */
+.is-night {
+  --popover-bg: var(--color-ink-dark);
+  --popover-text: var(--color-paper);
+  --text: var(--color-paper);
+  --btn-bg: color-mix(in srgb, var(--color-ink) 92%, transparent);
+  --border: color-mix(in srgb, var(--color-paper) 75%, transparent);
+  background: var(--color-ink);
+}
+
+/* Loading screen */
 .loading-page {
   display: flex; 
   /* centering the text */
@@ -37,11 +54,11 @@
   align-items: center;
 }
 
-.rg-canvas-host {
+.map-canvas {
   position: absolute;
   inset: 0;
 }
-.rg-canvas-host canvas {
+.map-canvas canvas {
   display: block;
   width: 100%;
   height: 100%;
@@ -50,167 +67,447 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-.rg-title {
+.map-title {
   position: absolute;
   top: calc(env(safe-area-inset-top, 0px) + 20px);
-  left: var(--gap);
+  left: var(--edge-gap);
   pointer-events: none;
 }
 
-.rg-title h1{
+.map-title h1{
   display: block;
-  font-weight: 800;
-  font-size: 2.5em;
+  font-weight: 600;
+  font-size: 2.25em;
+  letter-spacing: -0.03em;
 }
 
-.rg-title span {
+.map-title span {
   font-size: 13px;
   opacity: 0.7;
 }
-.rg-hint {
+
+/* Everyone / My people / My schedule: one segmented control under the title */
+.map-views {
   position: absolute;
-  left: var(--gap);
-  margin-top: 5vh;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 22px);
-  max-width: 240px;
-  font-size: 12px;
-  line-height: 1.45;
-  opacity: 0.75;
+  top: calc(env(safe-area-inset-top, 0px) + 112px);
+  left: var(--edge-gap);
+  display: flex;
+  padding: 3px;
+  gap: 2px;
+  background: var(--btn-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  transition:
+    opacity 200ms var(--ease-out),
+    filter 200ms var(--ease-out);
+}
+/* The highlight behind the picked map: one element that slides (and resizes) between the buttons */
+.map-views-pill {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 0;
+  width: var(--pill-w, 0px);
+  translate: var(--pill-x, 0px) 0;
+  border-radius: calc(var(--radius-control) - 2px);
+  background: var(--btn-paused-bg);
   pointer-events: none;
 }
-
-.rg-btn {
+.map-views.is-ready .map-views-pill {
+  transition:
+    translate 280ms cubic-bezier(0.3, 1.25, 0.5, 1),
+    width 280ms cubic-bezier(0.3, 1.25, 0.5, 1),
+    background-color 200ms var(--ease-out);
+}
+.is-night .map-views-pill {
+  background: var(--color-paper);
+}
+.map-views.is-hidden {
+  opacity: 0;
+  filter: blur(4px);
+  pointer-events: none;
+}
+.map-view-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: calc(var(--radius-control) - 2px);
+  background: transparent;
+  color: var(--text);
   font: inherit;
-  font-weight: 600;
   font-size: 13px;
-  color: var(--fg);
-  background: var(--btn);
-  border: 1.5px solid var(--bd);
-  border-radius: 999px;
+  cursor: pointer;
+  position: relative; /* above the sliding highlight */
+  transition:
+    color 200ms var(--ease-out),
+    background-color 150ms var(--ease-out);
+}
+.map-view-btn:not([aria-pressed="true"]):hover {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+.map-view-btn[aria-pressed="true"] {
+  color: var(--color-paper);
+}
+/* night: the background is ink too, so the picked map turns light (like the paused button) */
+.is-night .map-view-btn[aria-pressed="true"] {
+  color: var(--color-fg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .map-views.is-ready .map-views-pill {
+    transition: background-color 200ms var(--ease-out);
+  }
+}
+.map-view-btn:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.map-view-count {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
+}
+
+/* Your own map, still empty */
+.flower-map.is-empty .map-canvas {
+  visibility: hidden;
+}
+.map-empty {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  width: min(380px, calc(100% - 2 * var(--edge-gap)));
+  box-sizing: border-box;
+  padding: 20px;
+  text-align: center;
+  background: var(--btn-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  color: var(--text);
+}
+.map-empty p {
+  margin: 0 0 14px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.map-empty .map-btn {
+  position: static;
+}
+.map-hint {
+  position: absolute;
+  left: var(--edge-gap);
+  margin-top: 5vh;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 22px);
+  box-sizing: border-box;
+  /* ends 12px before the search bar, which starts at left: 280px */
+  max-width: calc(280px - var(--edge-gap) - 12px);
+  padding: 12px 14px;
+  font-size: 13px;
+  line-height: 1.5;
+  /* a card, so it stands out from the flowers behind it */
+  background: var(--btn-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  /* the map turns off text selection (so dragging doesn't select things); this text can be copied */
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: text;
+}
+.map-hint p {
+  margin: 0;
+}
+.map-hint-controls {
+  font-weight: 400;
+}
+
+.map-btn {
+  font: inherit;
+  font-weight: 400;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--btn-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
   padding: 9px 16px;
   min-height: 44px;
   cursor: pointer;
-  backdrop-filter: blur(6px);
   white-space: nowrap;
 }
-.rg-btn:focus-visible,
-.rg-q:focus-visible {
-  outline: 3px solid #ffce00;
+.map-btn:hover {
+  background: color-mix(in srgb, var(--color-paper) 85%, transparent);
+}
+.is-night .map-btn:not(.map-action-btn, .map-back-btn):hover {
+  background: var(--color-ink-dark);
+}
+.map-btn:focus-visible,
+.search-input:focus-visible,
+.room-dot:focus-visible {
+  outline: 3px solid var(--color-accent);
   outline-offset: 2px;
 }
-.rg-btn.off {
-  background: var(--ink);
-  color: #fff;
+.map-btn.is-paused {
+  background: var(--btn-paused-bg);
+  color: var(--color-paper);
 }
-.rg-night .rg-btn.off {
-  background: #fff;
-  color: #14203a;
+.is-night .map-btn.is-paused {
+  background: var(--color-paper);
+  color: var(--color-fg);
 }
-.rg-controls {
+.map-btn[hidden] {
+  display: none;
+}
+.map-controls {
   position: absolute;
-  right: var(--gap);
+  right: var(--edge-gap);
   bottom: calc(env(safe-area-inset-bottom, 0px) + 18px);
   display: flex;
   gap: 8px;
 }
-.rg-back {
+.map-back-btn {
   position: absolute;
   top: calc(env(safe-area-inset-top, 0px) + 24px);
-  right: var(--gap);
-  background: #ffce00;
-  color: #14203a;
-  border: 0;
-  border-radius: 6px;
+  right: var(--edge-gap);
+  background: var(--color-accent);
+  color: var(--color-fg);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-control);
+}
+
+/* "Plan my schedule" / "Find people like me" */
+.map-actions {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 24px);
+  right: var(--edge-gap);
+  display: flex;
+  gap: 8px;
+}
+.map-action-btn,
+.map-action-btn:hover {
+  background: var(--color-accent);
+  color: var(--color-fg);
+  border-color: var(--color-accent);
+}
+/* number of saved talks/sessions on the "My schedule" button */
+.saved-count {
+  display: inline-block;
+  min-width: 20px;
+  margin-left: 8px;
+  padding: 0;
+  border-radius: 999px; /* a circle for 1-9; stretches into a pill for 10+ so the digits fit */
+  background: var(--color-fg);
+  color: var(--color-paper);
+  font-size: 12px;
+  line-height: 20px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.map-action-btn:hover,
+.map-back-btn:hover {
+  background: var(--color-accent-dark);
+  border-color: var(--color-accent-dark);
+}
+
+/* The overview buttons and "← All tracks" swap places by fading, not popping.
+   Hiding is quick; showing waits for a closing panel to finish fading first. */
+.map-actions,
+.map-back-btn,
+.map-hint {
+  transition:
+    opacity 200ms var(--ease-out) 150ms,
+    filter 200ms var(--ease-out) 150ms,
+    visibility 0s linear 0s,
+    scale 160ms var(--ease-out);
+}
+.map-actions.is-hidden,
+.map-back-btn.is-hidden,
+.map-hint.is-hidden {
+  opacity: 0;
+  filter: blur(2px); /* just enough to blend the two states */
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 120ms var(--ease-out),
+    filter 120ms var(--ease-out),
+    visibility 0s linear 120ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .map-actions,
+  .map-back-btn,
+  .map-hint,
+  .map-actions.is-hidden,
+  .map-back-btn.is-hidden,
+  .map-hint.is-hidden {
+    filter: none;
+  }
 }
 
 /* search box + dropdown (opens upward) */
-.rg-dock {
+.map-dock {
   display: contents;
 }
-.rg-search {
+.map-search {
   position: absolute;
+  z-index: 3; /* its suggestions open over the List view card */
   left: 280px;
-  right: 460px;
+  right: 640px; /* room for the List / About / Night / 3D / Pause buttons */
   bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
 }
-.rg-q {
+.search-input {
   display: block;
   box-sizing: border-box;
   width: 100%;
-  max-width: 440px;
+  max-width: var(--search-width);
   margin: 0 auto;
-  height: 44px;
+  height: 48px;
   font: inherit;
   font-size: 14px;
-  color: var(--fg);
-  background: var(--btn);
-  border: 1.5px solid var(--bd);
-  border-radius: 999px;
-  padding: 0 18px;
-  backdrop-filter: blur(6px);
+  color: var(--text);
+  background: var(--btn-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  padding: 0 18px 0 44px; /* room for the magnifier */
   user-select: text;
   -webkit-user-select: text;
 }
-.rg-q::placeholder {
-  color: var(--fg);
+/* The box and its magnifier (as in the topic panel's search) */
+.search-field {
+  position: relative;
+  max-width: var(--search-width);
+  margin: 0 auto;
+}
+.search-icon {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  translate: 0 -50%;
+  width: 20px;
+  height: 20px;
+  color: var(--text);
+  opacity: 0.7;
+  pointer-events: none;
+}
+.search-input::placeholder {
+  color: var(--text);
   opacity: 0.65;
 }
-.rg-opts {
+/* Suggestions open upward as groups of tags. Each group is capped (see SECTIONS
+   in FlowerMap.tsx) so the whole thing fits on a phone screen without scrolling. */
+.search-results {
   position: absolute;
   left: 0;
   right: 0;
   bottom: calc(100% + 8px);
-  max-width: 440px;
+  max-width: var(--search-width);
   margin: 0 auto;
-  max-height: min(55vh, 380px);
+  max-height: calc(100svh - 200px); /* fallback cap */
   overflow: auto;
-  list-style: none;
-  padding: 6px;
-  background: var(--pop);
-  color: var(--popfg);
-  border-radius: 12px;
-  box-shadow: 0 8px 28px rgba(20, 32, 58, 0.25);
+  box-sizing: border-box;
+  padding: 10px 12px 12px;
+  background: var(--popover-bg);
+  color: var(--popover-text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
 }
-.rg-opts[hidden] {
+/* Opens upward out of the search box, so it grows from the bottom edge */
+.search-results {
+  transform-origin: bottom center;
+  transition:
+    opacity 150ms var(--ease-out),
+    scale 150ms var(--ease-out);
+}
+@starting-style {
+  .search-results {
+    opacity: 0;
+    scale: 0.95;
+  }
+}
+.search-results[hidden] {
   display: none;
 }
-.rg-opts li {
+.search-group + .search-group {
+  margin-top: 10px;
+}
+/* "See all results for …": the top row of the dropdown, opens the results page */
+.search-all {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 12px;
-  min-height: 44px;
-  box-sizing: border-box;
-  padding: 6px 12px;
-  border-radius: 8px;
-  cursor: pointer;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 8px 12px;
+  border-radius: var(--radius-control);
+  background: var(--color-accent);
+  color: var(--color-fg);
   font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
 }
-.rg-opts li small {
-  opacity: 0.65;
-  font-size: 12px;
-  text-align: right;
+.search-all:hover {
+  background: var(--color-accent-dark);
 }
-.rg-opts li.rg-head {
-  min-height: 0;
-  cursor: default;
+.search-all kbd {
+  font: inherit;
   font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  opacity: 0.6;
-  padding: 10px 12px 4px;
+  font-weight: 500;
+  opacity: 0.7;
 }
-.rg-opts li[aria-selected="true"] {
-  background: #ffce00;
-  color: #14203a;
+.search-heading {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.75;
+  padding-bottom: 6px;
 }
-.rg-opts li[aria-selected="true"] small {
-  opacity: 0.8;
+.search-heading span {
+  font-weight: 400;
+}
+.search-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.search-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 6px 14px; /* same as the tags in components/ui/styles.ts */
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  font-size: 14px;
+  line-height: 1.25;
+  cursor: pointer;
+}
+.search-tag-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.search-tag small {
+  flex: none;
+  font-size: 11px;
+  opacity: 0.65;
+  white-space: nowrap;
+}
+.search-tag i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+}
+.search-tag[aria-selected="true"],
+.search-tag:hover {
+  background: var(--color-accent);
+  color: var(--color-fg);
+  border-color: var(--color-accent);
 }
 
 /* location labels projected next to each tip (positioned by the engine every frame) */
-.rg-label {
+.room-label {
   position: absolute;
   left: 0;
   top: 0;
@@ -218,120 +515,365 @@
   pointer-events: none;
   transform: translate(-50%, -50%);
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
   padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--btn);
-  border: 1px solid var(--bd);
-  color: var(--fg);
+  border-radius: var(--radius-control);
+  background: var(--btn-bg);
+  border: 1px solid var(--border);
+  color: var(--text);
 }
-.rg-label.on {
-  background: #ffce00;
-  color: #14203a;
-  border-color: #ffce00;
+@starting-style {
+  .room-label {
+    opacity: 0;
+  }
+}
+.room-label {
+  transition:
+    opacity 200ms var(--ease-out),
+    scale 160ms var(--ease-out); /* keeps the press scale-down */
+}
+.room-label.is-active {
+  background: var(--color-accent);
+  color: var(--color-fg);
+  border-color: var(--color-accent);
 }
 
-.rg-tip,
-.rg-card {
+/* Location dots: an invisible hit area over each gold tip (drawn by the scene), placed by the
+   engine with `translate`. A ring appears on hover/focus; the selected one gets a solid ring. */
+.room-dot {
   position: absolute;
+  left: 0;
+  top: 0;
+  display: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  transform: translate(-50%, -50%);
+  pointer-events: none; /* the scene picks hovers and clicks on the tips itself */
+}
+.is-compact .room-dot {
+  width: 40px; /* bigger touch target */
+  height: 40px;
+}
+.room-dot::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  translate: -50% -50%;
+  border-radius: 50%;
+  border: 2px solid var(--color-accent);
+  opacity: 0;
+  scale: 0.5;
+  transition:
+    opacity 150ms var(--ease-out),
+    scale 150ms var(--ease-out);
+}
+.room-dot.is-hover::after,
+.room-dot:focus-visible::after,
+.room-dot.is-active::after,
+.room-dot.is-match::after {
+  opacity: 1;
+  scale: 1;
+}
+/* your matches: a solid yellow dot, like the gold of matches elsewhere on the map */
+.room-dot.is-match::after {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+}
+/* the person you picked */
+.room-dot.is-active:not(.is-match)::after {
+  border-color: var(--text);
+}
+/* a picked match: the yellow dot plus the dark selection ring, with a small gap */
+.room-dot.is-active.is-match::after {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+
+.flower-tooltip {
+  position: absolute;
+  left: 0;
+  top: 0; /* moved with `translate` from FlowerMap.tsx */
   pointer-events: none;
   font-size: 13px;
   line-height: 1.45;
 }
-.rg-tip {
-  background: #14203a;
-  color: #fff;
+.flower-tooltip {
+  background: var(--color-fg);
+  color: var(--color-paper);
   padding: 5px 9px;
-  border-radius: 4px;
+  border-radius: 0;
   font-size: 12px;
   white-space: nowrap;
 }
-.rg-tip[hidden] {
+/* Sits below-right of the pointer, so it grows from its top-left corner */
+.flower-tooltip {
+  transform-origin: top left;
+  transition:
+    opacity 125ms var(--ease-out),
+    scale 125ms var(--ease-out);
+}
+@starting-style {
+  .flower-tooltip {
+    opacity: 0;
+    scale: 0.97;
+  }
+}
+.flower-tooltip.is-instant {
+  transition-duration: 0ms;
+}
+.flower-tooltip[hidden] {
   display: none;
 }
-.rg-card {
-  right: var(--gap);
-  top: 50%;
-  transform: translateY(-50%);
-  width: min(240px, 70vw);
-  background: #fff;
-  color: #14203a;
-  border-left: 5px solid #ffce00;
-  border-radius: 4px;
-  padding: 14px 16px;
-  box-shadow: 0 8px 24px rgba(20, 32, 58, 0.18);
-}
-.rg-sr {
+.sr-announcer {
   position: absolute;
   width: 1px;
   height: 1px;
   overflow: hidden;
   clip: rect(0 0 0 0);
 }
-.rg-s {
+
+/* "Skip to the list of tracks": off screen until a keyboard user tabs to it */
+.skip-link {
+  position: absolute;
+  z-index: 20;
+  left: var(--edge-gap);
+  top: 8px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--color-accent);
+  color: var(--color-fg);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  translate: 0 -200%;
+}
+.skip-link:focus-visible {
+  translate: none;
+  outline: 3px solid var(--color-fg);
+  outline-offset: 2px;
+}
+
+/* List view: the tracks (or one track's rooms) as a list over the map, which stops drawing */
+.flower-map.is-list .map-canvas,
+.is-list .room-dot,
+.is-list .room-label,
+.is-list .flower-tooltip {
+  visibility: hidden;
+}
+.map-list {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  translate: -50% 0;
+  top: calc(env(safe-area-inset-top, 0px) + 140px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 96px);
+  width: min(560px, calc(100% - 2 * var(--edge-gap)));
+  box-sizing: border-box;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 18px;
+  background: var(--color-paper); /* opaque, like the sidebar, so the map doesn't show through */
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  color: var(--text);
+  user-select: text;
+  -webkit-user-select: text;
+}
+/* Always-visible scrollbar (macOS hides overlay scrollbars until you scroll). Chrome and Safari need
+   ::-webkit-scrollbar for this. The standard properties are for Firefox only, because in Chrome they
+   turn the ::-webkit-scrollbar styles off. */
+.map-list {
+  overflow-y: scroll;
+}
+.map-list::-webkit-scrollbar {
+  width: 10px;
+}
+.map-list::-webkit-scrollbar-track {
+  background: transparent;
+  margin: 6px 0;
+}
+.map-list::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--text) 30%, transparent);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  border-radius: 999px;
+}
+.map-list::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in srgb, var(--text) 45%, transparent);
+}
+@supports not selector(::-webkit-scrollbar) {
+  .map-list {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--text) 30%, transparent) transparent;
+  }
+}
+.map-list h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  outline: none;
+}
+.map-list p {
+  margin: 4px 0 14px;
+  font-size: 13px;
+  line-height: 1.5;
+  opacity: 0.8;
+}
+.map-list ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Rows separated by thin lines instead of boxes */
+.map-list li + li {
+  border-top: 1px solid color-mix(in srgb, var(--border) 25%, transparent);
+}
+.map-list button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+}
+.map-list button:hover {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+.map-list button:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.map-list button[aria-pressed="true"],
+.map-list button[aria-current="true"] {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-fg);
+}
+.map-list-name {
+  font-weight: 500;
+}
+.map-list-meta {
+  flex: none;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
+}
+/* Relative size of each topic (its people / the biggest topic's), along the row's foot */
+.map-list-bar {
+  position: absolute;
+  left: 12px;
+  bottom: 6px;
+  width: max(3px, calc((100% - 24px) * var(--share)));
+  height: 3px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.18;
+}
+.is-night .map-list {
+  background: var(--color-ink);
+}
+.is-compact .map-list {
+  top: calc(env(safe-area-inset-top, 0px) + 110px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 200px);
+}
+.label-short {
   display: none;
 }
 
-/* compact layout: tablets, phones and touch screens */
-@media (max-width: 1000px), (pointer: coarse) {
-  .rg {
-    --gap: 12px;
-  }
-  .rg-title {
-    left: 16px;
-  }
-  .rg-title b {
-    font-size: 22px;
-  }
-  .rg-hint {
-    left: 16px;
-    right: 16px;
-    top: calc(env(safe-area-inset-top, 0px) + 74px);
-    bottom: auto;
-    max-width: none;
-  }
-  .rg-dock {
-    position: absolute;
-    left: var(--gap);
-    right: var(--gap);
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .rg-controls {
-    position: static;
-    justify-content: center;
-    flex-wrap: wrap;
-  }
-  .rg-search {
-    position: relative;
-    left: auto;
-    right: auto;
-    bottom: auto;
-  }
-  .rg-back {
-    top: calc(env(safe-area-inset-top, 0px) + 16px);
-  }
-  .rg-card {
-    left: var(--gap);
-    right: var(--gap);
-    top: auto;
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 128px);
-    width: auto;
-    transform: none;
-  }
+/* compact layout: applied by FlowerMap when the viz itself is <= 1000px wide
+   (or on touch screens). Based on the viz width, not the window, because the
+   sidebar can squeeze the viz to half the screen. */
+.flower-map.is-compact {
+  --edge-gap: 12px;
 }
-/* small phones: shorter button labels */
-@media (max-width: 560px) {
-  .rg-l {
-    display: none;
-  }
-  .rg-s {
-    display: inline;
-  }
-  .rg-btn {
-    padding: 9px 14px;
+.is-compact .map-title {
+  left: 16px;
+}
+.is-compact .map-views {
+  left: 16px;
+  top: calc(env(safe-area-inset-top, 0px) + 116px); /* under the subtitle */
+}
+.is-compact .map-title b {
+  font-size: 22px;
+}
+.is-compact .map-hint {
+  left: 16px;
+  right: 16px;
+  top: calc(env(safe-area-inset-top, 0px) + 168px); /* below the map switcher */
+  bottom: auto;
+  max-width: none;
+  padding: 10px 12px;
+}
+.is-compact .map-dock {
+  position: absolute;
+  left: var(--edge-gap);
+  right: var(--edge-gap);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.is-compact .map-actions {
+  position: static;
+}
+.is-compact .map-action-btn {
+  flex: 1;
+}
+.is-compact .map-controls {
+  position: static;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.is-compact .map-search {
+  position: relative;
+  left: auto;
+  right: auto;
+  bottom: auto;
+}
+.is-compact .map-back-btn {
+  top: calc(env(safe-area-inset-top, 0px) + 16px);
+}
+
+/* narrow viz (<= 560px): shorter button labels */
+.is-tiny .label-long {
+  display: none;
+}
+.is-tiny .label-short {
+  display: inline;
+}
+.is-tiny .map-btn {
+  padding: 9px 14px;
+}
+
+/* Reduced motion: popovers and tooltips still fade, but don't grow */
+@media (prefers-reduced-motion: reduce) {
+  @starting-style {
+    .search-results,
+    .flower-tooltip {
+      scale: 1;
+    }
   }
 }
