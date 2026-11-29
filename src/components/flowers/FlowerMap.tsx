@@ -676,13 +676,16 @@ export default function FlowerMap({
     };
     place();
     const ready = requestAnimationFrame(() => group.classList.add("is-ready"));
+    // Watch the buttons' and switcher's full size (border box): on small screens only their padding
+    // changes, which a plain observer (content box) doesn't notice, leaving the highlight too far right
     const ro = new ResizeObserver(place);
-    group.querySelectorAll(".map-view-btn").forEach((b) => ro.observe(b));
+    ro.observe(group, { box: "border-box" });
+    group.querySelectorAll(".map-view-btn").forEach((b) => ro.observe(b, { box: "border-box" }));
     return () => {
       cancelAnimationFrame(ready);
       ro.disconnect();
     };
-  }, [mapView, onMapViewChange, myCounts?.people]);
+  }, [mapView, onMapViewChange, myCounts?.people, isCompact, isTiny]);
 
   // Help text in the corner. Hidden while a flower or a panel (schedule, people, about) is open.
   const showHint = !focused && !activePanel && !listView && !noScene;
