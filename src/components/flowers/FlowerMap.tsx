@@ -167,7 +167,7 @@ export default function FlowerMap({
   onOpenTrack,
   onSearchSubmit,
   title = "CHI Find Your People",
-  subtitle = "Everyone presenting at the conference",
+  subtitle = "Find people that align with your interests.",
   className,
 }: FlowerMapProps) {
   const flowers = useMemo(() => toFlowerData(topics), [topics]);
