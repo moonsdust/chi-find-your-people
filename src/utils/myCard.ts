@@ -9,6 +9,8 @@ export interface MyCard {
   name: string;
   /** In their own words, e.g. "Designing maps for blind travellers" */
   interest: string;
+  /** Where they work or study, e.g. "Carnegie Mellon University" (optional) */
+  affiliation: string;
   /** Topic ids from the map (up to MAX_CARD_TOPICS) */
   topicIds: string[];
   /** Optional: their website, LinkedIn and so on */
@@ -20,8 +22,9 @@ export interface MyCard {
 
 /** Topics that fit on a card */
 export const MAX_CARD_TOPICS = 3;
-/** Longest name and interest that fit on a card */
+/** Longest name, affiliation and interest that fit on a card */
 export const CARD_NAME_MAX = 40;
+export const CARD_AFFILIATION_MAX = 60;
 export const CARD_INTEREST_MAX = 120;
 
 /** The colour choices, in the same order as the .pcard.look-* classes */
@@ -30,6 +33,7 @@ export const CARD_LOOKS = ["Light blue", "White", "Cream", "Navy", "Sky blue"];
 export const emptyCard = (): MyCard => ({
   name: "",
   interest: "",
+  affiliation: "",
   topicIds: [],
   link: "",
   look: 0,

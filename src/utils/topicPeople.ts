@@ -1,8 +1,8 @@
 // The research topics drawn as flowers on the map, and the people in each.
 //
 // A topic (see topics.ts) holds the talks that name it in their title or session name. Everyone
-// who is an author on one of those talks is a person in that topic, drawn as one filament on its
-// flower. Someone can be in several topics; they get a filament in each.
+// who is an author on one of those talks is a person in that topic, and the flower's size follows
+// how many people it has. Someone can be in several topics.
 import type { ID, ProgrammeData } from "../types/programmeData";
 import { affiliationOf, toPersonTalk, type PersonTalk } from "./people";
 import { lookups, personName } from "./programme";

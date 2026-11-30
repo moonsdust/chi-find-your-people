@@ -2,10 +2,10 @@
 import * as THREE from "three";
 import { cssHex } from "../../utils/cssVars";
 
-/** One thing drawn as a flower (a research topic), with one filament per tip (a person). */
+/** One thing drawn as a flower (a research topic). */
 export interface FlowerData {
   name: string;
-  /** One per filament, in order; the label is shown beside its tip */
+  /** The people on this topic: used to place topics that share people side by side */
   tips: { label: string; id?: string | number }[];
   /** Sets the flower's size (e.g. number of people) */
   size: number;
@@ -14,25 +14,14 @@ export interface FlowerData {
 export interface SceneCallbacks {
   /** Flower being viewed up close, or -1 for the overview. */
   onFocusChange(index: number): void;
-  /** Selected tip (person) on the focused flower, or -1. */
-  onTipChange(index: number): void;
   /** Flower under the pointer in the overview, or -1. */
   onHoverChange(index: number): void;
-  /** Tip (person) under the pointer on the focused flower, or -1. */
-  onTipHoverChange?(index: number): void;
 }
 
 export interface FlowerScene {
   openFlower(index: number): void;
   showAll(): void;
-  selectTip(index: number): void;
-  /** Tips to draw in gold on each flower (e.g. your matches from "Find people like me"), by flower index */
-  setHighlights(tipsByFlower: ReadonlyArray<ReadonlyArray<number>>): void;
-  /** DOM nodes for the tip labels, indexed by tip (null where there's none). Only labels with the `is-shown` class are placed. */
-  setLabelElements(els: Array<HTMLElement | null>): void;
-  /** DOM nodes for the tip rings, indexed by tip (null where there's none). Each sits on its tip. */
-  setDotElements(els: Array<HTMLElement | null>): void;
-  /** Redraw on the next frame, e.g. after a label is shown or hidden. The scene skips frames while nothing moves. */
+  /** Redraw on the next frame. The scene skips frames while nothing moves. */
   invalidate(): void;
   /** Covered by something opaque (e.g. List view): stop drawing until shown again */
   setHidden(hidden: boolean): void;
@@ -49,20 +38,10 @@ interface FlowerMesh extends FlowerData {
   center: THREE.Vector3;
   /** random turn so the lobes don't all line up */
   rotation: number;
-  tipPositions: number[]; // xyz of each tip, in tip order
-  /** Gold dots on the highlighted tips (see setHighlights). Only the tips: the filaments stay as they are. */
-  highlight: { anthers: THREE.Points } | null;
-  antherSize: number;
-  /** Filaments and anthers get fainter as there are more of them, so busy flowers don't turn solid */
-  density: number;
   petalMaterial: THREE.LineBasicMaterial;
   /** soft filled cup under the strands */
   cupMaterial: THREE.MeshBasicMaterial;
   cupGeometry: THREE.BufferGeometry;
-  /** filaments + anthers: hidden in the overview, shown when hovered or open */
-  detail: { opacity: number };
-  filamentMaterial: THREE.LineBasicMaterial;
-  antherMaterial: THREE.PointsMaterial;
   pistilMaterial: THREE.MeshBasicMaterial;
   pocketMaterial: THREE.PointsMaterial;
   bridgeMaterial: THREE.LineBasicMaterial;
@@ -70,7 +49,6 @@ interface FlowerMesh extends FlowerData {
   petalGeometry: THREE.BufferGeometry;
   pistilGeometry: THREE.BufferGeometry;
   baseOpacity: number;
-  tipMarkers: THREE.Points;
   hitSphere: THREE.Sphere;
 }
 
@@ -89,7 +67,6 @@ interface Palette {
   blueMist: number;
   blueWhite: number;
   white: number;
-  tip: number;
   bridge: number;
 }
 function readPalette(el: Element): Palette {
@@ -104,7 +81,6 @@ function readPalette(el: Element): Palette {
     blueMist: cssHex("--scene-blue-mist", el, 0xdbe6f7),
     blueWhite: cssHex("--scene-blue-white", el, 0xf4f8ff),
     white: cssHex("--scene-white", el, 0xfbfbfb),
-    tip: cssHex("--scene-tip", el, 0xffce00),
     bridge: cssHex("--scene-bridge", el, 0xe39b00),
   };
 }
@@ -144,8 +120,6 @@ const CENTRE = {
   pocketSizePerRadius: 0.06,
 };
 
-/** Line segments per filament */
-const FILAMENT_STEPS = 28;
 
 const HUB_RADIUS = 0.6; // radius of the center disc; hub bridges start on its edge
 const MIN_FLOWER_GAP = 2.2; // minimum gap between flowers
@@ -787,7 +761,7 @@ export function createFlowerScene(
   canvas.setAttribute("role", "img");
   canvas.setAttribute(
     "aria-label",
-    "Map of research topics drawn as flowers: bigger flowers have more people, and each filament is a person presenting on that topic. The same topics and people are available as a list with the List view button, or through the search box.",
+    "Map of research topics drawn as flowers: bigger flowers have more people presenting on that topic. The same topics are available as a list with the List view button, or through the search box.",
   );
   host.appendChild(canvas);
 
@@ -868,9 +842,8 @@ export function createFlowerScene(
   flowerData.forEach((data, fi) => {
     const radius = radii[fi],
       center = positions[fi].clone();
-    // mountain laurel: shaded five-lobed cup with crimped rim, ribbon stamens, white pistil
-    const tipCount = data.tips.length,
-      LOBES = 5,
+    // mountain laurel: shaded five-lobed cup with crimped rim and a white pistil
+    const LOBES = 5,
       cupHeight = cupHeightFor(radius),
       rotation = rotations[fi];
     const cupPoint = (ph: number, t: number): Vec3 => {
@@ -936,80 +909,6 @@ export function createFlowerScene(
       },
     );
 
-    // filaments: one hair-thin strand per tip (person), arcing from the center out toward the rim, with an anther dot on each tip.
-    // They follow the cup's shape: bowing toward the middle of each lobe like the petal strands, reaching further
-    // (and higher) under a lobe than in the notch between two, so the tips trace the five-lobed outline
-    const { filamentPositions, filamentColors, tipPositions } = reuse(
-      "filaments",
-      fi,
-      tipCount,
-      () => {
-        const filamentPositions: number[] = [],
-          filamentColors: number[] = [],
-          tipPositions: number[] = [];
-        const filamentBase = hex(palette.ink),
-          filamentTip = hex(palette.blueWhite),
-          filamentColor = new THREE.Color();
-        for (let k = 0; k < tipCount; k++) {
-          const angle = rotation + ((k + 0.5) / tipCount) * Math.PI * 2;
-          let prev: Vec3 | null = null,
-            prevColor: Vec3 | null = null;
-          for (let q = 0; q <= FILAMENT_STEPS; q++) {
-            // lengths vary a little (golden-ratio steps), so on busy flowers the tips spread out instead of forming one ring
-            const reach =
-              tipCount > 24 ? 0.72 + 0.25 * ((k * 0.618034) % 1) : 0.97;
-            const u = q / FILAMENT_STEPS,
-              ph =
-                angle -
-                swirl * Math.sin(LOBES * (angle - rotation)) * Math.pow(u, 1.4);
-            const lb = Math.cos(LOBES * (ph - rotation)),
-              rr =
-                radius * reach * u * (1 - 0.1 * u * u) * (1 + 0.1 * lb * u * u);
-            const x = center.x + Math.cos(ph) * rr,
-              z = center.z + Math.sin(ph) * rr;
-            const y =
-              center.y +
-              cupHeight * 0.9 * Math.pow(u, 1.7) * (1 + 0.14 * lb * u * u) +
-              radius * 0.22 * Math.sin(Math.PI * u);
-            filamentColor.copy(filamentTip).lerp(filamentBase, 0.35 + 0.6 * u);
-            if (prev && prevColor) {
-              filamentPositions.push(...prev, x, y, z);
-              filamentColors.push(
-                ...prevColor,
-                filamentColor.r,
-                filamentColor.g,
-                filamentColor.b,
-              );
-            }
-            prev = [x, y, z];
-            prevColor = [filamentColor.r, filamentColor.g, filamentColor.b];
-            if (q === FILAMENT_STEPS) tipPositions.push(x, y, z);
-          }
-        }
-        return { filamentPositions, filamentColors, tipPositions };
-      },
-    );
-    const filamentGeometry = new THREE.BufferGeometry();
-    filamentGeometry.setAttribute(
-      "position",
-      new THREE.Float32BufferAttribute(filamentPositions, 3),
-    );
-    filamentGeometry.setAttribute(
-      "color",
-      new THREE.Float32BufferAttribute(filamentColors, 3),
-    );
-    const filamentMaterial = new THREE.LineBasicMaterial({
-      vertexColors: true,
-      transparent: true,
-      opacity: 0.95,
-      depthWrite: false,
-    });
-    const filaments = new THREE.LineSegments(
-      filamentGeometry,
-      filamentMaterial,
-    );
-    filaments.renderOrder = 3;
-    scene.add(filaments);
 
     // pistil: a small flower-shaped disc at the center of the bowl, darker in the middle
     const pistilRadius = radius * CENTRE.discRatio,
@@ -1094,29 +993,6 @@ export function createFlowerScene(
     pockets.renderOrder = 2;
     scene.add(pockets);
 
-    // anthers: one dot on the tip of each filament
-    const antherGeometry = new THREE.BufferGeometry();
-    antherGeometry.setAttribute(
-      "position",
-      new THREE.Float32BufferAttribute(tipPositions, 3),
-    );
-    // smaller when there are many tips, so neighbouring anthers don't merge into a solid ring
-    const antherSize = Math.max(
-      0.16,
-      Math.min(0.55, ((2 * Math.PI * radius) / Math.max(1, tipCount)) * 0.6),
-    );
-    const antherMaterial = new THREE.PointsMaterial({
-      color: hex(palette.ink),
-      size: antherSize,
-      map: dotTex,
-      alphaTest: 0.4,
-      transparent: true,
-      opacity: 0.85,
-      depthWrite: false,
-    });
-    const anthers = new THREE.Points(antherGeometry, antherMaterial);
-    anthers.renderOrder = 4;
-    scene.add(anthers);
 
     const petalGeometry = new THREE.BufferGeometry();
     petalGeometry.setAttribute(
@@ -1192,29 +1068,6 @@ export function createFlowerScene(
     cup.renderOrder = 0;
     scene.add(cup);
 
-    // tip markers (the click targets), only visible while this flower is focused. Ink like the
-    // anthers, so gold is kept for the highlighted tips (setHighlights)
-    const tipGeometry = new THREE.BufferGeometry();
-    tipGeometry.setAttribute(
-      "position",
-      new THREE.Float32BufferAttribute(tipPositions, 3),
-    );
-    const tipMaterial = new THREE.PointsMaterial({
-      color: hex(palette.ink),
-      map: dotTex,
-      alphaTest: 0.4,
-      size: tipCount > 24 ? antherSize : Math.max(antherSize, 0.3),
-      transparent: true,
-      opacity: Math.max(
-        0.35,
-        Math.min(0.9, Math.sqrt(40 / Math.max(1, tipCount))),
-      ),
-      sizeAttenuation: true,
-    });
-    const tipMarkers = new THREE.Points(tipGeometry, tipMaterial);
-    tipMarkers.visible = false;
-    tipMarkers.renderOrder = 5;
-    scene.add(tipMarkers);
 
     // this flower's bridge: to the hub's edge, or to the rim of the flower it links to (see layoutFlowers)
     const parent = parents[fi];
@@ -1251,16 +1104,9 @@ export function createFlowerScene(
       radius,
       center,
       rotation,
-      tipPositions,
-      highlight: null,
-      antherSize,
-      density: Math.min(1, Math.sqrt(40 / Math.max(1, tipCount))),
       petalMaterial,
       cupMaterial,
       cupGeometry,
-      detail: { opacity: 0 },
-      filamentMaterial,
-      antherMaterial,
       pistilMaterial,
       pocketMaterial,
       bridgeMaterial,
@@ -1268,7 +1114,6 @@ export function createFlowerScene(
       petalGeometry,
       pistilGeometry,
       baseOpacity,
-      tipMarkers,
       hitSphere: new THREE.Sphere(center.clone(), radius),
     });
   });
@@ -1345,11 +1190,7 @@ export function createFlowerScene(
   let dragVelocity = 0,
     lastDragTime = 0;
   let pinchDistance = 0;
-  let labelEls: Array<HTMLElement | null> = [];
-  /** Tips that have a dot or a label element, in order (see updateLabels) */
-  let placedTips: number[] = [];
-  let dotEls: Array<HTMLElement | null> = [];
-  /** Something changed that the frame loop can't see (colours, labels): draw the next frame */
+  /** Something changed that the frame loop can't see: draw the next frame */
   let dirty = true;
   let hidden = false;
   scene.scale.y = flatten;
@@ -1359,7 +1200,6 @@ export function createFlowerScene(
   const pointers = new Map<number, { x: number; y: number }>();
   const hitPoint = new THREE.Vector3();
 
-  const selectTip = (j: number) => callbacks.onTipChange(j);
   const setHover = (i: number) => {
     if (i !== hoverIndex) {
       hoverIndex = i;
@@ -1389,66 +1229,14 @@ export function createFlowerScene(
       distance: focusDistance(c),
       phi: 0.001,
     });
-    flowers.forEach((k, j) => {
-      k.tipMarkers.visible = j === i;
-    });
     setHover(-1);
-    selectTip(-1);
     callbacks.onFocusChange(i);
   };
   const showAll = () => {
     focusIndex = -1;
-    setTipHover(-1);
     // Back to the overview, keeping the current rotation angle.
     Object.assign(orbitTarget, orbitHome, { theta: orbitTarget.theta });
-    flowers.forEach((k) => {
-      k.tipMarkers.visible = false;
-    });
-    selectTip(-1);
     callbacks.onFocusChange(-1);
-  };
-
-  /** Gold dots on the given tips (your matches), drawn over the flower in every view. The filaments
-      keep their normal colour. */
-  const setHighlights = (
-    tipsByFlower: ReadonlyArray<ReadonlyArray<number>>,
-  ) => {
-    flowers.forEach((k, i) => {
-      if (k.highlight) {
-        scene.remove(k.highlight.anthers);
-        k.highlight.anthers.geometry.dispose();
-        (k.highlight.anthers.material as THREE.Material).dispose();
-        k.highlight = null;
-      }
-      const tips = tipsByFlower[i] ?? [];
-      if (!tips.length) return;
-      const antherPositions: number[] = [];
-      for (const j of tips) {
-        if (j < 0 || j >= k.tips.length) continue;
-        antherPositions.push(...k.tipPositions.slice(j * 3, j * 3 + 3));
-      }
-      const antherGeometry = new THREE.BufferGeometry();
-      antherGeometry.setAttribute(
-        "position",
-        new THREE.Float32BufferAttribute(antherPositions, 3),
-      );
-      const anthers = new THREE.Points(
-        antherGeometry,
-        new THREE.PointsMaterial({
-          color: hex(palette.tip),
-          size: Math.max(k.antherSize * 1.4, 0.35),
-          map: dotTex,
-          alphaTest: 0.4,
-          transparent: true,
-          opacity: k.fade.opacity,
-          depthWrite: false,
-        }),
-      );
-      anthers.renderOrder = 5;
-      scene.add(anthers);
-      k.highlight = { anthers };
-    });
-    dirty = true;
   };
 
   const pickFlower = () => {
@@ -1465,107 +1253,6 @@ export function createFlowerScene(
       }
     });
     return best;
-  };
-
-  /** Label sizes, measured once (and again if the text changes) to avoid layout work every frame. */
-  const LABEL_GAP = 8;
-  const labelSizes = new WeakMap<
-    HTMLElement,
-    { w: number; h: number; text: string }
-  >();
-  const labelSize = (el: HTMLElement) => {
-    const text = el.textContent ?? "";
-    let size = labelSizes.get(el);
-    if (!size || size.text !== text || size.w === 0) {
-      size = { w: el.offsetWidth, h: el.offsetHeight, text };
-      labelSizes.set(el, size);
-    }
-    return size;
-  };
-
-  /** Project the focused flower's tips to the screen: a dot on every tip, and a label just outside
-      the flower for the shown ones (hovered, focused or selected). */
-  const tipOnScreen = new THREE.Vector3(),
-    centerOnScreen = new THREE.Vector3();
-  const updateLabels = () => {
-    const k = flowers[focusIndex];
-    if (!k) return;
-    const w = viewWidth(),
-      h = viewHeight();
-    centerOnScreen.copy(k.center);
-    centerOnScreen.y *= flatten;
-    centerOnScreen.project(camera);
-    const cx = (centerOnScreen.x * 0.5 + 0.5) * w,
-      cy = (-centerOnScreen.y * 0.5 + 0.5) * h;
-    // Labels already placed this frame, so later ones can steer clear of them
-    const placed: { l: number; r: number; t: number; b: number }[] = [];
-    // Only the tips that have a dot or label element (hovered, selected, matched), not every
-    // person on the flower, to avoid updating thousands of elements each frame.
-    for (const j of placedTips) {
-      if (j >= k.tips.length) continue;
-      const el = labelEls[j],
-        dot = dotEls[j];
-      tipOnScreen
-        .set(
-          k.tipPositions[j * 3],
-          k.tipPositions[j * 3 + 1] * flatten,
-          k.tipPositions[j * 3 + 2],
-        )
-        .project(camera);
-      const behind = tipOnScreen.z > 1;
-      const x = (tipOnScreen.x * 0.5 + 0.5) * w,
-        y = (-tipOnScreen.y * 0.5 + 0.5) * h;
-      if (dot) {
-        dot.style.display = behind ? "none" : "block";
-        if (!behind) dot.style.translate = `${x}px ${y}px`;
-      }
-      if (!el) continue;
-      if (behind || !el.classList.contains("is-shown")) {
-        el.style.display = "none";
-        continue;
-      }
-      const dx = x - cx,
-        dy = y - cy,
-        m = Math.hypot(dx, dy) || 1;
-      const ux = dx / m,
-        uy = dy / m;
-      el.style.display = "block";
-      const size = labelSize(el);
-      // Start just outside the tip (allowing for the label's own width/height in that direction),
-      // then slide further out along the same line until it no longer overlaps a placed label.
-      let off =
-        LABEL_GAP + Math.abs(ux) * (size.w / 2) + Math.abs(uy) * (size.h / 2);
-      let lx = x + ux * off,
-        ly = y + uy * off;
-      let box = { l: 0, r: 0, t: 0, b: 0 };
-      for (let tries = 0; tries < 80; tries++) {
-        lx = x + ux * off;
-        ly = y + uy * off;
-        box = {
-          l: lx - size.w / 2 - 3,
-          r: lx + size.w / 2 + 3,
-          t: ly - size.h / 2 - 3,
-          b: ly + size.h / 2 + 3,
-        };
-        if (
-          !placed.some(
-            (p) => box.l < p.r && p.l < box.r && box.t < p.b && p.t < box.b,
-          )
-        )
-          break;
-        off += 4;
-      }
-      placed.push(box);
-      // `translate` (not left/top) so moving the labels every frame doesn't trigger layout
-      el.style.translate = `${lx}px ${ly}px`;
-    }
-  };
-
-  const tipsWithElements = () => {
-    const out: number[] = [];
-    for (let j = 0; j < Math.max(labelEls.length, dotEls.length); j++)
-      if (labelEls[j] || dotEls[j]) out.push(j);
-    return out;
   };
 
   /** The orbit centre on screen, relative to the canvas, for turning the 2D map around it */
@@ -1598,30 +1285,10 @@ export function createFlowerScene(
       -((e.clientY - r.top) / r.height) * 2 + 1,
     );
   };
-  /** Person under the pointer on the open flower (picked against the tips the scene draws,
-      so the page doesn't need an element per person to know what's hovered) */
-  let tipHover = -1;
-  const setTipHover = (j: number) => {
-    if (j === tipHover) return;
-    tipHover = j;
-    callbacks.onTipHoverChange?.(j);
-  };
-  const pickTip = (e: PointerEvent) => {
-    const k = flowers[focusIndex];
-    if (!k || drag || pointers.size > 1) return setTipHover(-1);
-    (raycaster.params.Points as { threshold: number }).threshold =
-      e.pointerType === "touch" ? 0.7 : 0.25;
-    raycaster.setFromCamera(mouse, camera);
-    const h = raycaster.intersectObject(k.tipMarkers)[0];
-    const j = h && h.index !== undefined ? h.index : -1;
-    setTipHover(j);
-    canvas.style.cursor = j >= 0 ? "pointer" : "grab";
-  };
   canvas.addEventListener(
     "pointerleave",
     () => {
       mouse.set(-2, -2);
-      setTipHover(-1);
     },
     listenerOptions,
   );
@@ -1661,7 +1328,6 @@ export function createFlowerScene(
     "pointermove",
     (e) => {
       setMouse(e);
-      if (focusIndex >= 0 && e.pointerType !== "touch") pickTip(e);
       if (pointers.has(e.pointerId))
         pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pointers.size === 2) {
@@ -1758,11 +1424,6 @@ export function createFlowerScene(
       if (focusIndex < 0) {
         const picked = pickFlower();
         if (picked >= 0) openFlower(picked);
-      } else {
-        (raycaster.params.Points as { threshold: number }).threshold =
-          e.pointerType === "touch" ? 0.7 : 0.25;
-        const h = raycaster.intersectObject(flowers[focusIndex].tipMarkers)[0];
-        selectTip(h && h.index !== undefined ? h.index : -1);
       }
     },
     listenerOptions,
@@ -1847,8 +1508,6 @@ export function createFlowerScene(
       else if (hoverIndex >= 0)
         o = i === hoverIndex ? k.baseOpacity : k.baseOpacity * 0.08;
       const fadeTarget = Math.min(1, o / k.baseOpacity) * 0.95;
-      // filaments only show on the open flower (not on hover, so hovering doesn't change how a flower looks)
-      const detailTarget = i === focusIndex ? fadeTarget : 0;
       const bridge =
         focusIndex >= 0
           ? 0.05
@@ -1860,33 +1519,22 @@ export function createFlowerScene(
       if (
         Math.abs(o - k.petalMaterial.opacity) < 0.001 &&
         Math.abs(fadeTarget - k.fade.opacity) < 0.001 &&
-        Math.abs(detailTarget - k.detail.opacity) < 0.001 &&
         k.bridgeMaterial.opacity === bridge
       ) {
         k.petalMaterial.opacity = o;
         k.fade.opacity = fadeTarget;
-        k.detail.opacity = detailTarget;
       } else {
         moving = true;
         k.petalMaterial.opacity += (o - k.petalMaterial.opacity) * fade;
         k.fade.opacity += (fadeTarget - k.fade.opacity) * fade;
-        k.detail.opacity += (detailTarget - k.detail.opacity) * fade;
       }
       k.cupMaterial.opacity = k.petalMaterial.opacity * PETAL.cupOpacity;
-      k.filamentMaterial.opacity = k.detail.opacity * k.density;
-      if (k.highlight) {
-        (k.highlight.anthers.material as THREE.PointsMaterial).opacity =
-          k.fade.opacity;
-      }
-      k.antherMaterial.opacity =
-        ((0.85 * k.detail.opacity) / 0.95) * Math.max(0.5, k.density);
       k.pistilMaterial.opacity = k.fade.opacity;
       k.pocketMaterial.opacity = (0.8 * k.fade.opacity) / 0.95;
       k.bridgeMaterial.opacity = bridge;
     });
     if (!moving) return;
     dirty = false;
-    if (focusIndex >= 0) updateLabels();
     renderer.render(scene, camera);
   };
   frameId = requestAnimationFrame(frame);
@@ -1894,18 +1542,6 @@ export function createFlowerScene(
   return {
     openFlower,
     showAll,
-    selectTip,
-    setHighlights,
-    setLabelElements(els) {
-      labelEls = els;
-      placedTips = tipsWithElements();
-      dirty = true;
-    },
-    setDotElements(els) {
-      dotEls = els;
-      placedTips = tipsWithElements();
-      dirty = true;
-    },
     invalidate() {
       dirty = true;
     },

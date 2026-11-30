@@ -7,7 +7,7 @@ import type { PersonMatch } from "../../utils/people";
 import type { SavedPerson } from "../../utils/savedPeople";
 import { TalkDetails } from "../quiz/QuizFrame";
 import { SaveButton } from "../ui/SaveButton";
-import { btnQuiet, tagSmall } from "../ui/styles";
+import { btnQuiet } from "../ui/styles";
 
 /** Talks shown before "Show N more talks" */
 const TALKS_SHOWN = 2;
@@ -18,7 +18,6 @@ export function PersonCard({
   person: p,
   saved,
   onToggle,
-  matched = false,
   reasonsLabel = "In common",
   className = "",
   ref,
@@ -26,8 +25,6 @@ export function PersonCard({
   person: PersonMatch | SavedPerson;
   saved: boolean;
   onToggle: () => void;
-  /** One of your matches from "Find people like me" (gold on the map) */
-  matched?: boolean;
   /** Words before the list of reasons, e.g. "Also in" for a topic's other topics */
   reasonsLabel?: string;
   className?: string;
@@ -44,7 +41,6 @@ export function PersonCard({
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-2 font-semibold leading-snug">
             {p.name}
-            {matched && <span className={`${tagSmall} bg-accent py-0.5 text-xs font-semibold text-fg`}>Your match</span>}
           </p>
           {p.affiliation && <p className="mt-0.5 text-xs text-mute">{p.affiliation}</p>}
         </div>

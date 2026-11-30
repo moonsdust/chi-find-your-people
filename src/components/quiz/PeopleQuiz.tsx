@@ -41,7 +41,7 @@ export interface PeopleQuizProps {
   onClose: () => void;
   /** Opens My schedule on its People tab */
   onOpenSavedPeople?: () => void;
-  /** Your top matches (person ids), drawn in gold on the map; [] after "Redo the quiz" */
+  /** Your top matches (person ids), counted per topic in List view; [] after "Redo the quiz" */
   onMatchesChange?: (ids: ID[]) => void;
   className?: string;
 }
@@ -86,7 +86,7 @@ export default function PeopleQuiz({
   );
   const visible = matches.slice(0, shown);
 
-  // The first page of matches is "your matches" on the map
+  // The first page of matches is "your matches" (List view counts them per topic)
   useEffect(() => {
     if (step === RESULTS)
       onMatchesChange?.(matches.slice(0, PAGE).map((m) => m.id));
@@ -221,7 +221,7 @@ export default function PeopleQuiz({
         <p className="mt-2 text-sm text-mute">
           {matches.length === 0
             ? "No presenters matched your answers."
-            : `The following are presenters whose work is closest to your interests. The top ${Math.min(PAGE, matches.length)} are gold on the map.`}
+            : `The following are presenters whose work is closest to your interests.`}
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
           {/* keeps your answers so you can tweak them */}

@@ -26,7 +26,7 @@ const PANEL_EXIT_FALLBACK_MS = 300;
 /** Which view was showing (everyone, your people or your card), so it opens that way next time */
 const MAP_VIEW_KEY = "chi-map-view-mode";
 
-/** Your matches from "Find people like me" (gold on the map), kept so they're still there next visit */
+/** Your matches from "Find people like me" (counted per topic in List view), kept for next visit */
 const MATCHES_KEY = "chi-people-matches-v1";
 
 
@@ -44,7 +44,7 @@ export default function App() {
   let controlsRef = useRef<FlowerMapControls>(null);
   // Which panel is open, if any (a topic's people show when a flower is open and none of these is)
   let [panel, setPanel] = useState<"schedule" | "saved" | "people" | "about" | "search" | "track" | null>(null);
-  // Your matches from "Find people like me", drawn in gold on the flowers
+  // Your matches from "Find people like me": List view counts them per topic
   let [matchedIds, setMatchedIds] = useState<ReadonlySet<ID>>(() => new Set(loadJSON<ID[]>(MATCHES_KEY) ?? []));
   let handleMatches = useCallback((ids: ID[]) => {
     setMatchedIds((old) => (old.size === ids.length && ids.every((id) => old.has(id)) ? old : new Set(ids)));
@@ -311,7 +311,6 @@ export default function App() {
               topicMap={viewMap}
               topicIndex={lastTopicIndex}
               selectedPersonId={selectedPersonId}
-              matchedIds={matchedIds}
               onClose={() => controlsRef.current?.showAll()}
               onOpenPeopleQuiz={() => setPanel("people")}
             />

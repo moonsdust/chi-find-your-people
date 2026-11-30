@@ -1,4 +1,5 @@
-// "My card", drawn as a card like the people deck's: the front (bridge, name, interest, topics, link)
+// "My card", drawn as a card like the people deck's: the front (bridge, name, affiliation, interest,
+// topics, link)
 // and the back (what to show someone who asks "how do I find you?"). Used by the editor's preview
 // and by the full-screen "Show my card".
 import { useEffect, useMemo, useState } from "react";
@@ -57,6 +58,7 @@ export function MyCardView({
 }) {
   const name = card.name.trim();
   const interest = card.interest.trim();
+  const affiliation = (card.affiliation ?? "").trim();
   const bridgeName = BRIDGES[card.bridge.type % BRIDGES.length].name;
   return (
     <div ref={ref} className={`pcard is-static look-${card.look}${flipped ? " is-flipped" : ""} ${className}`}>
@@ -68,6 +70,7 @@ export function MyCardView({
           </div>
           <p className="pcard-q">Hi, I’m</p>
           <h3 className={`pcard-a${name ? "" : " pcard-placeholder"}`}>{name || "Your name"}</h3>
+          {affiliation && <p className="mycard-affiliation">{affiliation}</p>}
           {interest && <p className="pcard-aff pcard-interest">{interest}</p>}
           {topics.length > 0 && (
             <ul className="pcard-topics" aria-label="Topics">
@@ -92,7 +95,10 @@ export function MyCardView({
 
         {/* back: how to find them, in big type, for showing someone */}
         <div className="pface pface-back mycard-back" inert={!flipped}>
-          <p className="pcard-q">{name || "Your name"}</p>
+          <p className="pcard-q">
+            {name || "Your name"}
+            {affiliation && `, ${affiliation}`}
+          </p>
           {link ? (
             <>
               <p className="mycard-back-k">Find me at</p>

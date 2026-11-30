@@ -19,12 +19,10 @@ const PEOPLE_LIMIT = 20;
 export interface TopicPanelProps {
   topicMap: TopicMap;
   topicIndex: number;
-  /** Person picked on the flower (their filament's tip); scrolled to and outlined */
+  /** Person picked in search; scrolled to and outlined */
   selectedPersonId: ID | null;
-  /** Your matches from "Find people like me": listed first */
-  matchedIds: ReadonlySet<ID>;
   onClose: () => void;
-  /** Opens "Find people like me" (offered when you have no matches yet) */
+  /** Opens "Find people like me" (offered under the description) */
   onOpenPeopleQuiz?: () => void;
   className?: string;
 }
@@ -33,7 +31,6 @@ export default function TopicPanel({
   topicMap,
   topicIndex,
   selectedPersonId,
-  matchedIds,
   onClose,
   onOpenPeopleQuiz,
   className = "",
@@ -45,15 +42,20 @@ export default function TopicPanel({
   const titleRef = useRef<HTMLHeadingElement>(null);
   const selectedRef = useRef<HTMLLIElement>(null);
 
-  // Your matches first, then the topic's own order (most talks on it, then name)
+  // People you've added come first, then the topic's own order (most talks on it, then name).
+  // Who counts as "added" is taken when the topic opens, so tapping Add or Added doesn't make
+  // someone jump around the list while you're looking at them.
+  const savedIds = () => new Set(savedPeople.map((p) => p.id));
+  const [addedAtOpen, setAddedAtOpen] = useState(() => ({ topic: topic.id, ids: savedIds() }));
+  if (addedAtOpen.topic !== topic.id) setAddedAtOpen({ topic: topic.id, ids: savedIds() });
   const people = useMemo(
-    () =>
-      [...topic.people].sort(
-        (a, b) => Number(matchedIds.has(b.id)) - Number(matchedIds.has(a.id)),
-      ),
-    [topic, matchedIds],
+    () => [
+      ...topic.people.filter((p) => addedAtOpen.ids.has(p.id)),
+      ...topic.people.filter((p) => !addedAtOpen.ids.has(p.id)),
+    ],
+    [topic, addedAtOpen],
   );
-  const matchCount = people.filter((p) => matchedIds.has(p.id)).length;
+  const addedFirst = topic.people.some((p) => addedAtOpen.ids.has(p.id));
 
   // Search by name, affiliation or talk title
   const index = useMemo(
@@ -138,7 +140,6 @@ export default function TopicPanel({
           </h2>
           <p className="mt-2 text-sm text-mute">
             {peopleCount(people.length)} | {plural(topic.talkCount, "talk")}
-            {matchCount > 0 && ` | ${matchCount} of your matches`}
           </p>
         </div>
         <button
@@ -165,23 +166,21 @@ export default function TopicPanel({
 
       <div className="flex-1 space-y-6 px-5 py-6 md:overflow-y-auto md:px-8">
         <p className="text-sm text-mute">
-          Everyone presenting a talk on this topic. Each one is a filament on
-          the flower.
-          {matchCount > 0
-            ? " Your matches from “Find people like me” are gold and listed first."
-            : onOpenPeopleQuiz && (
-                <>
-                  {" "}
-                  <button
-                    type="button"
-                    onClick={onOpenPeopleQuiz}
-                    className={`cursor-pointer text-ink underline underline-offset-2 ${focusRing}`}
-                  >
-                    Find people like me
-                  </button>{" "}
-                  to see your matches in gold.
-                </>
-              )}
+          Everyone presenting a talk on this topic.
+          {addedFirst && " People you’ve added are listed first."}
+          {onOpenPeopleQuiz && (
+            <>
+              {" "}
+              <button
+                type="button"
+                onClick={onOpenPeopleQuiz}
+                className={`cursor-pointer text-ink underline underline-offset-2 ${focusRing}`}
+              >
+                Find people like me
+              </button>{" "}
+              to see who’s closest to your interests.
+            </>
+          )}
         </p>
 
         <div role="search" className="relative">
@@ -228,7 +227,6 @@ export default function TopicPanel({
                     ref={selected ? selectedRef : undefined}
                     person={{ ...p, reasons: otherTopics(p.id) }}
                     reasonsLabel="Also in"
-                    matched={matchedIds.has(p.id)}
                     saved={isPersonSaved(savedPeople, p.id)}
                     onToggle={() =>
                       togglePerson({

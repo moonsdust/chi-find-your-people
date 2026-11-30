@@ -1,5 +1,4 @@
-// List view: the map's topics (or, with a topic open and no panel showing it, that topic's people)
-// as a plain list of buttons that do exactly what clicking a flower or a tip does.
+// List view: the map's topics as a plain list of buttons that do exactly what clicking a flower does.
 //
 // To make 40 topics quick to get through with a keyboard or screen reader: a filter box, a sort
 // (most people first, like the map, or A-Z), and the count in the heading. After "Find people like
@@ -64,32 +63,22 @@ function ChevronIcon() {
 export function MapList({
   topics,
   focusIndex,
-  activeTipIndex,
-  showPeopleList,
   topicPanelOpen,
-  matchedIds,
   matchedTips,
   headingRef,
   onOpenTopic,
   onShowAll,
-  onSelectTip,
 }: {
   topics: TopicFlower[];
   /** The open topic, or -1 */
   focusIndex: number;
-  /** The picked person on the open topic, or -1 */
-  activeTipIndex: number;
-  /** List the open topic's people (when no panel is showing them) instead of the topics */
-  showPeopleList: boolean;
   /** The open topic's people are in the topic panel */
   topicPanelOpen: boolean;
-  matchedIds: ReadonlySet<ID>;
   /** Per topic, the positions of your matches among its people */
   matchedTips: number[][];
   headingRef: Ref<HTMLHeadingElement>;
   onOpenTopic: (index: number) => void;
   onShowAll: () => void;
-  onSelectTip: (index: number) => void;
 }) {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>("size");
@@ -116,21 +105,9 @@ export function MapList({
   const closest = useMemo(() => closestTopics(topics), [topics]);
   const maxPeople = Math.max(1, ...topics.map((t) => t.people.length));
 
-  // Filter: topic names, or (with a topic's people listed) names and places; typos are fine
+  // Filter: topic names; typos are fine
   const q = query.trim();
   const topicIndex = useMemo(() => new FuzzyIndex(topics.map((t) => [{ text: t.label, weight: 3 }])), [topics]);
-  const peopleIndex = useMemo(
-    () =>
-      open
-        ? new FuzzyIndex(
-            open.people.map((p) => [
-              { text: p.name, weight: 3 },
-              { text: p.affiliation, weight: 1.5 },
-            ]),
-          )
-        : null,
-    [open],
-  );
 
   const topicOrder = useMemo(() => {
     let list = topics.map((_, i) => i);
@@ -151,17 +128,10 @@ export function MapList({
   const yours = grouped ? topicOrder.filter(hasMatches) : [];
   const rest = grouped ? topicOrder.filter((i) => !hasMatches(i)) : topicOrder;
 
-  const peopleOrder = useMemo(() => {
-    if (!open) return [];
-    const all = open.people.map((_, j) => j);
-    if (!q || !peopleIndex) return all;
-    const hits = peopleIndex.search(q, { typing: true });
-    return all.filter((j) => hits.has(j));
-  }, [open, q, peopleIndex]);
 
-  const shownCount = showPeopleList ? peopleOrder.length : topicOrder.length;
-  const totalCount = showPeopleList ? (open?.people.length ?? 0) : topics.length;
-  const what = showPeopleList ? "people" : "topics";
+  const shownCount = topicOrder.length;
+  const totalCount = topics.length;
+  const what = "topics";
 
   const topicRow = (i: number) => {
     const t = topics[i];
@@ -226,15 +196,13 @@ export function MapList({
   return (
     <nav ref={navRef} className="map-list" aria-labelledby="map-list-title">
       <h2 id="map-list-title" ref={headingRef} tabIndex={-1}>
-        {showPeopleList && open ? `People in ${open.label}` : "All topics"}{" "}
+        All topics{" "}
         <span className="map-list-count">({totalCount})</span>
       </h2>
       <p>
-        {showPeopleList
-          ? "Choose a person to see their talks. “All topics” goes back."
-          : topicPanelOpen && open
-            ? `${open.label} is open in the panel, with everyone presenting on it.`
-            : "Longer bars have more people. Choose a topic to see who’s presenting."}
+        {topicPanelOpen && open
+          ? `${open.label} is open in the panel, with everyone presenting on it.`
+          : "Longer bars have more people. Choose a topic to see who’s presenting."}
       </p>
 
       <div className="map-list-tools">
@@ -245,59 +213,35 @@ export function MapList({
           id="map-list-filter"
           type="search"
           autoComplete="off"
-          placeholder={showPeopleList ? "Filter people…" : "Filter topics…"}
+          placeholder="Filter topics…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
-        {!showPeopleList && (
-          <div className="map-list-sort" role="group" aria-label="Sort topics">
-            {(
-              [
-                ["size", "Most people"],
-                ["az", "A–Z"],
-              ] as const
-            ).map(([id, label]) => (
-              <button key={id} type="button" aria-pressed={sort === id} onClick={() => setSort(id)}>
-                {label}
-              </button>
-            ))}
-          </div>
-        )}
+        <div className="map-list-sort" role="group" aria-label="Sort topics">
+          {(
+            [
+              ["size", "Most people"],
+              ["az", "A–Z"],
+            ] as const
+          ).map(([id, label]) => (
+            <button key={id} type="button" aria-pressed={sort === id} onClick={() => setSort(id)}>
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
       <p className="map-list-status" aria-live="polite">
         {q ? (shownCount === 0 ? `No ${what} match “${q}”.` : `Showing ${shownCount} of ${totalCount} ${what}.`) : ""}
       </p>
 
-      {showPeopleList && open ? (
-        <ul>
-          {peopleOrder.map((j) => {
-            const p = open.people[j];
-            return (
-              <li key={`person-${p.id}`}>
-                <button type="button" aria-pressed={j === activeTipIndex} onClick={() => onSelectTip(j)}>
-                  <span className="map-list-name">
-                    {p.name}
-                    {matchedIds.has(p.id) ? " (your match)" : ""}
-                  </span>
-                  <span className="map-list-meta">{p.affiliation || plural(p.talks.length, "talk")}</span>
-                  <span className="sr-only">, shows their talks</span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      ) : (
+      {yours.length > 0 && (
         <>
-          {yours.length > 0 && (
-            <>
-              <h3 className="map-list-group">Your topics</h3>
-              <ul>{yours.map(topicRow)}</ul>
-              {rest.length > 0 && <h3 className="map-list-group">All other topics</h3>}
-            </>
-          )}
-          {rest.length > 0 && <ul>{rest.map(topicRow)}</ul>}
+          <h3 className="map-list-group">Your topics</h3>
+          <ul>{yours.map(topicRow)}</ul>
+          {rest.length > 0 && <h3 className="map-list-group">All other topics</h3>}
         </>
       )}
+      {rest.length > 0 && <ul>{rest.map(topicRow)}</ul>}
     </nav>
   );
 }

@@ -44,7 +44,7 @@ export interface SidebarProps {
   programme: ProgrammeData | null;
   /** The focused flower */
   track: Track;
-  /** Room picked by clicking a gold tip (or a location chip below), null = all rooms */
+  /** Room picked with a location chip below, null = all rooms */
   selectedRoomId: number | null;
   /** Set when a paper or content type was picked from the search box */
   filter: SearchFilter;
@@ -348,7 +348,7 @@ export default function Sidebar({
           />
         </div>
 
-        {/* ----- locations (same as the gold tips on the flower); closed by default ----- */}
+        {/* ----- locations; closed by default ----- */}
         <details
           key={track.id}
           className="accordion group overflow-hidden rounded-control border border-ink"

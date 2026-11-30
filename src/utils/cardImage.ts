@@ -97,6 +97,14 @@ export async function cardToPng(preview: HTMLElement, card: MyCard, topics: stri
     text(l, CARD.padX, y + 20, 22, 600);
     y += 27;
   }
+  const affiliation = (card.affiliation ?? "").trim();
+  if (affiliation) {
+    ctx.font = `600 13px ${font}`;
+    for (const l of wrap(ctx, affiliation, inner, 2)) {
+      text(l, CARD.padX, y + 14, 13, 600, 0.85);
+      y += 18;
+    }
+  }
   if (card.interest) {
     y += 4;
     ctx.font = `400 13px ${font}`;

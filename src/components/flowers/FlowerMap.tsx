@@ -47,8 +47,6 @@ export interface FlowerMapControls {
   showAll(): void;
   /** Open a flower (topic) by its index */
   openFlower(index: number): void;
-  /** Pick a person (tip) on the open flower, or -1 */
-  selectTip(index: number): void;
 }
 
 export interface FlowerMapProps {
@@ -63,7 +61,7 @@ export interface FlowerMapProps {
   onOpenPeople?: () => void;
   /** The panel currently open, so its own button isn't shown (e.g. no "Plan my schedule" while on it) */
   activePanel?: string | null;
-  /** People to draw in gold, with their names shown (your matches from "Find people like me") */
+  /** Your matches from "Find people like me": List view and the flower tooltip count them per topic */
   matchedIds?: ReadonlySet<ID>;
   /** Shows an "About" button next to the view controls */
   onOpenAbout?: () => void;
@@ -72,13 +70,13 @@ export interface FlowerMapProps {
   onMapViewChange?: (view: MapView) => void;
   /** How many people you've saved, shown on the switcher */
   myCounts?: { people: number };
-  /** Research topics, one flower each; each person in a topic is a filament */
+  /** Research topics, one flower each; bigger flowers have more people */
   topics?: TopicFlower[];
   /** Tracks, for search (they open their details panel; they aren't drawn) */
   tracks?: Track[];
   programme?: ProgrammeData | null;
   onFocusChange?: (index: number) => void;
-  /** A person (tip) was picked on the open flower, or null */
+  /** A person was picked in search (their topic opens, and its panel scrolls to them), or null */
   onPersonSelect?: (personId: ID | null) => void;
   /** Open a track's details from search, optionally filtered to one talk or session type */
   onOpenTrack?: (
@@ -178,19 +176,13 @@ export default function FlowerMap({
   const searchRef = useRef<HTMLDivElement>(null);
   const viewsRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const labelElsRef = useRef<Array<HTMLDivElement | null>>([]);
-  const dotElsRef = useRef<Array<HTMLButtonElement | null>>([]);
   const sceneRef = useRef<FlowerScene | null>(null);
-  const focusedTopicIndexRef = useRef(-1);
   const listHeadingRef = useRef<HTMLHeadingElement>(null);
   const searchListId = useId();
 
   // scene state, mirrored from the engine through callbacks
   const [focusIndex, setFocusIndex] = useState(-1); // flower being viewed, -1 = overview
-  const [activeTipIndex, setActiveTipIndex] = useState(-1); // selected person on that flower
   const [hoverIndex, setHoverIndex] = useState(-1);
-  // person dot under the pointer (or keyboard focus) on the open flower; their name is shown
-  const [hoverTipIndex, setHoverTipIndex] = useState(-1);
   // UI state owned by React
   // List view: the same topics and people as the map, as a plain list (for screen readers,
   // keyboard users, or anyone who prefers it).
@@ -230,7 +222,6 @@ export default function FlowerMap({
     () => ({
       showAll: () => sceneRef.current?.showAll(),
       openFlower: (i: number) => sceneRef.current?.openFlower(i),
-      selectTip: (j: number) => sceneRef.current?.selectTip(j),
     }),
     [],
   );
@@ -249,15 +240,12 @@ export default function FlowerMap({
   const isTiny = width <= 560;
 
   /* ----- create / destroy the three.js scene ----- */
-  /** Bumped each time a new scene is up, so effects that hand it state run again */
-  const [sceneVersion, setSceneVersion] = useState(0);
   /** A scene has been shown before, so a new one is a switch (see MAP_SWITCH_SETTLE) */
   const sceneBuiltRef = useRef(false);
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
     setFocusIndex(-1);
-    setActiveTipIndex(-1);
     setHoverIndex(-1);
     // Built after the next paint so the click that triggered it isn't delayed. When switching maps,
     // it also waits for the switcher's highlight to finish sliding (MAP_SWITCH_SETTLE), because
@@ -277,7 +265,6 @@ export default function FlowerMap({
         scene = build(host);
         resizeObserver = new ResizeObserver(() => scene?.resize());
         resizeObserver.observe(host);
-        setSceneVersion((v) => v + 1);
       }, settle);
     });
     return () => {
@@ -287,14 +274,14 @@ export default function FlowerMap({
       scene?.dispose();
       sceneRef.current = null;
     };
-  }, [flowers, onFocusChange, onPersonSelect, topics]);
+  }, [flowers, onFocusChange, onPersonSelect]);
 
   function build(host: HTMLElement): FlowerScene {
     const scene = createFlowerScene(host, flowers, {
       onFocusChange: (i) => {
-        focusedTopicIndexRef.current = i;
         setFocusIndex(i);
         onFocusChange?.(i);
+        onPersonSelect?.(null); // a person picked in search is set again just after (see selectOption)
         const g = flowers[i];
         setAnnouncement(
           g
@@ -302,20 +289,14 @@ export default function FlowerMap({
             : "Showing all topics.",
         );
       },
-      onTipChange: (j) => {
-        setActiveTipIndex(j);
-        const topic = topics[focusedTopicIndexRef.current];
-        onPersonSelect?.(j < 0 ? null : (topic?.people[j]?.id ?? null));
-      },
       onHoverChange: setHoverIndex,
-      onTipHoverChange: setHoverTipIndex,
     });
     scene.setHidden(listViewRef.current || isEmptyRef.current);
     sceneRef.current = scene;
     return scene;
   }
 
-  /* ----- your matches: gold tips on every flower they're in ----- */
+  /* ----- your matches: how many are in each topic (List view and the flower tooltip) ----- */
   const matchedTips = useMemo(
     () =>
       topics.map((t) =>
@@ -323,50 +304,6 @@ export default function FlowerMap({
       ),
     [topics, matchedIds],
   );
-  useEffect(() => {
-    sceneRef.current?.setHighlights(matchedTips);
-  }, [matchedTips, flowers, sceneVersion]);
-
-  /** Which names are showing: the hovered/focused person, the selected one, and your matches.
-      Only these get a ring and label element, since a big flower can have thousands of people.
-      The scene handles hover and click picking itself. */
-  const isMatched = (j: number) =>
-    matchedIds.has(topics[focusIndex]?.people[j]?.id ?? -1);
-  // matches get a ring, but their name only shows on hover (or once picked), so a flower full of matches stays readable
-  const isTipShown = (j: number) => j === hoverTipIndex || j === activeTipIndex;
-  const peopleCountOpen =
-    focusIndex >= 0 ? (topics[focusIndex]?.people.length ?? 0) : 0;
-  const shownTips = useMemo(() => {
-    if (focusIndex < 0) return [];
-    const set = new Set([
-      hoverTipIndex,
-      activeTipIndex,
-      ...(matchedTips[focusIndex] ?? []),
-    ]);
-    return [...set]
-      .filter((j) => j >= 0 && j < peopleCountOpen)
-      .sort((a, b) => a - b);
-  }, [focusIndex, hoverTipIndex, activeTipIndex, matchedTips, peopleCountOpen]);
-  const shownKey = shownTips.join(",");
-
-  useLayoutEffect(() => {
-    setHoverTipIndex(-1);
-  }, [focusIndex, flowers]);
-
-  /* ----- hand the rings and labels to the engine so it can position them every frame ----- */
-  useLayoutEffect(() => {
-    sceneRef.current?.setLabelElements(
-      labelElsRef.current.slice(0, peopleCountOpen),
-    );
-    sceneRef.current?.setDotElements(
-      dotElsRef.current.slice(0, peopleCountOpen),
-    );
-  }, [focusIndex, flowers, shownKey, peopleCountOpen]);
-
-  // A label was shown or hidden: the engine may be idle (nothing moving), so ask it to place labels again
-  useLayoutEffect(() => {
-    sceneRef.current?.invalidate();
-  }, [hoverTipIndex, activeTipIndex, matchedIds]);
 
   /* ----- search options ----- */
   // Built once per map (topics) and kept, so switching between Everyone / My people / My schedule doesn't redo it.
@@ -551,7 +488,9 @@ export default function FlowerMap({
     inputRef.current?.blur();
     if (o.kind === "topic" || o.kind === "person") {
       sceneRef.current?.openFlower(o.topicIndex);
-      if (o.tipIndex >= 0) sceneRef.current?.selectTip(o.tipIndex);
+      // a person: their topic's panel scrolls to them
+      const person = o.tipIndex >= 0 ? topics[o.topicIndex]?.people[o.tipIndex] : undefined;
+      if (person) onPersonSelect?.(person.id);
     } else {
       // tracks and talks aren't on the map: open the track's details
       onOpenTrack?.(
@@ -610,12 +549,9 @@ export default function FlowerMap({
     sceneRef.current?.setHidden(on || isEmptyRef.current);
     setAnnouncement(on ? "List view" : "Map view");
   };
-  // List view: with a topic open, its people are already listed in the topic panel, so the list
-  // stays on the topics (the open one marked) instead of repeating them. Without the panel
-  // (another panel took its place), the list shows the people itself.
+  // List view: always the topics (the open one marked); a topic's people are in its panel
   const topicPanelOpen = !!activePanel?.startsWith("topic-");
-  const showPeopleList = focusIndex >= 0 && !topicPanelOpen;
-  // Move focus into the list when it opens, and when it switches between topics and a topic's people
+  // Move focus into the list when it opens
   const listFocusRun = useRef(false);
   useEffect(() => {
     if (!listFocusRun.current) {
@@ -623,7 +559,7 @@ export default function FlowerMap({
       return;
     }
     if (listView) listHeadingRef.current?.focus({ preventScroll: true });
-  }, [listView, showPeopleList ? focusIndex : -1]);
+  }, [listView]);
 
   // the tooltip follows the pointer; positioned directly on the DOM node so it doesn't cause re-renders,
   // and with `translate` (not left/top) so each move doesn't trigger layout
@@ -825,15 +761,11 @@ export default function FlowerMap({
         <MapList
           topics={topics}
           focusIndex={focusIndex}
-          activeTipIndex={activeTipIndex}
-          showPeopleList={showPeopleList}
           topicPanelOpen={topicPanelOpen}
-          matchedIds={matchedIds}
           matchedTips={matchedTips}
           headingRef={listHeadingRef}
           onOpenTopic={(i) => sceneRef.current?.openFlower(i)}
           onShowAll={() => sceneRef.current?.showAll()}
-          onSelectTip={(j) => sceneRef.current?.selectTip(j)}
         />
       )}
 
@@ -1017,46 +949,6 @@ export default function FlowerMap({
       {/* A ring and a name for each shown person (see shownTips), placed on their filament's tip by the
           engine. The rings don't take the pointer (the scene picks tips itself), but the selected
           person and your matches can be reached with Tab. Everyone is in the topic panel and List view. */}
-      {focused &&
-        shownTips.map((j) => {
-          const p = topics[focusIndex].people[j];
-          const ringOnly =
-            j === hoverTipIndex && j !== activeTipIndex && !isMatched(j);
-          return (
-            <button
-              key={`dot-${p.id}`}
-              type="button"
-              ref={(el) => {
-                dotElsRef.current[j] = el;
-              }}
-              className={`room-dot${j === hoverTipIndex ? " is-hover" : ""}${j === activeTipIndex ? " is-active" : ""}${isMatched(j) ? " is-match" : ""}`}
-              tabIndex={ringOnly ? -1 : undefined}
-              aria-hidden={ringOnly || undefined}
-              aria-label={`${p.name}${p.affiliation ? `, ${p.affiliation}` : ""}, ${plural(p.talks.length, "talk")} on this topic`}
-              aria-pressed={j === activeTipIndex}
-              onClick={() => sceneRef.current?.selectTip(j)}
-              onFocus={() => setHoverTipIndex(j)}
-              onBlur={() => setHoverTipIndex((h) => (h === j ? -1 : h))}
-            />
-          );
-        })}
-      {focused &&
-        shownTips.map((j) => {
-          const p = topics[focusIndex].people[j];
-          return (
-            <div
-              key={`label-${p.id}`}
-              ref={(el) => {
-                labelElsRef.current[j] = el;
-              }}
-              className={`room-label${isTipShown(j) ? " is-shown" : ""}${j === activeTipIndex ? " is-active" : ""}`}
-              aria-hidden="true"
-            >
-              {p.name}
-            </div>
-          );
-        })}
-
       <div
         className={`flower-tooltip${tooltipInstant ? " is-instant" : ""}`}
         ref={tooltipRef}

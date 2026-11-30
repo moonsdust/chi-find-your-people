@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { ProgrammeData } from "../../types/programmeData";
 import { cardToPng } from "../../utils/cardImage";
 import {
+  CARD_AFFILIATION_MAX,
   CARD_INTEREST_MAX,
   CARD_LOOKS,
   CARD_NAME_MAX,
@@ -138,6 +139,22 @@ export default function MyCardBuilder({ programme, className = "" }: MyCardBuild
               maxLength={CARD_NAME_MAX}
               value={card.name}
               onChange={(e) => update({ name: e.target.value })}
+              className={`${field} min-h-12`}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="card-affiliation" className={label}>
+              Where you work or study <span className="font-normal text-mute">(optional)</span>
+            </label>
+            <input
+              id="card-affiliation"
+              type="text"
+              autoComplete="organization"
+              placeholder="e.g. Carnegie Mellon University"
+              maxLength={CARD_AFFILIATION_MAX}
+              value={card.affiliation ?? ""}
+              onChange={(e) => update({ affiliation: e.target.value })}
               className={`${field} min-h-12`}
             />
           </div>

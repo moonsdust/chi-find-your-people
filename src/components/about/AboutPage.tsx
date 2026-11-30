@@ -65,16 +65,12 @@ export default function AboutPage({
         <Section title="Reading the map">
           <ul className="list-disc space-y-1.5 pl-5">
             <li>Each flower is a research topic, such as Accessibility or Health.</li>
-            <li>
-              Each thin line in a flower is one person giving a talk on that
-              topic. More people make a bigger flower.
-            </li>
+            <li>Bigger flowers have more people giving talks on that topic.</li>
             <li>
               Lines between flowers are Pittsburgh’s bridges. They join topics that
               share a lot of speakers.
             </li>
             <li>A person can be in more than one topic.</li>
-            <li>After “Find people like me”, the people who match you are gold.</li>
             <li>
               The flowers are mountain laurel, Pennsylvania’s state flower. The
               rivers are Pittsburgh’s three rivers.
@@ -110,8 +106,8 @@ export default function AboutPage({
               you’ve saved, and can save it as a PDF.
             </li>
             <li>
-              My card: make a card about yourself, with your name, what you’re
-              interested in, up to three topics and a link. Pick a colour and shuffle
+              My card: make a card about yourself, with your name, where you work or
+              study, what you’re interested in, up to three topics and a link. Pick a colour and shuffle
               the bridge. It saves in this browser, so it’s there next time. Show it
               full screen (tap to flip it over), or save it as an image.
             </li>
