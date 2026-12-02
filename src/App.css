@@ -261,15 +261,23 @@
   padding: 10px 16px 2px;
 }
 
-/* Phones and narrow maps: the deck sits between the map switcher and the buttons at the bottom,
-   with shorter cards so it fits */
+/* Phones and narrow maps: the deck fills the space between the map switcher and the buttons at the
+   bottom (--dock-h is the buttons + search bar's height, measured in FlowerMap.tsx). The cards take
+   whatever height is left, so they're as tall as fits; the buttons stay pinned to the bottom. */
 .is-compact .map-people {
   top: var(--content-top);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 12px + var(--dock-h, 112px) + 12px);
   translate: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  container-type: size;
 }
 .is-compact .pdeck {
   --cw: min(272px, calc(100vw - 96px));
-  --ch: clamp(200px, calc(100svh - 520px), 440px);
+  /* 100cqh: the space above. 104px: the progress bar, the gap under it, the room above and below
+     the card, and the arrows. */
+  --ch: clamp(200px, calc(100cqh - 104px), 440px);
 }
 .is-compact .pdeck-stage {
   height: calc(var(--ch) + 24px);

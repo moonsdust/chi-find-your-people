@@ -253,11 +253,25 @@ export default function FlowerMap({
   const isCompact = isTouch || width <= 1000;
   const isTiny = width <= 560;
 
+  const hintRef = useRef<HTMLDivElement>(null); // help card
+  const dockRef = useRef<HTMLDivElement>(null); // buttons + search bar at the bottom
+
+  /* The dock's (buttons + search bar) height, for the "My people" cards to fit above it (see
+     .is-compact .map-people in App.css). */
+  useLayoutEffect(() => {
+    const root = rootRef.current,
+      dock = dockRef.current;
+    if (!root || !dock) return;
+    const set = () => root.style.setProperty("--dock-h", `${dock.offsetHeight}px`);
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(dock, { box: "border-box" });
+    return () => ro.disconnect();
+  }, [isCompact]);
+
   /* Compact layout: the help card sits across the top of the map and the buttons and search along
      the bottom, so the overview is fitted between them instead of under them. Re-measured whenever
      either changes size (text wraps differently, buttons hide). */
-  const hintRef = useRef<HTMLDivElement>(null);
-  const dockRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const host = hostRef.current,
       hint = hintRef.current,

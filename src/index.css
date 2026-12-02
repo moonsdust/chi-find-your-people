@@ -72,6 +72,13 @@ body,
   }
 }
 
+/* Text boxes clicked or tapped: no focus ring (the cursor shows where you are). Tabbing into one
+   still shows it. !important because each box sets its own ring (see main.tsx for data-input). */
+[data-input="pointer"]
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, select):focus-visible {
+  outline: none !important;
+}
+
 body {
   background: var(--color-paper);
   color: var(--color-body);
