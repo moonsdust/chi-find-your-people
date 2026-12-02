@@ -1,4 +1,4 @@
-// "Find people like me": presenters whose talks match someone's interests
+// Finds presenters whose talks match someone's interests, for "Find people like me"
 import type { ID, ProgrammeData } from "../types/programmeData";
 import { authorNames, lookups, personName, roomName } from "./programme";
 import { getContentTypeColor } from "./contentTypeColor";

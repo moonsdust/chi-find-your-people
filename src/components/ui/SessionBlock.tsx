@@ -15,7 +15,7 @@ export interface SessionBlockProps {
   // e.g. an "Add" button
   action?: ReactNode;
   children?: ReactNode;
-  // "soft": a lighter divider, for lists with strong day headings
+  // "soft" draws a lighter divider, for lists with strong day headings
   divider?: "strong" | "soft";
   className?: string;
 }

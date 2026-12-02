@@ -155,7 +155,7 @@ function layout(ctx: CanvasRenderingContext2D, C: Theme, title: string, subtitle
   content({ text, gap, heading, card });
 
   breaks.push(y - 12);
-  text("Made with the CHI Find Your People", PAD, 22, 400, C.mute, inner);
+  text("Made with CHI Find Your People", PAD, 22, 400, C.mute, inner);
   return { height: y + PAD - 22, breaks };
 }
 

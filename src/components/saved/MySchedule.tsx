@@ -1,4 +1,4 @@
-// "My schedule": saved sessions by day and time, and saved people
+// Saved sessions by day and time, and saved people
 import { useMemo, useState } from "react";
 import type { KeyboardEvent } from "react";
 import type { ProgrammeData } from "../../types/programmeData";
@@ -68,7 +68,7 @@ export default function MySchedule({
     setStatus("");
     setQuery("");
   };
-  // Standard tab keyboard behaviour: arrow keys move and select
+  // Standard tab keyboard behaviour, where arrow keys move and select
   const onTabKey = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
     e.preventDefault();

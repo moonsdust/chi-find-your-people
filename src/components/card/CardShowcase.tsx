@@ -1,4 +1,4 @@
-// "Show my card": the card shown large to someone else. A tap, Enter, Space or "Flip" turns it
+// "Show my card" shows the card large to someone else. A tap, Enter, Space or "Flip" turns it
 // over to the contact details. It leans toward the pointer with a soft shine. Escape, "Close"
 // or a tap outside closes it.
 //
@@ -12,16 +12,16 @@
 // 300ms    hint fades in
 //
 // Interaction
-// pointer over card       card leans toward the pointer with a shine there (TILT spring)
-// pointer leaves or lifts card springs back flat, overshooting slightly
-// flip                    faces turn over (700ms, index.css) while the card lifts and settles (LIFT)
+// pointer over card        card leans toward the pointer with a shine there (TILT spring)
+// pointer leaves or lifts  card springs back flat, overshooting slightly
+// flip                     faces turn over (700ms, index.css) while the card lifts and settles (LIFT)
 //
 // Closing
 // 0ms      buttons and hint fade out
 // 0ms      card shrinks back into the preview (CLOSE.card) and the backdrop fades (CLOSE.backdrop)
 // CLOSE.card  showcase is removed
 //
-// Reduced motion: fades only, with no growing, leaning or lifting.
+// Reduced motion only fades; nothing grows, leans or lifts.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent, PointerEvent } from "react";
 import { createPortal } from "react-dom";
@@ -32,7 +32,7 @@ const OPEN = { backdrop: 240, card: 560, buttonsDelay: 160, stagger: 50 };
 const CLOSE = { backdrop: 220, card: 340 };
 // Largest lean in degrees, with the pointer at the card's edge
 const MAX_TILT = 14;
-// Spring for lean and lift: stiffness and damping, a little under critical so it overshoots
+// Spring stiffness and damping for lean and lift, a little under critical so it overshoots
 const TILT = { stiffness: 170, damping: 17 };
 // Lift while flipping, and how long before it settles
 const LIFT = { scale: 1.06, hold: 180 };
@@ -121,7 +121,7 @@ export function CardShowcase({
     }, LIFT.hold);
   };
 
-  // Opening uses FLIP: start at the preview's place as a transform, then let go
+  // Opening uses FLIP. The card starts at the preview's place as a transform, then lets go.
   const fromTransform = () => {
     const card = moveRef.current?.getBoundingClientRect();
     const from = fromEl?.getBoundingClientRect();
@@ -146,7 +146,7 @@ export function CardShowcase({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Closing: shrink back into the preview, then unmount
+  // Closing shrinks back into the preview, then unmounts
   const close = useCallback(
     (then: () => void) => {
       if (phase === "closing") return;

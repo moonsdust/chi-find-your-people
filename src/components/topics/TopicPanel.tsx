@@ -115,7 +115,7 @@ export default function TopicPanel({
     >
       <header className="sticky top-0 z-10 flex items-start gap-4 border-b border-ink bg-paper px-5 py-5 md:px-8 md:py-7">
         <div className="min-w-0 flex-1">
-          {/* Phones: a back button instead of the close button */}
+          {/* Phones get a back button in place of the close button */}
           <button
             type="button"
             onClick={onClose}
@@ -160,9 +160,9 @@ export default function TopicPanel({
 
       <div className="flex-1 space-y-6 px-5 py-6 md:overflow-y-auto md:px-8">
         <p className="text-sm text-mute">
-          The following is everyone who is presenting on this topic. Click
-          {addedFirst && " People you've added are listed first."}
-          {onOpenPeopleQuiz && (
+          The following is everyone who is presenting on this topic.
+          {addedFirst && " People you've added are listed first. "}
+           Click {onOpenPeopleQuiz && (
             <>
               {" "}
               <button

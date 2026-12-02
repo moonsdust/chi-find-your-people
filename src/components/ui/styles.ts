@@ -23,7 +23,7 @@ export const iconBtn =
   "size-11 shrink-0 cursor-pointer place-items-center rounded-control border border-ink bg-paper text-ink hover:bg-ink hover:text-paper " +
   focusRing;
 
-// Tags: one size everywhere. Search suggestion tags (`.search-tag` in App.css) use the same padding.
+// Tags are one size everywhere. Search suggestion tags (`.search-tag` in App.css) use the same padding.
 const tagBase = "inline-flex items-center gap-1.5 rounded-tag px-3.5 py-1.5 text-sm leading-tight";
 export const tag = `${tagBase} bg-paper text-fg`;
 // No fill, for tags that set their own colour

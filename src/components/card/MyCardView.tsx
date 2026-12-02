@@ -87,7 +87,7 @@ export function MyCardView({
           <span className="pcard-tint-probe" hidden />
         </div>
 
-        {/* Back: contact details in big type, for showing someone */}
+        {/* The back shows contact details in big type, for showing someone */}
         <div className="pface pface-back mycard-back" inert={!flipped}>
           <p className="pcard-q">
             {name || "Your name"}

@@ -109,15 +109,16 @@ aside .pface :is(h2, h3, h4) {
   scale: 0.97;
 }
 
-/* Panel entrance: the whole panel, background included, fades in over the map so the screen
-   crossfades instead of cutting to white. Sections then unblur top first. */
+/* The whole panel, background included, fades in over the map so the screen crossfades.
+   Sections then unblur top first. */
 @keyframes panel-rise {
   from {
     opacity: 0;
     translate: 0 var(--panel-rise, 0px);
   }
 }
-/* `backwards`, not `both`: a leftover translate would move the sticky header and footer */
+/* `backwards` leaves nothing on the panel after it plays, since a leftover translate would move
+   the sticky header and footer */
 .panel-enter {
   --panel-rise: 0px;
   animation: panel-rise 280ms var(--ease-out) backwards;
@@ -237,7 +238,7 @@ aside .pface :is(h2, h3, h4) {
   }
 }
 
-/* Results: the first few days slide up in turn after the last question, not on reopen */
+/* After the last question, the first few result days slide up in turn (not on reopen) */
 .quiz-step-fwd .quiz-reveal:nth-child(-n + 3) {
   transition:
     opacity 250ms var(--ease-out),
@@ -330,7 +331,7 @@ aside .pface :is(h2, h3, h4) {
 
 .pdeck-stage {
   position: relative;
-  overscroll-behavior: contain; /* sideways trackpad swipes move cards, not the browser history */
+  overscroll-behavior: contain; /* keeps sideways trackpad swipes from going back a page */
   width: 100%;
   height: calc(var(--ch) + 48px);
   margin-top: 8px;
@@ -498,7 +499,7 @@ aside .pface :is(h2, h3, h4) {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-/* Wraps instead of cutting off */
+/* Long places wrap */
 .pcard-aff {
   margin: 4px 0 0;
   font-size: 13px;
@@ -509,7 +510,7 @@ aside .pface :is(h2, h3, h4) {
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
 }
-/* "My card": the same card as the people deck, standing still */
+/* "My card" is the same card as the people deck, standing still */
 .mycard-preview {
   --cw: 272px;
   --ch: 440px;
@@ -573,7 +574,7 @@ aside .pface :is(h2, h3, h4) {
 .pcard-tint-probe {
   background: var(--c-tint);
 }
-/* Back of "My card": contact details in big type */
+/* The back of "My card" shows contact details in big type */
 .mycard-back {
   gap: 6px;
 }
@@ -598,7 +599,7 @@ aside .pface :is(h2, h3, h4) {
   line-height: 1.4;
 }
 
-/* "Show my card": timing lives in the storyboard in CardShowcase.tsx. It drives the grow and
+/* "Show my card" timing lives in the storyboard in CardShowcase.tsx. It drives the grow and
    shrink (`.mycard-show-move`) and the tilt variables; the backdrop, buttons and hint fade here
    by phase class (`is-opening`, `is-open`, `is-closing`). */
 .mycard-show {
@@ -730,7 +731,7 @@ aside .pface :is(h2, h3, h4) {
 .mycard-show.is-open .mycard-show-hint {
   opacity: 0.75;
 }
-/* Reduced motion: the card fades with the backdrop */
+/* With reduced motion, the card fades with the backdrop */
 @media (prefers-reduced-motion: reduce) {
   .mycard-show-move {
     opacity: 0;
@@ -979,7 +980,7 @@ aside .pface :is(h2, h3, h4) {
   scale: 0.97;
 }
 
-/* Reduced motion: cards swap and flip without moving through the air */
+/* With reduced motion, cards swap and flip without moving through the air */
 @media (prefers-reduced-motion: reduce) {
   .pcard,
   .pcard-inner,
@@ -1001,8 +1002,8 @@ aside .pface :is(h2, h3, h4) {
   }
 }
 
-/* Reduced motion: steps and results fade without moving. Session removal skips the collapse
-   (see MySchedule.tsx). */
+/* With reduced motion, steps and results fade without moving. Session removal skips the
+   collapse (see MySchedule.tsx). */
 @media (prefers-reduced-motion: reduce) {
   .quiz-step,
   .quiz-step-fwd .quiz-reveal:nth-child(-n + 3) {
@@ -1010,7 +1011,7 @@ aside .pface :is(h2, h3, h4) {
   }
 }
 
-/* Reduced motion: a plain quick fade */
+/* With reduced motion, a plain quick fade */
 @media (prefers-reduced-motion: reduce) {
   .panel-enter {
     --panel-rise: 0px;

@@ -3,7 +3,7 @@ export async function copyText(text: string): Promise<boolean> {
     await navigator.clipboard.writeText(text);
     return true;
   } catch {
-    // Older browsers and non https pages: fall back to a hidden textarea
+    // Older browsers and non https pages fall back to a hidden textarea
     const ta = document.createElement("textarea");
     ta.value = text;
     ta.setAttribute("readonly", "");
@@ -70,7 +70,7 @@ export function removeJSON(key: string) {
   try {
     localStorage.removeItem(key);
   } catch {
-    // Storage unavailable: nothing was saved
+    // Storage is unavailable, so nothing was saved
   }
 }
 export function saveJSON(key: string, value: unknown) {

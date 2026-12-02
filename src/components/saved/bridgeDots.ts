@@ -44,7 +44,7 @@ export interface BridgeDesign {
   spacing: number;
 }
 
-// Roberto Clemente Bridge (one of the Three Sisters): a self anchored suspension bridge
+// Roberto Clemente Bridge, one of the Three Sisters, is a self anchored suspension bridge
 function suspension(height = 1, spacing = 5): Seg[] {
   const top = 44 - 32 * height; // tower tops
   const sag = 26 * Math.min(1, height); // main cable dip
@@ -65,7 +65,7 @@ function suspension(height = 1, spacing = 5): Seg[] {
   ];
 }
 
-// West End Bridge: a single tied arch
+// West End Bridge is a single tied arch
 function tiedArch(height = 1, spacing = 6): Seg[] {
   const rise = 32 * height;
   const arch = (x: number) => 42 - rise * (1 - ((x - 60) / 48) ** 2);
@@ -81,7 +81,7 @@ function tiedArch(height = 1, spacing = 6): Seg[] {
   ];
 }
 
-// Hot Metal Bridge: steel truss spans on stone piers
+// Hot Metal Bridge has steel truss spans on stone piers
 function truss(height = 1, spacing = 8): Seg[] {
   const top = 40 - 16 * height;
   const panels = Math.max(6, Math.round(96 / spacing));
@@ -116,7 +116,7 @@ export const BRIDGES = [
   { name: "Hot Metal Bridge" },
 ];
 
-// Random bridge for "My card": any kind, with a little variation in height and spacing
+// Random bridge for "My card", of any kind, with a little variation in height and spacing
 export function randomBridge(): BridgeDesign {
   return {
     type: Math.floor(Math.random() * BUILDERS.length),
@@ -150,7 +150,7 @@ export function bridgePathFor(design: BridgeDesign, t = 0): string {
   for (const { x, y, d } of cells(design)) {
     // Full size on the bridge, fading around it
     let v = d < ON ? 1 : 0.45 * Math.exp(-(d - ON) / 2.2);
-    // River: rows of small rippling dots
+    // The river is rows of small rippling dots
     if (y > RIVER_Y) v = Math.max(v, 0.32 + 0.2 * Math.sin(x * 0.22 - t * 2.2 + y * 0.6));
     const r = MAX_R * Math.min(1, v) ** 1.2;
     if (r < MIN_R) continue;

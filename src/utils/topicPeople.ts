@@ -76,7 +76,7 @@ export function getTopicMap(programme: ProgrammeData): TopicMap {
       else topicsOf.set(p.id, [i]);
     }),
   );
-  // Main topic first: the one with most of their talks
+  // Main topic first, the one with most of their talks
   const talkCounts = topics.map((t) => new Map(t.people.map((p) => [p.id, p.talks.length])));
   for (const [id, list] of topicsOf) {
     const talksIn = (i: number) => talkCounts[i].get(id) ?? 0;

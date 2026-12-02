@@ -91,7 +91,7 @@ export class FuzzyIndex {
 
       if (this.words.has(token)) add(token, 1);
 
-      // Prefix: binary search the sorted words, then walk forward
+      // For prefixes, binary search the sorted words, then walk forward
       const prefixOk = prefix && (token.length >= 3 || (typing && isLast));
       if (prefixOk) {
         let lo = 0;

@@ -1,5 +1,5 @@
-// List view: the map's topics as buttons that act like the flowers. A filter, a sort and the
-// count in the heading make 40 topics quick to scan with a keyboard or screen reader.
+// List view shows the map's topics as buttons that act like the flowers. A filter, a sort and
+// the count in the heading make 40 topics quick to scan with a keyboard or screen reader.
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, Ref } from "react";
 import type { ID } from "../../types/programmeData";

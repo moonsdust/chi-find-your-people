@@ -55,7 +55,7 @@ export default function AboutPage({
             About this map
           </h3>
           <p className="mt-3">
-            CHI Find Your People is a website where you can save and get recommendations of people you should meet based on your research interests and also create a schedule based on your interests so you can meet meet them and others. 
+            CHI Find Your People recommends people you should meet based on your research interests, and lets you save them. It can also plan a schedule around those interests, so you can meet them and others.
           </p>
         </div>
 
@@ -65,7 +65,7 @@ export default function AboutPage({
             <li>Bigger flowers have more people presenting on that topic.</li>
             <li>
               Lines between flowers are Pittsburgh’s bridges. They join topics that
-              share a lot of speakers.
+              share a lot of people.
             </li>
             <li>A person can be in more than one topic.</li>
             <li>
@@ -90,11 +90,11 @@ export default function AboutPage({
               results.
             </li>
             <li>
-              Find people like me: answer three questions and get up to 30
+              Find people like me: Answer three questions and get up to 30
               people, best match first.
             </li>
             <li>
-              Plan my schedule: answer a few questions and get time slots that
+              Plan my schedule: Answer a few questions and get time slots that
               don’t overlap.
             </li>
             <li>
@@ -103,7 +103,7 @@ export default function AboutPage({
               you’ve saved, and can save it as a PDF.
             </li>
             <li>
-              My card: make a card about yourself, with your name, where you work or
+              My card: Make a card about yourself, with your name, where you work or
               study, what you’re interested in, up to three topics and a link. Pick a colour and shuffle
               the bridge. It saves in this browser, so it’s there next time. Show it
               full screen (tap to flip it over), or save it as an image.

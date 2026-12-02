@@ -1,4 +1,4 @@
-// "My people": the topics of saved people, each holding only saved people. Empty topics are dropped.
+// "My people" keeps the topics of saved people, each holding only saved people. Empty topics are dropped.
 import type { ID } from "../types/programmeData";
 import type { SavedPerson } from "./savedPeople";
 import type { TopicMap, TopicPerson } from "./topicPeople";

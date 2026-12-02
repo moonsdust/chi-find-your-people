@@ -1,4 +1,4 @@
-// Saved people. Works like the saved schedule: a toast with Undo, synced across tabs.
+// Saved people work like the saved schedule, with an Undo toast and sync across tabs
 import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import type { ID } from "../types/programmeData";

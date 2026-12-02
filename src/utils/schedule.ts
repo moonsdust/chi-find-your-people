@@ -1,5 +1,5 @@
-// Turns quiz answers into a schedule: scores sessions by how well their talks match, then
-// picks the best ones that don't clash
+// Turns quiz answers into a schedule. Sessions are scored by how well their talks match, and
+// the best ones that don't clash are picked.
 import type { ID, ProgrammeData } from "../types/programmeData";
 import { authorNames, lookups, plural, roomName } from "./programme";
 import { getContentTypeColor } from "./contentTypeColor";

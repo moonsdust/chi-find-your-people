@@ -91,8 +91,8 @@ export function PeopleCarousel({ people }: { people: SavedPerson[] }) {
     setFlipped(false);
   };
 
-  // Wheel and trackpad scrolling: the fan follows smoothly (`scroll`, in cards), then settles on
-  // the nearest card (see the storyboard above)
+  // With wheel and trackpad scrolling, the fan follows smoothly (`scroll`, in cards), then settles
+  // on the nearest card (see the storyboard above)
   const [scroll, setScroll] = useState(0);
   const stageRef = useRef<HTMLElement>(null);
   const goRef = useRef(go);
@@ -118,7 +118,7 @@ export function PeopleCarousel({ people }: { people: SavedPerson[] }) {
       const list = (e.target as Element).closest(".pcard-back");
       if (list && list.scrollHeight > list.clientHeight && Math.abs(e.deltaY) >= Math.abs(e.deltaX)) return;
       e.preventDefault();
-      // The dominant axis wins: right or down moves to the next card.
+      // The dominant axis wins, and right or down moves to the next card.
       // deltaMode 1 means lines (some mouse wheels), about 40px each.
       const delta = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * (e.deltaMode === 1 ? 40 : 1);
       const min = -currentRef.current - SCROLL_OVERSHOOT;
@@ -246,7 +246,7 @@ export function PeopleCarousel({ people }: { people: SavedPerson[] }) {
                   </div>
                 </div>
 
-                {/* Back: their talks */}
+                {/* The back lists their talks */}
                 <div className="pface pface-back" inert={!showBack}>
                   <p ref={backHeading} tabIndex={-1} className="pcard-q">
                     {plural(p.talks.length, "session")} by {p.name}

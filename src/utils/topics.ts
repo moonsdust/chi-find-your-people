@@ -132,7 +132,7 @@ export function getTopicIndex(programme: ProgrammeData): TopicIndex {
   const counts = terms.strongCounts;
 
   let available = TOPICS.map((t) => ({ ...t, count: counts.get(t.id) ?? 0 })).filter((t) => t.count >= MIN_TALKS);
-  // Small or test programmes: allow any topic with one strong match
+  // Small or test programmes allow any topic with one strong match
   if (available.length < 6) available = TOPICS.map((t) => ({ ...t, count: counts.get(t.id) ?? 0 })).filter((t) => t.count > 0);
   available.sort((a, b) => a.label.localeCompare(b.label));
 

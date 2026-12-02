@@ -84,7 +84,7 @@ function readPalette(el: Element): Palette {
   };
 }
 
-// Flower size from session count: a gentle curve with a minimum, so the biggest flower is
+// Flower size follows session count on a gentle curve with a minimum, so the biggest flower is
 // about 6x the smallest
 const SIZE = { min: 2.2, scale: 0.9, power: 0.4 };
 const PETAL = {
@@ -109,7 +109,7 @@ export const flowerTint = (fi: number) => {
   const t = ((fi * 0.618034) % 1) - 0.5;
   return { hue: t * TRACK_TINT.hue, lightness: t * TRACK_TINT.lightness };
 };
-// Centre: a small pale disc ringed by ten small pockets, as on a mountain laurel
+// The centre is a small pale disc ringed by ten small pockets, as on a mountain laurel
 const CENTRE = {
   discRatio: 0.11,
   pocketRing: 0.42,
@@ -233,7 +233,7 @@ function segmentsCross(a: XZ, b: XZ, c: XZ, d: XZ): boolean {
   );
 }
 
-// Close fit for the smallest circle that holds every disc (Badoiu and Clarkson: step toward
+// Close fit for the smallest circle that holds every disc (Badoiu and Clarkson, stepping toward
 // the furthest edge in shrinking steps)
 function enclosingCircle(discs: Array<XZ & { r: number }>): XZ & { r: number } {
   const c = { x: 0, z: 0 };
@@ -254,14 +254,14 @@ function enclosingCircle(discs: Array<XZ & { r: number }>): XZ & { r: number } {
   return { ...c, r: Math.max(...discs.map(edge)) };
 }
 
-// Position of each flower, and the parent its bridge joins: the hub (-1) or another flower
+// Position of each flower, and the parent its bridge joins (the hub as -1, or another flower)
 interface FlowerLayout {
   positions: THREE.Vector3[];
   parents: number[];
   rotations?: number[];
 }
 
-// Gaps in world units: between flowers, between a flower and the river glow, and between a
+// Gaps in world units between flowers, between a flower and the river glow, and between a
 // bridge and any flower it passes
 const LAYOUT_GAP = {
   flower: MIN_FLOWER_GAP,
@@ -309,7 +309,7 @@ function layoutFlowers(radii: number[], shared: number[][]): FlowerLayout {
   };
   const n = radii.length;
   const reach = radii.map((r) => r * 1.1); // lobes reach 10% past the radius
-  // Extra room per flower so the gaps vary: about a third sit close, the rest spread out, a few far
+  // Extra room per flower so the gaps vary. About a third sit close, the rest spread out, a few far.
   const space = radii.map(() => {
     const u = random();
     return u < 0.35 ? 0 : (u - 0.35) * (u - 0.35) * 9;
@@ -407,7 +407,7 @@ function layoutFlowers(radii: number[], shared: number[][]): FlowerLayout {
     });
     return w ? { x: x / w, z: z / w } : { x: 0, z: 0 };
   };
-  // Lower is better: near the hub, and on the side the map leans away from
+  // Lower is better. Spots near the hub, on the side the map leans away from, score lowest.
   const LEAN_PULL = 1.5;
   const spotScore = (p: XZ, lean: XZ) =>
     Math.hypot(p.x, p.z) +
@@ -434,7 +434,7 @@ function layoutFlowers(radii: number[], shared: number[][]): FlowerLayout {
         if (parents[m] !== -2) s = Math.max(s, shared[c][m]);
       if (s > best || (s === best && radii[c] > radii[i])) [i, best] = [c, s];
     }
-    // Partners to try: flowers sharing people with it, most first, then the other placed flowers
+    // Try partners sharing people with it, most first, then the other placed flowers
     const partners = [...Array(n).keys()]
       .filter((m) => parents[m] !== -2)
       .sort((a, b) => shared[i][b] - shared[i][a]);
@@ -460,7 +460,7 @@ function layoutFlowers(radii: number[], shared: number[][]): FlowerLayout {
         if (best) place(i, best, j);
       }
     }
-    // No room next to a partner: try anywhere, linked to the best placed flower in reach
+    // With no room next to a partner, try anywhere, linked to the best placed flower in reach
     for (let r = reach[i] + LAYOUT_GAP.hub; !pos[i]; r += 1) {
       for (let k = 0; k < 40 && !pos[i]; k++) {
         const a = random() * Math.PI * 2,
@@ -473,13 +473,13 @@ function layoutFlowers(radii: number[], shared: number[][]): FlowerLayout {
           .reverse();
         for (const j of options)
           if (!pos[i] && canPlace(i, p, j)) place(i, p, j);
-        // Last resort, far out: link to the hub even if the bridge crosses another
+        // Last resort, far out. Link to the hub even if the bridge crosses another.
         if (!pos[i] && r > 400) place(i, p, -1);
       }
     }
   }
 
-  // 3. Tighten: pull each flower toward the hub and nudge it sideways, keeping every rule
+  // 3. Tighten. Pull each flower toward the hub and nudge it sideways, keeping every rule.
   const allClear = () => {
     for (let c = 0; c < n; c++)
       if (!spanClear(c, spanOf(c), parents[c], pos[c] as XZ)) return false;
@@ -504,8 +504,8 @@ function layoutFlowers(radii: number[], shared: number[][]): FlowerLayout {
       if (ok && !allClear()) pos[i] = o;
     }
   }
-  // 4. Round out: keep pulling in the furthest flower so no side sticks out and the flowers fill
-  // a circle around the river confluence
+  // 4. Round out. Keep pulling in the furthest flower so no side sticks out and the flowers fill
+  // a circle around the river confluence.
   const outerEdge = (m: number, p: XZ = pos[m] as XZ) =>
     Math.hypot(p.x, p.z) + reach[m];
   for (let t = 0; t < 600 && n > 1; t++) {
@@ -723,7 +723,7 @@ export function createFlowerScene(
   const viewWidth = () => Math.max(1, host.clientWidth);
   const viewHeight = () => Math.max(1, host.clientHeight);
   const isTouch = window.matchMedia("(pointer:coarse)").matches;
-  // Reduced motion: the camera jumps instead of flying (fades still play). Updates if the setting changes.
+  // With reduced motion the camera jumps (fades still play). Updates if the setting changes.
   const reducedMotionQuery = window.matchMedia(
     "(prefers-reduced-motion:reduce)",
   );
@@ -821,7 +821,7 @@ export function createFlowerScene(
   flowerData.forEach((data, fi) => {
     const radius = radii[fi],
       center = positions[fi].clone();
-    // Mountain laurel: a shaded cup with five lobes, a crimped rim and a white pistil
+    // Mountain laurel. A shaded cup with five lobes, a crimped rim and a white pistil.
     const LOBES = 5,
       cupHeight = cupHeightFor(radius),
       rotation = rotations[fi];
@@ -842,7 +842,7 @@ export function createFlowerScene(
     };
     const fade = { opacity: 0.95 };
 
-    // Strings: fine strands from the centre to the lobed rim, bowing toward each lobe's middle
+    // Fine strands run from the centre to the lobed rim, bowing toward each lobe's middle
     const dayInner = hex(palette.ink),
       dayMid = hex(palette.blueMid),
       dayOuter = hex(palette.blueLight);
@@ -887,7 +887,7 @@ export function createFlowerScene(
       },
     );
 
-    // Pistil: a small flower shaped disc in the centre of the bowl, darker in the middle
+    // The pistil is a small flower shaped disc in the bowl's centre, darker in the middle
     const pistilRadius = radius * CENTRE.discRatio,
       PISTIL_SEGMENTS = 60,
       PISTIL_RINGS = 5;
@@ -943,7 +943,7 @@ export function createFlowerScene(
     pistil.renderOrder = 2;
     scene.add(pistil);
 
-    // Pockets: ten small dark hollows, two per lobe, partway up the cup
+    // Ten small dark pockets, two per lobe, partway up the cup
     const pocketPositions: number[] = [];
     for (let p = 0; p < 10; p++) {
       const [x, y, z] = cupPoint(
@@ -991,7 +991,7 @@ export function createFlowerScene(
     petals.renderOrder = 1;
     scene.add(petals);
 
-    // Cup: the petal surface, the same shape as the strands, dark in the middle and light at the rim
+    // The cup is the petal surface, shaped like the strands, dark in the middle and light at the rim
     const { cupPositions, cupColorsDay, cupIndices } = reuse(
       "cup",
       fi,
@@ -1044,7 +1044,7 @@ export function createFlowerScene(
     cup.renderOrder = 0;
     scene.add(cup);
 
-    // Bridge: to the hub's edge, or to the rim of the parent flower (see layoutFlowers)
+    // The bridge runs to the hub's edge or to the parent flower's rim (see layoutFlowers)
     const parent = parents[fi];
     let from: THREE.Vector3;
     if (parent < 0) {
@@ -1121,7 +1121,7 @@ export function createFlowerScene(
   };
   const orbitTarget = { ...orbit },
     orbitHome = { ...orbit };
-  // Camera distances that fit the container: the whole map across the narrow side, or one open flower
+  // Camera distances that fit the whole map across the narrow side, or one open flower
   const HALF_FOV_TAN = Math.tan((22.5 * Math.PI) / 180);
   // The overview fits between these insets (see setFrameInsets)
   let insetTop = 0,
@@ -1168,9 +1168,9 @@ export function createFlowerScene(
   let flattenTarget = 0.02,
     flatten = 0.02,
     flattenDirty = true;
-  // `angle`: pointer angle around the view centre (2D view only), so the map turns with it
+  // `angle` is the pointer's angle around the view centre (2D view only), so the map turns with it
   let drag: { x: number; y: number; angle: number | null; pan?: boolean; id?: number } | null = null;
-  // Twist with two fingers: the angle between them last frame, or null
+  // Angle between two twisting fingers last frame, or null
   let twistAngle: number | null = null;
   let dragVelocity = 0,
     lastDragTime = 0;
@@ -1348,7 +1348,7 @@ export function createFlowerScene(
         x: e.clientX,
         y: e.clientY,
         angle: pointerAngle(e),
-        // Touch: one finger moves the map and two fingers zoom and turn it, like a map app.
+        // On touch, one finger moves the map and two fingers zoom and turn it, like a map app.
         // A mouse drag turns it.
         pan: e.pointerType === "touch",
         id: e.pointerId,
@@ -1390,13 +1390,13 @@ export function createFlowerScene(
       }
       twistAngle = null;
       if (drag?.pan && drag.id !== e.pointerId) {
-        // Another finger is now moving (e.g. after a pinch): carry on from here
+        // Another finger is now moving (e.g. after a pinch), so carry on from here
         drag = { ...drag, id: e.pointerId, x: e.clientX, y: e.clientY };
         return;
       }
       if (drag?.pan) {
-        // Move the map with the finger: shift the camera target the opposite way, in world units per
-        // screen pixel, along the screen's right and up directions on the ground
+        // Move the map with the finger by shifting the camera target the opposite way, in world units
+        // per screen pixel, along the screen's right and up directions on the ground
         const dx = e.clientX - drag.x,
           dy = e.clientY - drag.y;
         dragDistance += Math.abs(dx) + Math.abs(dy);
@@ -1442,7 +1442,7 @@ export function createFlowerScene(
   canvas.addEventListener(
     "pointerup",
     (e) => {
-      // Released mid spin: keep the speed and ease to a stop. The camera closes 8% of the gap per
+      // Released mid spin, keep the speed and ease to a stop. The camera closes 8% of the gap per
       // 60fps frame, so a gap of speed / 0.08 starts at that exact speed.
       if (drag && !drag.pan && !reducedMotion && e.timeStamp - lastDragTime < 60) {
         const glide = (dragVelocity * (1000 / 60)) / 0.08;
@@ -1483,7 +1483,7 @@ export function createFlowerScene(
   const approach = (perFrame: number, frames: number) =>
     1 - Math.pow(1 - perFrame, frames);
   const frame = (now: number) => {
-    // Clamped at 0 too: after a long task, Chrome can give a frame an earlier timestamp than the last
+    // Clamped at 0 too, since after a long task Chrome can give a frame an earlier timestamp
     const frames = lastTime
       ? Math.max(0, Math.min((now - lastTime) / (1000 / 60), 4))
       : 1;
@@ -1503,7 +1503,7 @@ export function createFlowerScene(
     ] as const) {
       const gap = orbitTarget[key] - orbit[key];
       // While dragging, rotation (and position, for a finger moving the map) follows the pointer
-      // directly instead of easing
+      // with no easing
       const follows =
         key === "theta" || key === "phi" || (drag?.pan && (key === "targetX" || key === "targetZ"));
       const follow = drag && follows ? 1 : move;

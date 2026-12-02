@@ -58,7 +58,7 @@ export function QuizFrame({ id, title, step, total, onClose, footer, status = ""
       </header>
 
       <div ref={bodyRef} className="flex-1 px-5 py-6 md:overflow-y-auto md:px-8">
-        {/* key: each step remounts so it animates in (see `.quiz-step` in index.css) */}
+        {/* Each step remounts so it animates in (see `.quiz-step` in index.css) */}
         <div key={step} className={direction ? `quiz-step quiz-step-${direction}` : undefined}>
           {children}
         </div>

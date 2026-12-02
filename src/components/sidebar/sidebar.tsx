@@ -101,7 +101,7 @@ export default function Sidebar({
 
   useEffect(() => setQuery(""), [track.id]);
 
-  // Phones: the panel replaces the map, so move focus to its title. Otherwise focus stays on
+  // On phones the panel replaces the map, so move focus to its title. Otherwise focus stays on
   // the hidden map and falls back to the body. Desktop keeps focus, since the map is still there.
   const titleRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -109,7 +109,7 @@ export default function Sidebar({
       titleRef.current?.focus({ preventScroll: true });
   }, [track.id]);
 
-  // Scrolling from code ignores reduced motion, so jump instead of glide when it's on
+  // Scrolling from code ignores reduced motion, so jump when it is on
   useEffect(() => {
     if (filter.contentId != null) {
       const reduced = window.matchMedia(
@@ -261,7 +261,7 @@ export default function Sidebar({
     >
       <header className="sticky top-0 z-10 flex items-start gap-4 border-b border-ink bg-paper px-5 py-5 md:px-8 md:py-7">
         <div className="min-w-0 flex-1">
-          {/* Phones: a back button instead of the close button */}
+          {/* Phones get a back button in place of the close button */}
           <button
             type="button"
             onClick={onClose}

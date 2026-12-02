@@ -1,4 +1,4 @@
-// Talks under a session: the first few on the card, the rest in a "Show more" dropdown
+// The first few talks of a session show on the card, the rest in a "Show more" dropdown
 import { Fragment, useState } from "react";
 import { plural } from "../../utils/programme";
 import type { PlannedSession } from "../../utils/schedule";

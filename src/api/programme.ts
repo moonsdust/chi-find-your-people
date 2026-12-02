@@ -29,7 +29,7 @@ async function latestVersion(): Promise<(ProgrammeVersion & { revisionUrl: strin
       const { revision, revision_url }: VersionInfo = await res.json();
       return { edition, revision, revisionUrl: revision_url };
     } catch {
-      // Network error: try the next edition
+      // On a network error, try the next edition
     }
   }
   return null;

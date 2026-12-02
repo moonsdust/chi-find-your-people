@@ -91,7 +91,7 @@ export default function App() {
   let focusedTopic = focusIndex >= 0 ? viewMap.topics[focusIndex] : undefined;
   let openTrackData = panel === "track" ? tracks[openTrackIndex] : undefined;
 
-  // Panel to show: a questionnaire, About or track, otherwise the open topic's people
+  // A questionnaire, About or a track wins; otherwise the open topic's people show
   let panelKey: string | null =
     panel === "track" ? (openTrackData ? `track-${openTrackData.id}` : null) : (panel ?? (focusedTopic ? `topic-${focusedTopic.id}` : null));
 
@@ -104,8 +104,8 @@ export default function App() {
   if (openTrackData && openTrackData !== lastTrack) setLastTrack(openTrackData);
   let panelClosing = panelKey === null && visiblePanelKey !== null;
 
-  // Reopening a panel mid fade fades it back from where it was (`.panel-return`) instead of
-  // replaying its entrance, which would flicker
+  // Reopening a panel mid fade resumes from where it was (`.panel-return`), since replaying
+  // its entrance would flicker
   let [leavingKey, setLeavingKey] = useState<string | null>(null);
   if (panelClosing && leavingKey !== visiblePanelKey) setLeavingKey(visiblePanelKey);
   if (!panelClosing && leavingKey !== null && panelKey !== leavingKey) setLeavingKey(null);
@@ -123,7 +123,7 @@ export default function App() {
 
   let sidebarOpen = visiblePanelKey !== null;
 
-  // Phones: the panel acts as a new page, so start at the top
+  // On phones the panel acts as a new page, so start at the top
   useEffect(() => {
     if (sidebarOpen && window.matchMedia("(max-width: 767px)").matches) window.scrollTo(0, 0);
   }, [sidebarOpen, visiblePanelKey]);
@@ -187,14 +187,14 @@ export default function App() {
     panelClosing ? "panel-leave" : panelReturning ? "panel-return" : "panel-enter"
   }`;
 
-  // Desktop: map and panel side by side, half the screen each.
-  // Phones: the panel shows as its own page. The map stays mounted so the scene keeps its state.
+  // On desktop the map and panel share the screen. On phones the panel is its own page, and the
+  // map stays mounted so the scene keeps its state.
   return (
     <div className="relative flex min-h-svh flex-col md:h-svh md:flex-row md:overflow-hidden">
-      {/* Desktop: the map returns to full width as soon as a panel starts closing, so the canvas
+      {/* On desktop the map returns to full width as soon as a panel starts closing, so the canvas
          resizes while the camera zooms out. The closing panel fades out on top. */}
       <div
-        // Phones: the map waits under an opening panel, then hides (see `.viz-under` in index.css)
+        // On phones the map waits under an opening panel, then hides (see `.viz-under` in index.css)
         className={`viz-pane relative h-svh w-full shrink-0 md:block md:h-full ${
           sidebarOpen ? `viz-under ${panelClosing ? "" : "viz-away"}` : ""
         } ${
@@ -227,7 +227,7 @@ export default function App() {
       </div>
 
       {visiblePanelKey !== null && (
-        // key: a different panel or track remounts, so it animates in again
+        // A different panel or track remounts, so it animates in again
         <div
           key={visiblePanelKey}
           className={`relative z-10 w-full md:h-full md:w-1/2 ${

@@ -34,9 +34,9 @@ const RESULTS = QUESTIONS; // step index of the results screen
 const SUMMARY_NAMES = 2;
 
 const PACES: { id: Pace; label: string; detail: string }[] = [
-  { id: "relaxed", label: "Relaxed", detail: "Up to 2 time slots a day, with time for hallway chats" },
+  { id: "relaxed", label: "Relaxed", detail: "Up to 2 time slots a day" },
   { id: "balanced", label: "Balanced", detail: "Up to 4 time slots a day" },
-  { id: "packed", label: "Packed", detail: "As many as fit without clashes" },
+  { id: "packed", label: "Packed", detail: "As many that can fit without conflicts" },
 ];
 
 // Saved between visits
@@ -115,7 +115,7 @@ export default function ScheduleQuiz({ programme, onClose, className = "" }: Sch
     [programme, step, answers, options],
   );
   const sessionCount = countSessions(schedule);
-  const summary = `${plural(sessionCount, "time slot")} over ${plural(schedule.length, "day")}.`;
+  const summary = `We suggest the following ${plural(sessionCount, "time slot")} over ${plural(schedule.length, "day")}.`;
   const text = programme ? scheduleToText(programme, schedule) : "";
   const heading = text.split("\n")[0];
 
@@ -132,7 +132,7 @@ export default function ScheduleQuiz({ programme, onClose, className = "" }: Sch
   }, [programme, savedSchedule]);
   const clashWith = (s: PlannedSession) => savedSlots.find((o) => o.id !== s.id && s.start < o.end && o.start < s.end);
 
-  // Nothing matched: only offer the quick fixes that return results
+  // When nothing matched, only offer quick fixes that return results
   const fixes = useMemo(() => {
     if (!programme || !options || step !== RESULTS || sessionCount > 0) return [];
     const out: { label: string; patch: Partial<QuizAnswers>; count: number }[] = [];
@@ -148,7 +148,7 @@ export default function ScheduleQuiz({ programme, onClose, className = "" }: Sch
     return out;
   }, [programme, options, step, answers, sessionCount]);
 
-  // New step: scroll to the top and move screen reader focus to the question
+  // On a new step, scroll to the top and move screen reader focus to the question
   useEffect(() => {
     if (firstRender.current) {
       firstRender.current = false;
@@ -246,7 +246,7 @@ export default function ScheduleQuiz({ programme, onClose, className = "" }: Sch
     }
   };
 
-  // Radio group: arrow keys change the choice, Tab leaves
+  // In this radio group, arrow keys change the choice and Tab leaves
   const onPaceKey = (e: KeyboardEvent<HTMLDivElement>) => {
     const delta = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : 0;
     if (!delta) return;
@@ -385,11 +385,6 @@ export default function ScheduleQuiz({ programme, onClose, className = "" }: Sch
       { step: 3, label: "Pace", value: PACES.find((p) => p.id === answers.pace)?.label ?? "" },
       { step: 4, label: "Words", value: words.length ? shortList(words.map((w) => `“${w}”`)) : "None" },
     ];
-    const plannedOn =
-      fromLastVisit &&
-      (plannedAt
-        ? `Planned on ${new Date(plannedAt).toLocaleDateString(undefined, { day: "numeric", month: "long" })} from your last answers.`
-        : "Planned from your last answers.");
 
     content = (
       <div>
@@ -398,7 +393,6 @@ export default function ScheduleQuiz({ programme, onClose, className = "" }: Sch
         </h3>
         <p className="mt-2 text-sm text-mute">
           {sessionCount === 0 ? "Nothing matched your answers." : `${summary} Tap a session for its abstract, authors and room.`}
-          {plannedOn && ` ${plannedOn}`}
         </p>
 
         <div className="mt-4">
