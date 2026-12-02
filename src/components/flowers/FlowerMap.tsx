@@ -36,6 +36,10 @@ import MyCardBuilder from "../card/MyCardBuilder";
 
 /** Remembers whether someone prefers List view, so it opens that way next time */
 const VIEW_KEY = "chi-map-view";
+/** Set once the first-visit welcome has been closed, so it only shows once */
+const WELCOME_KEY = "chi-welcome-seen-v1";
+/** Topics that always show their name on the map (the biggest ones); fewer on small screens */
+const NAMED_TOPICS = { wide: 8, compact: 5 };
 import {
   createFlowerScene,
   type FlowerData,
@@ -177,6 +181,16 @@ export default function FlowerMap({
   const viewsRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const sceneRef = useRef<FlowerScene | null>(null);
+  /** Bumped each time a new scene is up, so the flower name tags are handed to it */
+  const [sceneReady, setSceneReady] = useState(0);
+  const flowerLabelEls = useRef<Array<HTMLDivElement | null>>([]);
+  // First visit: a short welcome over the map (WELCOME_KEY remembers it was closed)
+  const [welcome, setWelcome] = useState(() => !loadJSON<boolean>(WELCOME_KEY));
+  const welcomeButtonRef = useRef<HTMLButtonElement>(null);
+  const closeWelcome = () => {
+    setWelcome(false);
+    saveJSON(WELCOME_KEY, true);
+  };
   const listHeadingRef = useRef<HTMLHeadingElement>(null);
   const searchListId = useId();
 
@@ -239,6 +253,32 @@ export default function FlowerMap({
   const isCompact = isTouch || width <= 1000;
   const isTiny = width <= 560;
 
+  /* Compact layout: the help card sits across the top of the map and the buttons and search along
+     the bottom, so the overview is fitted between them instead of under them. Re-measured whenever
+     either changes size (text wraps differently, buttons hide). */
+  const hintRef = useRef<HTMLDivElement>(null);
+  const dockRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const host = hostRef.current,
+      hint = hintRef.current,
+      dock = dockRef.current;
+    if (!host || !hint || !dock) return;
+    const GAP = 8;
+    const measure = () => {
+      const scene = sceneRef.current;
+      if (!scene) return;
+      if (!isCompact) return scene.setFrameInsets(0, 0);
+      const box = host.getBoundingClientRect();
+      const top = hint.getBoundingClientRect().bottom - box.top + GAP;
+      const bottom = box.bottom - dock.getBoundingClientRect().top + GAP;
+      scene.setFrameInsets(top, bottom);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    [host, hint, dock].forEach((el) => ro.observe(el));
+    return () => ro.disconnect();
+  }, [isCompact, sceneReady]); // sceneReady: a new scene (map switch) needs the insets too
+
   /* ----- create / destroy the three.js scene ----- */
   /** A scene has been shown before, so a new one is a switch (see MAP_SWITCH_SETTLE) */
   const sceneBuiltRef = useRef(false);
@@ -263,6 +303,7 @@ export default function FlowerMap({
       timer = window.setTimeout(() => {
         sceneBuiltRef.current = true;
         scene = build(host);
+        setSceneReady((v) => v + 1);
         resizeObserver = new ResizeObserver(() => scene?.resize());
         resizeObserver.observe(host);
       }, settle);
@@ -623,11 +664,44 @@ export default function FlowerMap({
     };
   }, [mapView, onMapViewChange, myCounts?.people, isCompact, isTiny]);
 
+  // The welcome shows on the overview of the main map only, and not over a panel
+  const showWelcome = welcome && mapView === "all" && !focused && !activePanel && !listView;
   // Help text in the corner. Hidden while a flower or a panel (schedule, people, about) is open.
-  const showHint = !focused && !activePanel && !listView && !noScene;
+  const showHint = !focused && !activePanel && !listView && !noScene && !showWelcome;
+  const meaningHint = `Each flower is a research topic. Bigger flowers have more people presenting. ${
+    isTouch ? "Tap" : "Click"
+  } one to see who they are.`;
   const controlsHint = isTouch
-    ? "Drag to move, pinch to zoom, twist two fingers to turn. Tap a flower or use search bar."
-    : "Drag to rotate, scroll to zoom. Hover a topic (the flower) and click to see its people, or use search bar.";
+    ? "Drag to move, pinch to zoom, twist two fingers to turn."
+    : "Drag to turn, scroll to zoom.";
+
+  useEffect(() => {
+    if (!showWelcome) return;
+    welcomeButtonRef.current?.focus({ preventScroll: true });
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key === "Escape") closeWelcome();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showWelcome]);
+
+  // The biggest topics always show their name on the map (the scene places them each frame)
+  const namedCount = isCompact ? NAMED_TOPICS.compact : NAMED_TOPICS.wide;
+  const namedTopics = useMemo(
+    () =>
+      new Set(
+        flowers
+          .map((f, i) => ({ i, size: f.size }))
+          .sort((a, b) => b.size - a.size)
+          .slice(0, namedCount)
+          .map((f) => f.i),
+      ),
+    [flowers, namedCount],
+  );
+  useLayoutEffect(() => {
+    sceneRef.current?.setFlowerLabels(flowers.map((_, i) => flowerLabelEls.current[i] ?? null));
+  }, [sceneReady, namedTopics, flowers]);
 
   return (
     <div
@@ -668,11 +742,29 @@ export default function FlowerMap({
         </span>
         {/* About: a small link rather than one of the main buttons */}
         {onOpenAbout && !focused && activePanel !== "about" && (
-          <button type="button" className="map-about-link" onClick={onOpenAbout}>
+          <button type="button" className="map-about-link map-about-link-title" onClick={onOpenAbout}>
             About this map
           </button>
         )}
       </header>
+
+      {/* The main thing to do here: right under the title, on every view. Faded out (not removed) while a flower is open */}
+      {onOpenPeople && (
+        <div
+          className={`map-start${focused || activePanel === "people" ? " is-hidden" : ""}`}
+          inert={!!focused || activePanel === "people"}
+        >
+          <button type="button" className="map-btn map-primary-btn" onClick={onOpenPeople}>
+            Find people like me
+          </button>
+          {/* phones: the About link sits here, as the subtitle can fill its line */}
+          {onOpenAbout && activePanel !== "about" && (
+            <button type="button" className="map-about-link map-about-link-start" onClick={onOpenAbout}>
+              About this map
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Switch between the main map and your own ones. Faded out (not removed) while a flower is open. */}
       {onMapViewChange && (
@@ -740,11 +832,59 @@ export default function FlowerMap({
       {/* Always rendered and faded with the overview buttons (not added/removed), so it doesn't pop */}
       {/* Help card (text can be copied): how to use it first, in bold, then what it shows */}
       <div
+        ref={hintRef}
         className={`map-hint${showHint ? "" : " is-hidden"}`}
         aria-hidden={!showHint}
       >
+        <p className="map-hint-meaning">{meaningHint}</p>
         <p className="map-hint-controls">{controlsHint}</p>
       </div>
+
+      {/* The biggest topics' names, placed over their flowers by the scene (List view has them all) */}
+      {flowers.map((f, i) =>
+        namedTopics.has(i) ? (
+          <div
+            key={`name-${f.name}`}
+            ref={(el) => {
+              flowerLabelEls.current[i] = el;
+            }}
+            className="topic-label"
+            aria-hidden="true"
+          >
+            {f.name}
+          </div>
+        ) : null,
+      )}
+
+      {/* First visit: what this is and where to start */}
+      {showWelcome && (
+        <div className="map-welcome" role="dialog" aria-labelledby="map-welcome-title">
+          <h2 id="map-welcome-title">Find your people at CHI 2027</h2>
+          <ol>
+            <li>Each flower is a research topic. Bigger flowers have more people presenting.</li>
+            <li>Answer three quick questions to find people whose work is like yours.</li>
+            <li>Save the ones you’d like to meet, and make a card to show them.</li>
+          </ol>
+          <div className="map-welcome-actions">
+            {onOpenPeople && (
+              <button
+                ref={welcomeButtonRef}
+                type="button"
+                className="map-btn map-primary-btn"
+                onClick={() => {
+                  closeWelcome();
+                  onOpenPeople();
+                }}
+              >
+                Find people like me
+              </button>
+            )}
+            <button type="button" className="map-btn" onClick={closeWelcome}>
+              Explore the map
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Always rendered and faded in/out (not added/removed), so it doesn't pop in and out */}
       <button
@@ -783,9 +923,9 @@ export default function FlowerMap({
         </button>
       </div>
 
-      <div className="map-dock">
-        {/* Desktop: top-right. Phones: a row at the bottom. */}
-        {(onOpenQuiz || onOpenPeople || onOpenSaved) && (
+      <div className="map-dock" ref={dockRef}>
+        {/* Schedule tools, quieter than "Find people like me". Desktop: top-right. Phones: a row at the bottom. */}
+        {(onOpenQuiz || onOpenSaved) && (
           // Faded out (not removed) while a flower is open, so closing doesn't make them pop in
           <div
             className={`map-actions${focused ? " is-hidden" : ""}`}
@@ -794,7 +934,7 @@ export default function FlowerMap({
             {onOpenSaved && activePanel !== "saved" && (
               <button
                 type="button"
-                className="map-btn map-action-btn map-saved-btn"
+                className="map-btn map-action-btn map-quiet-btn map-saved-btn"
                 aria-label={`My schedule, ${savedCount} saved`}
                 onClick={onOpenSaved}
               >
@@ -808,22 +948,11 @@ export default function FlowerMap({
             {onOpenQuiz && activePanel !== "schedule" && (
               <button
                 type="button"
-                className="map-btn map-action-btn map-plan-btn"
+                className="map-btn map-action-btn map-quiet-btn map-plan-btn"
                 onClick={onOpenQuiz}
               >
                 <span className="label-long">Plan my schedule</span>
                 <span className="label-short">Plan</span>
-              </button>
-            )}
-            {/* the main thing to do here, so it's the one solid button */}
-            {onOpenPeople && activePanel !== "people" && (
-              <button
-                type="button"
-                className="map-btn map-action-btn map-primary-btn map-people-btn"
-                onClick={onOpenPeople}
-              >
-                <span className="label-long">Find people like me</span>
-                <span className="label-short">Find people</span>
               </button>
             )}
           </div>

@@ -53,6 +53,24 @@ body,
   margin: 0;
   height: 100%;
 }
+/* On phones, 100% is the screen height with the browser's toolbars hidden, so the bottom of the
+   page (the search bar) ended up behind them. dvh is the space you can actually see right now. */
+@supports (height: 100dvh) {
+  body,
+  #root {
+    height: 100dvh;
+  }
+}
+
+/* iOS zooms in on any text field under 16px when you tap it, and stays zoomed. Touch screens get
+   16px fields; !important because component classes set smaller sizes. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"]),
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
 
 body {
   background: var(--color-paper);
@@ -88,7 +106,26 @@ aside .pface :is(h2, h3, h4) {
 }
 
 /* ---------- panel animation ----------
-   Panel contents fade in from a blur, top section first. Closing blurs them out. */
+   The whole panel, background included, fades in over the map (rising a little on phones), so the
+   screen crossfades instead of cutting to white. Its sections then come in from a blur, top first.
+   Closing blurs it out over the map. */
+@keyframes panel-rise {
+  from {
+    opacity: 0;
+    translate: 0 var(--panel-rise, 0px);
+  }
+}
+/* backwards, not both: once it has played nothing is left on the panel (a leftover translate would
+   change how the sticky header and footer are placed) */
+.panel-enter {
+  --panel-rise: 0px;
+  animation: panel-rise 280ms var(--ease-out) backwards;
+}
+@media (max-width: 767px) {
+  .panel-enter {
+    --panel-rise: 16px;
+  }
+}
 @keyframes panel-in {
   from {
     opacity: 0;
@@ -100,14 +137,14 @@ aside .pface :is(h2, h3, h4) {
   }
 }
 .panel-enter > * {
-  animation: panel-in 220ms var(--ease-out) both;
+  animation: panel-in 280ms var(--ease-out) both;
 }
 /* header, then body, then footer */
 .panel-enter > :nth-child(2) {
-  animation-delay: 40ms;
+  animation-delay: 50ms;
 }
 .panel-enter > :nth-child(3) {
-  animation-delay: 80ms;
+  animation-delay: 100ms;
 }
 /* Closing: the whole panel fades, background included, because on desktop it fades out
    over the flowers (which have already gone back to full width). A transition, not keyframes,
@@ -118,17 +155,19 @@ aside .pface :is(h2, h3, h4) {
   filter: blur(4px);
   pointer-events: none;
   transition:
-    opacity 150ms var(--ease-out),
-    filter 150ms var(--ease-out);
+    opacity 220ms var(--ease-out),
+    filter 220ms var(--ease-out);
 }
 .panel-return {
   transition:
-    opacity 150ms var(--ease-out),
-    filter 150ms var(--ease-out);
+    opacity 220ms var(--ease-out),
+    filter 220ms var(--ease-out);
 }
 
-/* Phones: the flower screen is hidden while a panel is open; when it comes back
-   (display: none -> block restarts the animation) it fades in instead of snapping. */
+/* The flower screen fades in on load. On phones a panel covers it like a new page: the map is held
+   underneath (.viz-under, fixed in place) so the panel can fade in over it and is hidden once the
+   panel is fully in (.viz-away). Closing drops .viz-away, which restarts viz-in, so the map fades
+   back up while the panel fades out on top of it. */
 @keyframes viz-in {
   from {
     opacity: 0;
@@ -140,7 +179,23 @@ aside .pface :is(h2, h3, h4) {
   }
 }
 .viz-pane {
-  animation: viz-in 220ms var(--ease-out) both;
+  animation: viz-in 280ms var(--ease-out) both;
+}
+@keyframes viz-away {
+  to {
+    visibility: hidden;
+  }
+}
+@media (max-width: 767px) {
+  .viz-under {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+  }
+  .viz-away {
+    animation: viz-away 1ms 300ms forwards;
+  }
 }
 
 /* ---------- accordions ----------
@@ -977,8 +1032,12 @@ aside .pface :is(h2, h3, h4) {
 
 /* Reduced motion: a plain, quick fade */
 @media (prefers-reduced-motion: reduce) {
+  .panel-enter {
+    --panel-rise: 0px;
+  }
+  .panel-enter,
   .panel-enter > *,
-  .viz-pane {
+  .viz-pane:not(.viz-away) {
     animation-duration: 150ms;
     animation-delay: 0ms;
     filter: none;

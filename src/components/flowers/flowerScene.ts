@@ -23,8 +23,15 @@ export interface FlowerScene {
   showAll(): void;
   /** Redraw on the next frame. The scene skips frames while nothing moves. */
   invalidate(): void;
+  /** Name tags for some flowers, indexed by flower (null for none). In the overview each sits over its
+      flower, a little below the centre; it hides while a flower is open, and fades when another
+      flower is hovered. Where two would overlap, the bigger flower's tag wins. */
+  setFlowerLabels(els: Array<HTMLElement | null>): void;
   /** Covered by something opaque (e.g. List view): stop drawing until shown again */
   setHidden(hidden: boolean): void;
+  /** Pixels at the top and bottom covered by overlays (help text, buttons). The overview is fitted
+      and centred in the band between them instead of the whole view. */
+  setFrameInsets(top: number, bottom: number): void;
   resize(): void;
   dispose(): void;
 }
@@ -1150,12 +1157,26 @@ export function createFlowerScene(
     orbitHome = { ...orbit };
   // camera distances that fit whatever the container shape is: the whole scatter on the narrow side, or one flower when focused
   const HALF_FOV_TAN = Math.tan((22.5 * Math.PI) / 180);
+  /** See setFrameInsets: the part of the view the overview fits in is between these */
+  let insetTop = 0,
+    insetBottom = 0;
+  const clearHeight = () => Math.max(1, viewHeight() - insetTop - insetBottom);
   const overviewDistance = () =>
     Math.max(
       30,
       sceneExtent /
-        (FRAME_FILL * HALF_FOV_TAN * Math.min(1, viewWidth() / viewHeight())),
+        (FRAME_FILL *
+          HALF_FOV_TAN *
+          (Math.min(viewWidth(), clearHeight()) / viewHeight())),
     );
+  /** Moves the picture's centre to the middle of the clear band (the camera itself doesn't move) */
+  const applyViewOffset = () => {
+    const w = viewWidth(),
+      h = viewHeight();
+    const shift = (insetTop - insetBottom) / 2;
+    if (shift) camera.setViewOffset(w, h, 0, -shift, w, h);
+    else camera.clearViewOffset();
+  };
   // How far out the camera sits when a flower is opened. Higher = more zoomed out; leaves room
   // for the title/description at the top and the buttons at the bottom so the tip labels don't overlap them.
   const FOCUS_ZOOM = 2.2;
@@ -1218,9 +1239,15 @@ export function createFlowerScene(
     camera.lookAt(orbit.targetX, orbit.targetY * sy, orbit.targetZ);
   };
 
+  /** Where the overview camera was (pan and zoom) when a flower was opened, so closing it goes back
+      there instead of all the way out. Null while in the overview. */
+  let viewBeforeFocus: typeof orbitTarget | null = null;
+
   const openFlower = (i: number) => {
     const c = flowers[i];
     if (!c) return;
+    // Remember the view only when coming from the overview; going flower to flower keeps the first one.
+    if (focusIndex < 0) viewBeforeFocus = { ...orbitTarget };
     focusIndex = i;
     Object.assign(orbitTarget, {
       targetX: c.center.x,
@@ -1234,9 +1261,59 @@ export function createFlowerScene(
   };
   const showAll = () => {
     focusIndex = -1;
-    // Back to the overview, keeping the current rotation angle.
-    Object.assign(orbitTarget, orbitHome, { theta: orbitTarget.theta });
+    // Back to where the overview was before the flower opened (same zoom and pan), keeping the
+    // current rotation angle. Without a saved view, the whole map.
+    Object.assign(orbitTarget, viewBeforeFocus ?? orbitHome, { theta: orbitTarget.theta });
+    viewBeforeFocus = null;
     callbacks.onFocusChange(-1);
+  };
+
+  /* ----- flower name tags (see setFlowerLabels) ----- */
+  let flowerLabelEls: Array<HTMLElement | null> = [];
+  const flowerLabelSize = new WeakMap<HTMLElement, { w: number; h: number; text: string }>();
+  const labelSizeOf = (el: HTMLElement) => {
+    const known = flowerLabelSize.get(el);
+    if (known && known.text === el.textContent) return known;
+    const size = { w: el.offsetWidth, h: el.offsetHeight, text: el.textContent ?? "" };
+    flowerLabelSize.set(el, size);
+    return size;
+  };
+  const labelPoint = new THREE.Vector3();
+  const placeFlowerLabels = () => {
+    const w = viewWidth(),
+      h = viewHeight();
+    const placed: { l: number; r: number; t: number; b: number }[] = [];
+    // biggest flowers first, so they keep their tag where two would overlap
+    const order = flowerLabelEls
+      .map((el, i) => (el ? i : -1))
+      .filter((i) => i >= 0 && flowers[i])
+      .sort((a, b) => flowers[b].radius - flowers[a].radius);
+    for (const i of order) {
+      const el = flowerLabelEls[i]!;
+      const k = flowers[i];
+      if (focusIndex >= 0 || hidden) {
+        el.style.visibility = "hidden";
+        continue;
+      }
+      labelPoint.set(k.center.x, k.center.y * flatten, k.center.z).project(camera);
+      const x = (labelPoint.x * 0.5 + 0.5) * w,
+        y = (-labelPoint.y * 0.5 + 0.5) * h;
+      // the flower's radius on screen (the camera looks straight down from orbit.distance)
+      const rPx = (k.radius * h) / (2 * orbit.distance * HALF_FOV_TAN);
+      const ly = y + rPx * 0.45;
+      const size = labelSizeOf(el);
+      const box = { l: x - size.w / 2, r: x + size.w / 2, t: ly - size.h / 2, b: ly + size.h / 2 };
+      const offScreen = box.l < 4 || box.r > w - 4 || box.t < 4 || box.b > h - 4;
+      const overlaps = placed.some((p) => box.l < p.r + 4 && p.l < box.r + 4 && box.t < p.b + 2 && p.t < box.b + 2);
+      if (offScreen || overlaps) {
+        el.style.visibility = "hidden";
+        continue;
+      }
+      placed.push(box);
+      el.style.visibility = "visible";
+      el.style.translate = `${x}px ${ly}px`;
+      el.style.opacity = hoverIndex >= 0 && hoverIndex !== i ? "0.25" : "1";
+    }
   };
 
   const pickFlower = () => {
@@ -1535,6 +1612,7 @@ export function createFlowerScene(
     });
     if (!moving) return;
     dirty = false;
+    placeFlowerLabels();
     renderer.render(scene, camera);
   };
   frameId = requestAnimationFrame(frame);
@@ -1542,6 +1620,10 @@ export function createFlowerScene(
   return {
     openFlower,
     showAll,
+    setFlowerLabels(els) {
+      flowerLabelEls = els;
+      dirty = true;
+    },
     invalidate() {
       dirty = true;
     },
@@ -1549,17 +1631,32 @@ export function createFlowerScene(
       hidden = h;
       dirty = true;
     },
+    setFrameInsets(top, bottom) {
+      top = Math.max(0, Math.round(top));
+      bottom = Math.max(0, Math.round(bottom));
+      if (top === insetTop && bottom === insetBottom) return;
+      insetTop = top;
+      insetBottom = bottom;
+      this.resize();
+    },
     resize() {
       dirty = true;
       renderer.setSize(viewWidth(), viewHeight(), false);
       camera.aspect = viewWidth() / viewHeight();
+      applyViewOffset(); // also updates the projection matrix
       camera.updateProjectionMatrix();
-      orbitHome.distance = overviewDistance();
+      // Keep the zoom the person chose, scaled to the new screen shape. On phones the browser
+      // toolbar showing or hiding resizes the view, and that used to snap the map back to fit-all.
+      const scale = overviewDistance() / orbitHome.distance;
+      orbitHome.distance *= scale;
+      if (viewBeforeFocus) viewBeforeFocus.distance *= scale;
       fitFarPlane();
-      orbitTarget.distance =
-        focusIndex < 0
-          ? orbitHome.distance
-          : focusDistance(flowers[focusIndex]);
+      if (focusIndex < 0) {
+        orbitTarget.distance *= scale;
+        orbit.distance *= scale;
+      } else {
+        orbitTarget.distance = focusDistance(flowers[focusIndex]);
+      }
     },
     dispose() {
       cancelAnimationFrame(frameId);

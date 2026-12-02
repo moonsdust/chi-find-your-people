@@ -4,9 +4,25 @@
   --text: var(--color-fg);
   --focus: var(--color-ink); /* keyboard focus ring */
   --btn-bg: color-mix(in srgb, var(--color-paper) 55%, transparent);
-  --border: var(--color-ink);
+  /* Edges. Buttons and panels get a light hairline: their fill, shadow and label already set them
+     apart, so the line only needs to hint at the edge. Forced-colors mode (Windows High Contrast)
+     redraws every border in the system colour, so they stay clear there too. */
+  --border: color-mix(in srgb, var(--color-ink) 22%, transparent);
+  --border-width: 1px;
+  /* Text fields keep an outline: it's the only thing that shows where you can type, so it must
+     reach 3:1 (WCAG 1.4.11). #5470a3 is 4.8:1 on paper and 3.9:1 on the see-through button fill. */
+  --field-border: #5470a3;
+  --divider: color-mix(in srgb, var(--color-ink) 14%, transparent); /* thin lines between rows */
+  --chip-bg: color-mix(in srgb, var(--color-ink) 8%, transparent); /* tags and sort buttons */
+  --shadow-control: 0 1px 2px rgb(20 32 58 / 0.1), 0 4px 12px -6px rgb(20 32 58 / 0.25);
+  --shadow-panel: 0 16px 40px -16px rgb(20 32 58 / 0.3);
   --edge-gap: 24px;
   --search-width: 720px; /* width of the search bar and its suggestions */
+  /* The header: title, subtitle, "Find people like me", then the map switcher. What sits under it
+     (cards, card builder, List view, help) starts at --content-top. */
+  --start-top: calc(env(safe-area-inset-top, 0px) + 112px);
+  --switcher-top: calc(env(safe-area-inset-top, 0px) + 168px);
+  --content-top: calc(env(safe-area-inset-top, 0px) + 226px);
   --popover-bg: var(--color-paper);
   --popover-text: var(--color-fg);
   position: relative;
@@ -58,9 +74,18 @@
 
 .map-title {
   position: absolute;
+  z-index: 3;
   top: calc(env(safe-area-inset-top, 0px) + 20px);
   left: var(--edge-gap);
   pointer-events: none;
+}
+/* The header's controls stay above whatever fills the map area (the people cards' full-width
+   stage, the card builder), so they can always be clicked */
+.map-views,
+.map-start,
+.map-controls,
+.map-actions {
+  z-index: 3;
 }
 
 .map-title h1{
@@ -97,14 +122,15 @@
 /* Everyone / My people: one segmented control under the title */
 .map-views {
   position: absolute;
-  top: calc(env(safe-area-inset-top, 0px) + 112px);
+  top: var(--switcher-top);
   left: var(--edge-gap);
   display: flex;
   padding: 3px;
   gap: 2px;
   background: var(--btn-bg);
-  border: 1px solid var(--border);
+  border: var(--border-width) solid var(--border);
   border-radius: var(--radius-control);
+  box-shadow: var(--shadow-control);
   transition:
     opacity 200ms var(--ease-out),
     filter 200ms var(--ease-out);
@@ -187,21 +213,22 @@
   z-index: 2;
   left: 50%;
   translate: -50% 0;
-  top: calc(env(safe-area-inset-top, 0px) + 170px);
+  top: var(--content-top);
   bottom: calc(env(safe-area-inset-bottom, 0px) + 96px);
   width: min(980px, calc(100% - 2 * var(--edge-gap)));
   box-sizing: border-box;
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 24px 24px 0;
-  border: 1px solid var(--border);
+  border: var(--border-width) solid var(--border);
   border-radius: var(--radius-control);
   background: var(--color-paper);
+  box-shadow: var(--shadow-panel);
   color: var(--text);
   user-select: text;
 }
 .is-compact .map-card-builder {
-  top: calc(env(safe-area-inset-top, 0px) + 168px);
+  top: var(--content-top);
   bottom: calc(env(safe-area-inset-bottom, 0px) + 124px);
   padding: 18px 16px 0;
 }
@@ -211,7 +238,7 @@
   bottom: 0;
   margin: 24px -24px 0;
   padding: 12px 24px 4px;
-  border-top: 1px solid color-mix(in srgb, var(--border) 25%, transparent);
+  border-top: 1px solid var(--divider);
   background: var(--color-paper);
 }
 .mycard-builder-intro {
@@ -237,12 +264,12 @@
 /* Phones and narrow maps: the deck sits between the map switcher and the buttons at the bottom,
    with shorter cards so it fits */
 .is-compact .map-people {
-  top: calc(env(safe-area-inset-top, 0px) + 168px);
+  top: var(--content-top);
   translate: none;
 }
 .is-compact .pdeck {
   --cw: min(272px, calc(100vw - 96px));
-  --ch: clamp(240px, calc(100svh - 440px), 440px);
+  --ch: clamp(200px, calc(100svh - 520px), 440px);
 }
 .is-compact .pdeck-stage {
   height: calc(var(--ch) + 24px);
@@ -275,8 +302,9 @@
   padding: 20px;
   text-align: center;
   background: var(--btn-bg);
-  border: 1px solid var(--border);
+  border: var(--border-width) solid var(--border);
   border-radius: var(--radius-control);
+  box-shadow: var(--shadow-control);
   color: var(--text);
 }
 .map-empty p {
@@ -314,7 +342,154 @@
   margin: 0;
 }
 .map-hint-controls {
+  margin-top: 6px !important;
   font-weight: 400;
+  opacity: 0.75;
+}
+
+/* "Find people like me": right under the title, the main thing to do */
+.map-start {
+  position: absolute;
+  top: var(--start-top);
+  left: var(--edge-gap);
+}
+.is-compact .map-start {
+  left: 16px;
+}
+/* the About link: after the subtitle on wide screens, beside this button on phones */
+.map-start {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.map-about-link-start,
+.is-compact .map-about-link-title {
+  display: none;
+}
+.is-compact .map-about-link-start {
+  display: inline;
+  margin-left: 0;
+}
+.map-start .map-btn {
+  min-height: 44px;
+  padding: 0 20px;
+  font-size: 14px;
+}
+
+/* Schedule tools: quieter than the main button (no outline, light fill) */
+.map-quiet-btn {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--color-paper) 45%, transparent);
+  box-shadow: none;
+}
+.map-quiet-btn:hover {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--color-paper) 85%, transparent);
+}
+
+/* The biggest topics' names on the map, placed by the scene each frame (see setFlowerLabels) */
+.topic-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  visibility: hidden;
+  transform: translate(-50%, -50%);
+  max-width: 180px;
+  padding: 3px 9px;
+  overflow: hidden;
+  border-radius: 0; /* square name tags on the map */
+  background: color-mix(in srgb, var(--color-paper) 88%, transparent);
+  box-shadow: 0 2px 8px -2px rgb(20 32 58 / 0.25);
+  color: var(--color-fg);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+  transition: opacity 200ms var(--ease-out);
+}
+.is-list .topic-label,
+.is-empty .topic-label {
+  display: none;
+}
+
+/* First visit: a short welcome over the map */
+.map-welcome {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  width: min(440px, calc(100% - 32px));
+  box-sizing: border-box;
+  padding: 24px;
+  border-radius: 16px;
+  background: var(--color-paper);
+  box-shadow:
+    0 24px 60px -20px rgb(20 32 58 / 0.45),
+    0 0 0 1px color-mix(in srgb, var(--color-ink) 12%, transparent);
+  color: var(--color-fg);
+  animation: map-welcome-in 320ms var(--ease-out);
+}
+@keyframes map-welcome-in {
+  from {
+    opacity: 0;
+    translate: -50% calc(-50% + 12px);
+  }
+}
+.map-welcome h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.map-welcome ol {
+  display: grid;
+  gap: 10px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: welcome;
+}
+.map-welcome li {
+  position: relative;
+  padding-left: 34px;
+  font-size: 14px;
+  line-height: 1.45;
+  counter-increment: welcome;
+}
+.map-welcome li::before {
+  content: counter(welcome);
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-paper-dim);
+  color: var(--color-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+.map-welcome-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+}
+.map-welcome-actions .map-btn {
+  flex: 1 1 auto;
+  min-height: 44px;
+  font-size: 14px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .map-welcome {
+    animation: none;
+  }
 }
 
 .map-btn {
@@ -323,8 +498,9 @@
   font-size: 13px;
   color: var(--text);
   background: var(--btn-bg);
-  border: 1px solid var(--border);
+  border: var(--border-width) solid var(--border);
   border-radius: var(--radius-control);
+  box-shadow: var(--shadow-control);
   padding: 9px 16px;
   min-height: 44px;
   cursor: pointer;
@@ -394,6 +570,7 @@
 /* The overview buttons and "← All tracks" swap places by fading, not popping.
    Hiding is quick; showing waits for a closing panel to finish fading first. */
 .map-actions,
+.map-start,
 .map-back-btn,
 .map-hint {
   transition:
@@ -403,6 +580,7 @@
     scale 160ms var(--ease-out);
 }
 .map-actions.is-hidden,
+.map-start.is-hidden,
 .map-back-btn.is-hidden,
 .map-hint.is-hidden {
   opacity: 0;
@@ -449,8 +627,9 @@
   font-size: 14px;
   color: var(--text);
   background: var(--btn-bg);
-  border: 1px solid var(--border);
+  border: 1px solid var(--field-border);
   border-radius: var(--radius-control);
+  box-shadow: var(--shadow-control);
   padding: 0 18px 0 44px; /* room for the magnifier */
   user-select: text;
   -webkit-user-select: text;
@@ -491,8 +670,9 @@
   padding: 10px 12px 12px;
   background: var(--popover-bg);
   color: var(--popover-text);
-  border: 1px solid var(--border);
+  border: var(--border-width) solid var(--border);
   border-radius: var(--radius-control);
+  box-shadow: var(--shadow-panel);
 }
 /* Opens upward out of the search box, so it grows from the bottom edge */
 .search-results {
@@ -558,7 +738,8 @@
   max-width: 100%;
   box-sizing: border-box;
   padding: 6px 14px; /* same as the tags in components/ui/styles.ts */
-  border: 1px solid var(--border);
+  border: var(--border-width) solid var(--border);
+  background: var(--chip-bg);
   border-radius: var(--radius-control);
   font-size: 14px;
   line-height: 1.25;
@@ -599,7 +780,7 @@
   background: var(--color-fg);
   color: var(--color-paper);
   padding: 5px 9px;
-  border-radius: 0;
+  border-radius: var(--radius-control);
   font-size: 12px;
   white-space: nowrap;
 }
@@ -671,8 +852,9 @@
   overscroll-behavior: contain;
   padding: 18px;
   background: var(--color-paper); /* opaque, like the sidebar, so the map doesn't show through */
-  border: 1px solid var(--border);
+  border: var(--border-width) solid var(--border);
   border-radius: var(--radius-control);
+  box-shadow: var(--shadow-panel);
   color: var(--text);
   user-select: text;
   -webkit-user-select: text;
@@ -732,7 +914,7 @@
 }
 /* Rows separated by thin lines instead of boxes */
 .map-list li + li {
-  border-top: 1px solid color-mix(in srgb, var(--border) 25%, transparent);
+  border-top: 1px solid var(--divider);
 }
 .map-list button {
   position: relative;
@@ -805,7 +987,7 @@
   min-height: 44px;
   box-sizing: border-box;
   padding: 0 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--field-border);
   border-radius: var(--radius-control);
   background: var(--color-paper);
   color: var(--text);
@@ -824,9 +1006,15 @@
   width: auto;
   min-height: 44px;
   padding: 0 12px;
-  border-color: var(--border);
   font-size: 13px;
   white-space: nowrap;
+}
+/* The light fill is for the sort that isn't picked; the picked one stays solid navy (rule above) */
+.map-list .map-list-sort button:not([aria-pressed="true"]) {
+  background: var(--chip-bg);
+}
+.map-list .map-list-sort button:not([aria-pressed="true"]):hover {
+  background: color-mix(in srgb, var(--color-ink) 14%, transparent);
 }
 .map-list .map-list-status {
   min-height: 0;
@@ -868,7 +1056,7 @@
   margin: 0 12px 8px;
   opacity: 0.85;
 }.is-compact .map-list {
-  top: calc(env(safe-area-inset-top, 0px) + 168px); /* below the switcher row, so List view can be turned off */
+  top: var(--content-top); /* below the switcher row, so List view can be turned off */
   bottom: calc(env(safe-area-inset-bottom, 0px) + 124px);
 }
 .label-short {
@@ -880,13 +1068,16 @@
    sidebar can squeeze the viz to half the screen. */
 .flower-map.is-compact {
   --edge-gap: 12px;
+  --start-top: calc(env(safe-area-inset-top, 0px) + 116px);
+  --switcher-top: calc(env(safe-area-inset-top, 0px) + 170px);
+  --content-top: calc(env(safe-area-inset-top, 0px) + 222px);
 }
 .is-compact .map-title {
   left: 16px;
 }
 .is-compact .map-views {
   left: 16px;
-  top: calc(env(safe-area-inset-top, 0px) + 116px); /* under the subtitle */
+  top: var(--switcher-top);
 }
 .is-compact .map-title b {
   font-size: 22px;
@@ -894,7 +1085,7 @@
 .is-compact .map-hint {
   left: 16px;
   right: 16px;
-  top: calc(env(safe-area-inset-top, 0px) + 168px); /* just below the map switcher */
+  top: var(--content-top); /* just below the map switcher */
   bottom: auto;
   margin-top: 0;
   max-width: none;
@@ -918,7 +1109,7 @@
 /* List view / My card: top right, at the end of the map switcher row, a little smaller to fit */
 .is-compact .map-controls {
   position: absolute;
-  top: calc(env(safe-area-inset-top, 0px) + 116px);
+  top: var(--switcher-top);
   right: 16px;
   gap: 6px;
 }
@@ -968,5 +1159,22 @@
     .flower-tooltip {
       scale: 1;
     }
+  }
+}
+
+/* Users who ask for more contrast get the navy outlines back on every button and panel */
+/* Sharp (2x and up) screens: half-pixel hairlines, which read as thinner than 1px */
+@media (min-resolution: 2dppx) {
+  .flower-map {
+    --border-width: 0.5px;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .flower-map {
+    --border: var(--color-ink);
+    --border-width: 1px;
+    --field-border: var(--color-ink);
+    --divider: color-mix(in srgb, var(--color-ink) 40%, transparent);
   }
 }

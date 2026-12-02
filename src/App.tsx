@@ -21,7 +21,7 @@ const NO_FILTER: SearchFilter = { contentId: null, contentTypeId: null };
 
 /** A closing panel is removed when its fade-out (.panel-leave in index.css) ends. This is only a
     fallback in case that never fires (e.g. transitions switched off), so it's longer than the fade. */
-const PANEL_EXIT_FALLBACK_MS = 300;
+const PANEL_EXIT_FALLBACK_MS = 400;
 
 /** Which view was showing (everyone, your people or your card), so it opens that way next time */
 const MAP_VIEW_KEY = "chi-map-view-mode";
@@ -218,7 +218,10 @@ export default function App() {
           fade), so the canvas resizes while the camera zooms out. The closing panel fades out
           on top of it. */}
       <div
-        className={`viz-pane relative w-full shrink-0 md:block md:h-full ${sidebarOpen ? "hidden" : "h-svh"} ${
+        // Phones: while a panel is open the map waits underneath it, then hides (see .viz-under in index.css)
+        className={`viz-pane relative h-svh w-full shrink-0 md:block md:h-full ${
+          sidebarOpen ? `viz-under ${panelClosing ? "" : "viz-away"}` : ""
+        } ${
           panelKey !== null ? "md:w-1/2" : ""
         }`}
       >
@@ -251,7 +254,7 @@ export default function App() {
         // key: a different panel (or a different track) remounts, so it animates in again
         <div
           key={visiblePanelKey}
-          className={`w-full md:h-full md:w-1/2 ${
+          className={`relative z-10 w-full md:h-full md:w-1/2 ${
             panelClosing ? "md:pointer-events-none md:absolute md:inset-y-0 md:right-0" : ""
           }`}
           // Remove the panel once its own fade-out is done (not a transition bubbling up from inside it)
