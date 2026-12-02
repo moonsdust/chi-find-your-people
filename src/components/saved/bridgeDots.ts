@@ -1,21 +1,18 @@
-// Pittsburgh bridges drawn as dot grids, for the people cards on the "My people" map.
-// Each bridge is a set of line segments in a 120 x 64 box. Every grid dot is sized by how close
-// it is to the bridge: full size on it, then fading out around it. The river under the bridge
-// ripples over time (`t`, in seconds) on the current card.
+// Pittsburgh bridges as dot grids for the people cards. Each bridge is a set of segments in a
+// 120 x 64 box. Dots shrink with distance from the bridge, and the river under it ripples over
+// time (`t`, in seconds) on the current card.
 
 type Seg = [number, number, number, number];
 
 export const BRIDGE_BOX = { w: 120, h: 64 };
 const SPACING = 2.6;
-/** Largest dot radius; dots smaller than MIN_R aren't drawn */
+// Dots smaller than MIN_R aren't drawn
 const MAX_R = 1.2;
 const MIN_R = 0.3;
-/** Distance that counts as "on" the bridge */
 const ON = 1.35;
-/** Rows below this y are the river */
 const RIVER_Y = 54;
 
-/** A curve y = f(x) from x0 to x1 as short segments */
+// Curve y = f(x) from x0 to x1, as short segments
 function curve(x0: number, x1: number, f: (x: number) => number, steps = 24): Seg[] {
   const out: Seg[] = [];
   for (let i = 0; i < steps; i++) {
@@ -26,35 +23,31 @@ function curve(x0: number, x1: number, f: (x: number) => number, steps = 24): Se
   return out;
 }
 
-/** Vertical lines every `step` from x0 to x1, from y = top(x) down to y = bottom(x) */
+// Vertical lines every `step` from x0 to x1, from top(x) down to bottom(x)
 function verticals(x0: number, x1: number, step: number, top: (x: number) => number, bottom: (x: number) => number): Seg[] {
   const out: Seg[] = [];
   for (let x = x0; x <= x1 + 0.01; x += step) out.push([x, top(x), x, bottom(x)]);
   return out;
 }
 
-/** A pier: two vertical lines close together */
 const pier = (x: number, y0: number, y1: number): Seg[] => [
   [x - 1.3, y0, x - 1.3, y1],
   [x + 1.3, y0, x + 1.3, y1],
 ];
 
-/**
- * A bridge's shape. `height` scales how tall it stands (about 0.75 to 1.25) and `spacing` is the
- * gap between hangers or truss panels (about 4 to 9). The people cards use the defaults; "My card"
- * picks random ones (see randomBridge).
- */
+// `height` scales the bridge (about 0.75 to 1.25) and `spacing` is the gap between hangers or
+// truss panels (about 4 to 9). People cards use the defaults; "My card" randomises them.
 export interface BridgeDesign {
-  /** 0 suspension, 1 tied arch, 2 truss */
+  // 0 suspension, 1 tied arch, 2 truss
   type: number;
   height: number;
   spacing: number;
 }
 
-/** Roberto Clemente Bridge (one of the Three Sisters): self-anchored suspension bridge */
+// Roberto Clemente Bridge (one of the Three Sisters): a self anchored suspension bridge
 function suspension(height = 1, spacing = 5): Seg[] {
   const top = 44 - 32 * height; // tower tops
-  const sag = 26 * Math.min(1, height); // how far the main cable dips
+  const sag = 26 * Math.min(1, height); // main cable dip
   const cable = (x: number) => top + sag - sag * ((x - 60) / 26) ** 2;
   const sideL = (x: number) => top + (42 - top) * ((34 - x) / 30) ** 1.6;
   const sideR = (x: number) => top + (42 - top) * ((x - 86) / 30) ** 1.6;
@@ -72,7 +65,7 @@ function suspension(height = 1, spacing = 5): Seg[] {
   ];
 }
 
-/** West End Bridge: a single tied arch over the river */
+// West End Bridge: a single tied arch
 function tiedArch(height = 1, spacing = 6): Seg[] {
   const rise = 32 * height;
   const arch = (x: number) => 42 - rise * (1 - ((x - 60) / 48) ** 2);
@@ -88,7 +81,7 @@ function tiedArch(height = 1, spacing = 6): Seg[] {
   ];
 }
 
-/** Hot Metal Bridge: steel truss spans on stone piers */
+// Hot Metal Bridge: steel truss spans on stone piers
 function truss(height = 1, spacing = 8): Seg[] {
   const top = 40 - 16 * height;
   const panels = Math.max(6, Math.round(96 / spacing));
@@ -123,8 +116,7 @@ export const BRIDGES = [
   { name: "Hot Metal Bridge" },
 ];
 
-/** A random bridge for "My card": any of the three kinds, a little taller or shorter, with
-    hangers or panels closer together or further apart */
+// Random bridge for "My card": any kind, with a little variation in height and spacing
 export function randomBridge(): BridgeDesign {
   return {
     type: Math.floor(Math.random() * BUILDERS.length),
@@ -133,7 +125,7 @@ export function randomBridge(): BridgeDesign {
   };
 }
 
-/** Every grid point with its distance to the bridge, worked out once per design */
+// Each grid point's distance to the bridge, computed once per design
 type Cell = { x: number; y: number; d: number };
 const cache = new Map<string, Cell[]>();
 function cells(design: BridgeDesign): Cell[] {
@@ -152,13 +144,13 @@ function cells(design: BridgeDesign): Cell[] {
   return out;
 }
 
-/** A bridge design at time t, as one SVG path of circles */
+// Bridge design at time t as one SVG path of circles
 export function bridgePathFor(design: BridgeDesign, t = 0): string {
   let path = "";
   for (const { x, y, d } of cells(design)) {
-    // on the bridge: full size; around it: a soft fade
+    // Full size on the bridge, fading around it
     let v = d < ON ? 1 : 0.45 * Math.exp(-(d - ON) / 2.2);
-    // the river: rows of small dots that ripple
+    // River: rows of small rippling dots
     if (y > RIVER_Y) v = Math.max(v, 0.32 + 0.2 * Math.sin(x * 0.22 - t * 2.2 + y * 0.6));
     const r = MAX_R * Math.min(1, v) ** 1.2;
     if (r < MIN_R) continue;
@@ -167,6 +159,6 @@ export function bridgePathFor(design: BridgeDesign, t = 0): string {
   return path;
 }
 
-/** The people cards' bridge i (wraps around the list), in its usual shape */
+// Bridge i for the people cards (wraps around), in its default shape
 export const bridgePath = (i: number, t = 0) =>
   bridgePathFor({ type: i % BRIDGES.length, height: 1, spacing: [5, 6, 8][i % BRIDGES.length] }, t);

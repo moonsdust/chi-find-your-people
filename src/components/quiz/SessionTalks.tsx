@@ -1,6 +1,4 @@
-// The talks listed under a session in "Plan my schedule" and "My schedule": the first few
-// on the card, the rest in a "Show more" dropdown. Each talk has an "Add" button unless
-// its whole session is already in your schedule.
+// Talks under a session: the first few on the card, the rest in a "Show more" dropdown
 import { Fragment, useState } from "react";
 import { plural } from "../../utils/programme";
 import type { PlannedSession } from "../../utils/schedule";
@@ -10,21 +8,21 @@ import { SaveButton } from "../ui/SaveButton";
 import { btnSecondary, focusRing } from "../ui/styles";
 import { TalkDetails } from "./QuizFrame";
 
-/** Talks listed per session (big poster sessions can have 90+); "Show more" adds another batch. */
+// Big poster sessions can have 90+ talks
 const TALK_LIMIT = 20;
 const SHOWN_ON_CARD = 3;
 
-/** "Add" button for one talk; hidden when its whole session is already saved. */
+// Hidden when the whole session is already saved
 function talkAction(saved: SavedSchedule, s: PlannedSession, t: { id: number; title: string }) {
   if (isSessionSaved(saved, s.id)) return undefined;
   return <SaveButton saved={isTalkSaved(saved, t.id, s.id)} name={t.title} onToggle={() => toggleTalk(t.id, s.id, t.title)} />;
 }
 
-/** "Show N more talks" dropdown: matching talks first (best first), then the rest of the session. */
+// Matching talks first (best first), then the rest of the session
 function MoreTalks({ session: s, where, saved }: { session: PlannedSession; where: string; saved: SavedSchedule }) {
   const [limit, setLimit] = useState(TALK_LIMIT);
   const all = [...s.matches.map((t) => ({ t, match: true })), ...s.others.map((t) => ({ t, match: false }))];
-  // The card already shows up to SHOWN_ON_CARD matching talks; the dropdown starts after those
+  // The card already shows up to SHOWN_ON_CARD matches; the dropdown starts after those
   const onCard = Math.min(SHOWN_ON_CARD, s.matches.length);
   const rest = all.slice(onCard, limit);
   const hidden = all.length - Math.max(limit, onCard);
@@ -70,7 +68,7 @@ export function SessionTalks({ session: s, where, saved }: { session: PlannedSes
           ))}
         </ul>
       )}
-      {/* the rest of the session's talks, closed by default, capped at TALK_LIMIT */}
+      {/* Closed by default, capped at TALK_LIMIT */}
       <MoreTalks session={s} where={where} saved={saved} />
     </>
   );

@@ -1,15 +1,14 @@
-// Saves "My card" as a PNG, drawn on a canvas to look like the card on screen. The colours and font
-// are read from the card preview itself, so the image always matches what the person sees.
+// Saves "My card" as a PNG. Colours and font are read from the preview, so the image matches it.
 import { BRIDGE_BOX, bridgePathFor } from "../components/saved/bridgeDots";
 import type { MyCard } from "./myCard";
 import { linkLabel } from "./myCard";
 
-/** Card size in CSS px (as on screen) and how many image pixels per CSS px */
+// Card size in CSS px, and image pixels per CSS px
 const CARD = { w: 272, h: 440, radius: 22, padX: 18, padTop: 16, padBottom: 18 };
 const SCALE = 3;
 const ART_H = 130;
 
-/** Split text into lines that fit `max` px wide; the last allowed line ends with "…" if cut */
+// The last allowed line ends with "…" when cut
 function wrap(ctx: CanvasRenderingContext2D, text: string, max: number, maxLines: number): string[] {
   const words = text.split(/\s+/).filter(Boolean);
   const lines: string[] = [];
@@ -31,10 +30,7 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, max: number, maxLines
   return kept;
 }
 
-/**
- * `preview` is the on-screen card (the .pcard element), used for its colours and font.
- * `topics` are the labels of the chosen topics.
- */
+// `preview` is the on screen .pcard, read for its colours and font
 export async function cardToPng(preview: HTMLElement, card: MyCard, topics: string[]): Promise<Blob> {
   const face = preview.querySelector<HTMLElement>(".pface") ?? preview;
   const style = getComputedStyle(face);
@@ -46,7 +42,6 @@ export async function cardToPng(preview: HTMLElement, card: MyCard, topics: stri
   try {
     await Promise.all([document.fonts.load(`400 14px ${font}`), document.fonts.load(`600 14px ${font}`)]);
   } catch {
-    // a fallback font is used
   }
 
   const canvas = document.createElement("canvas");
@@ -63,13 +58,11 @@ export async function cardToPng(preview: HTMLElement, card: MyCard, topics: stri
     ctx.globalAlpha = 1;
   };
 
-  // card
   ctx.fillStyle = bg;
   ctx.beginPath();
   ctx.roundRect(0, 0, CARD.w, CARD.h, CARD.radius);
   ctx.fill();
 
-  // bridge, fitted into the picture area
   const fit = Math.min(inner / BRIDGE_BOX.w, ART_H / BRIDGE_BOX.h);
   ctx.save();
   ctx.translate(CARD.padX + (inner - BRIDGE_BOX.w * fit) / 2, CARD.padTop + (ART_H - BRIDGE_BOX.h * fit) / 2);
@@ -78,7 +71,6 @@ export async function cardToPng(preview: HTMLElement, card: MyCard, topics: stri
   ctx.fill(new Path2D(bridgePathFor(card.bridge)));
   ctx.restore();
 
-  // "CHI 2027" badge in the picture's corner
   ctx.font = `600 11px ${font}`;
   const badge = "CHI 2027";
   const bw = ctx.measureText(badge).width + 16;
@@ -88,7 +80,6 @@ export async function cardToPng(preview: HTMLElement, card: MyCard, topics: stri
   ctx.fill();
   text(badge, CARD.padX + inner - bw, CARD.padTop + 22, 11, 600);
 
-  // words
   let y = CARD.padTop + ART_H + 16;
   text("Hi, I’m", CARD.padX, y + 12, 13, 600, 0.75);
   y += 20;
@@ -114,7 +105,7 @@ export async function cardToPng(preview: HTMLElement, card: MyCard, topics: stri
     }
   }
 
-  // topics, as pills that wrap onto more rows
+  // Topic pills wrap onto more rows
   if (topics.length) {
     y += 10;
     ctx.font = `600 12px ${font}`;
@@ -139,7 +130,6 @@ export async function cardToPng(preview: HTMLElement, card: MyCard, topics: stri
     }
   }
 
-  // link, at the foot of the card
   const link = linkLabel(card.link);
   if (link) {
     ctx.font = `600 13px ${font}`;

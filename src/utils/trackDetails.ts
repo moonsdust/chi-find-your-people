@@ -1,5 +1,4 @@
-// Gathers everything the sidebar shows for one track (flower):
-// its sessions, in time order, with the papers / talks inside each one.
+// Sessions of one track in time order, with their talks, for the sidebar
 import type { ID, ProgrammeData } from "../types/programmeData";
 import { authorNames, lookups, roomName, trackLabel } from "./programme";
 import { getContentTypeColor } from "./contentTypeColor";
@@ -21,9 +20,9 @@ export interface DetailSession {
   roomId: ID;
   room: string;
   description?: string;
-  /* in milliseconds */
+  // ms
   startDate?: number;
-  /* in milliseconds */
+  // ms
   endDate?: number;
   contents: DetailContent[];
 }
@@ -39,7 +38,6 @@ export function getTrackDetails(programme: ProgrammeData, trackId: ID): TrackDet
   const track = programme.tracks.find((t) => t.id === trackId);
   if (!track) return null;
 
-  // Lookup tables so we don't search the arrays over and over
   const L = lookups(programme);
   const { slots, types, contents } = L;
 
@@ -84,7 +82,7 @@ export function getTrackDetails(programme: ProgrammeData, trackId: ID): TrackDet
     });
   }
 
-  // Earliest first; sessions without a time slot go last
+  // Sessions without a time slot go last
   sessions.sort(
     (a, b) =>
       (a.startDate ?? Infinity) - (b.startDate ?? Infinity) || a.name.localeCompare(b.name),
@@ -98,14 +96,12 @@ export function getTrackDetails(programme: ProgrammeData, trackId: ID): TrackDet
   };
 }
 
-/** The programme's timestamps already hold the conference's local clock time
-    (e.g. the CHI 2026 opening plenary is stored as 08:30 "UTC" and is at 08:30 in
-    Barcelona), so they are shown exactly as stored: read as UTC, no conversion. */
+// Timestamps already hold the local conference time (e.g. a 08:30 plenary in Barcelona is
+// stored as 08:30 "UTC"), so they're read as UTC with no conversion.
 function conferenceZone(_programme: ProgrammeData): { timeZone: string; shift: number } {
   return { timeZone: "UTC", shift: 0 };
 }
 
-/** Format a timestamp (ms) in the conference's local time. */
 export function formatInConferenceTz(
   programme: ProgrammeData,
   ms: number,
@@ -113,29 +109,28 @@ export function formatInConferenceTz(
   locale?: string,
 ): string {
   const { timeZone, shift } = conferenceZone(programme);
-  // 24-hour clock, as in the data and the official programme (13:15, not 1:15 PM)
+  // 24 hour clock, as in the official programme
   const clock: Intl.DateTimeFormatOptions = opts.hour ? { hourCycle: "h23" } : {};
   return new Intl.DateTimeFormat(locale, { ...opts, ...clock, timeZone }).format(ms + shift);
 }
 
-/** "Mon, Apr 13" */
+// e.g. "Mon, Apr 13"
 export function formatShortDay(programme: ProgrammeData, ms: number): string {
   return formatInConferenceTz(programme, ms, { weekday: "short", day: "numeric", month: "short" });
 }
 
-/** "11:15–12:45" */
+// e.g. "11:15–12:45"
 export function formatTimeRange(programme: ProgrammeData, start: number, end?: number): string {
   const clock = (ms: number) => formatInConferenceTz(programme, ms, { hour: "2-digit", minute: "2-digit" });
   return end == null ? clock(start) : `${clock(start)}–${clock(end)}`;
 }
 
-/** Award codes in the data, shown as readable names. */
 const AWARDS: Record<string, string> = {
   HONORABLE_MENTION: "Honourable Mention",
   BEST_PAPER: "Best Paper",
 };
 
-/** "HONORABLE_MENTION" -> "Honourable Mention". Unknown codes: "SOME_AWARD" -> "Some Award". */
+// e.g. "HONORABLE_MENTION" to "Honourable Mention"; unknown codes are title cased
 export function awardLabel(code?: string): string | undefined {
   if (!code) return undefined;
   return (

@@ -1,9 +1,5 @@
-// List view: the map's topics as a plain list of buttons that do exactly what clicking a flower does.
-//
-// To make 40 topics quick to get through with a keyboard or screen reader: a filter box, a sort
-// (most people first, like the map, or A-Z), and the count in the heading. After "Find people like
-// me", topics with your matches come first. Each topic can be previewed in place (its busiest
-// presenters, and the topic it shares the most people with) before opening it.
+// List view: the map's topics as buttons that act like the flowers. A filter, a sort and the
+// count in the heading make 40 topics quick to scan with a keyboard or screen reader.
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, Ref } from "react";
 import type { ID } from "../../types/programmeData";
@@ -13,10 +9,9 @@ import { peopleCount, plural } from "../../utils/programme";
 import { flowerTint } from "./flowerScene";
 
 type Sort = "size" | "az";
-/** Presenters shown in a topic's preview */
 const PREVIEW_PEOPLE = 3;
 
-/** "#3f5f98" -> [hue 0-1, saturation 0-1, lightness 0-1] */
+// e.g. "#3f5f98" to [hue, saturation, lightness], each 0 to 1
 function hexToHsl(hex: string): [number, number, number] {
   const n = parseInt(hex.replace("#", ""), 16);
   const r = ((n >> 16) & 255) / 255,
@@ -32,7 +27,7 @@ function hexToHsl(hex: string): [number, number, number] {
   return [h / 6, s, l];
 }
 
-/** For each topic, the other topic it shares the most people with (and how many), or null */
+// Other topic sharing the most people with each topic (and the count), or null
 function closestTopics(topics: TopicFlower[]) {
   const topicsOf = new Map<ID, number[]>();
   topics.forEach((t, i) =>
@@ -70,11 +65,10 @@ export function MapList({
   onShowAll,
 }: {
   topics: TopicFlower[];
-  /** The open topic, or -1 */
+  // -1 for none
   focusIndex: number;
-  /** The open topic's people are in the topic panel */
   topicPanelOpen: boolean;
-  /** Per topic, the positions of your matches among its people */
+  // Positions of matches among each topic's people
   matchedTips: number[][];
   headingRef: Ref<HTMLHeadingElement>;
   onOpenTopic: (index: number) => void;
@@ -86,7 +80,7 @@ export function MapList({
   const navRef = useRef<HTMLElement>(null);
   const open = focusIndex >= 0 ? topics[focusIndex] : undefined;
 
-  // Each topic's shade of blue, the same as its flower (from the map's base blue in App.css)
+  // Same shade as each flower (from the base blue in App.css)
   const [baseBlue, setBaseBlue] = useState("#3f5f98");
   useLayoutEffect(() => {
     const v = navRef.current && getComputedStyle(navRef.current).getPropertyValue("--scene-blue-mid").trim();
@@ -105,7 +99,7 @@ export function MapList({
   const closest = useMemo(() => closestTopics(topics), [topics]);
   const maxPeople = Math.max(1, ...topics.map((t) => t.people.length));
 
-  // Filter: topic names; typos are fine
+  // Fuzzy, so typos match
   const q = query.trim();
   const topicIndex = useMemo(() => new FuzzyIndex(topics.map((t) => [{ text: t.label, weight: 3 }])), [topics]);
 
@@ -121,13 +115,12 @@ export function MapList({
         : topics[a].label.localeCompare(topics[b].label),
     );
   }, [topics, q, sort, topicIndex]);
-  // After "Find people like me": topics with your matches get their own group at the top, in the
-  // chosen sort. Not when every topic has matches (e.g. the "My people" map): one group says nothing.
+  // Topics with matches get their own group at the top, unless every topic has matches (e.g. the
+  // "My people" map), where a group would say nothing
   const hasMatches = (i: number) => (matchedTips[i]?.length ?? 0) > 0;
   const grouped = topics.some((_, i) => hasMatches(i)) && !topics.every((_, i) => hasMatches(i));
   const yours = grouped ? topicOrder.filter(hasMatches) : [];
   const rest = grouped ? topicOrder.filter((i) => !hasMatches(i)) : topicOrder;
-
 
   const shownCount = topicOrder.length;
   const totalCount = topics.length;
@@ -154,7 +147,7 @@ export function MapList({
               {matches > 0 && `, ${matches} of your matches`}
             </span>
             <span className="sr-only">{i === focusIndex ? ", open; choose to close" : ", opens its people"}</span>
-            {/* the map's "bigger flower = more people", in the flower's own blue */}
+            {/* Bar length shows people count, in the flower's own blue */}
             <span
               className="map-list-bar"
               aria-hidden="true"

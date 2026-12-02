@@ -1,7 +1,4 @@
-// "My card", drawn as a card like the people deck's: the front (bridge, name, affiliation, interest,
-// topics, link)
-// and the back (what to show someone who asks "how do I find you?"). Used by the editor's preview
-// and by the full-screen "Show my card".
+// "My card" as a people deck card. Used by the editor preview and "Show my card".
 import { useEffect, useMemo, useState } from "react";
 import type { Ref } from "react";
 import type { MyCard } from "../../utils/myCard";
@@ -10,7 +7,6 @@ import { BRIDGE_BOX, BRIDGES, bridgePathFor, type BridgeDesign } from "../saved/
 
 const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
-/** The card's bridge, with the river rippling */
 export function BridgeArt({ design }: { design: BridgeDesign }) {
   const [t, setT] = useState(0);
   useEffect(() => {
@@ -35,7 +31,7 @@ function LinkIcon() {
   );
 }
 
-/** "linkedin.com/in/ana" -> "https://linkedin.com/in/ana", for opening it */
+// e.g. "linkedin.com/in/ana" to "https://linkedin.com/in/ana"
 const linkHref = (link: string) => (/^https?:\/\//i.test(link.trim()) ? link.trim() : `https://${linkLabel(link)}`);
 
 export function MyCardView({
@@ -47,11 +43,9 @@ export function MyCardView({
   ref,
 }: {
   card: MyCard;
-  /** Labels of the chosen topics */
   topics: string[];
-  /** The link as shown ("linkedin.com/in/ana"), or "" for none */
+  // Display form, e.g. "linkedin.com/in/ana", or "" for none
   link: string;
-  /** Show the back */
   flipped?: boolean;
   className?: string;
   ref?: Ref<HTMLDivElement>;
@@ -89,11 +83,11 @@ export function MyCardView({
               </span>
             )}
           </div>
-          {/* not shown: lets the saved image read this card's soft colour */}
+          {/* Hidden; lets the saved image read the card's soft colour */}
           <span className="pcard-tint-probe" hidden />
         </div>
 
-        {/* back: how to find them, in big type, for showing someone */}
+        {/* Back: contact details in big type, for showing someone */}
         <div className="pface pface-back mycard-back" inert={!flipped}>
           <p className="pcard-q">
             {name || "Your name"}

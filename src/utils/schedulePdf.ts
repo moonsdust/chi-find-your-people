@@ -1,31 +1,25 @@
-// Saves the personal schedule, or the list of saved people, as an A4 PDF in the app's colours
-// and font.
-//
-// Each page is drawn on a canvas (so names and titles in any script render in the app's font),
-// then the pages are wrapped in a minimal PDF written here (no PDF library).
-// Pages break between sessions, never through the middle of one (unless a single session is
-// taller than a whole page). The text isn't selectable; "Copy text" covers that.
+// Saves the schedule or saved people as an A4 PDF. Pages are drawn on a canvas so any script
+// renders in the app font, then wrapped in a minimal PDF (no library). Pages break between
+// sessions unless one is taller than a page. Text isn't selectable; "Copy text" covers that.
 import { cssVar, resolveColor } from "./cssVars";
 import type { SavedPerson } from "./savedPeople";
 import type { PlannedDay } from "./schedule";
 
-/* ---------- page and drawing sizes (canvas px; the layout is 1080px wide) ---------- */
+// Canvas px; the layout is 1080px wide
 const W = 1080;
 const PAD = 64;
 const CARD_PAD = 32;
-/** A4 in PDF points */
 const A4 = { w: 595.28, h: 841.89 };
-/** One page's height in layout px, at the same width-to-height ratio as A4 */
+// Page height in layout px, at A4 proportions
 const PAGE_H = Math.round((W * A4.h) / A4.w);
-/** Pixel density of the page images: 1.25 x 1080px across A4 is about 165 dpi */
+// 1.25 x 1080px across A4 is about 165 dpi
 const RENDER_SCALE = 1.25;
 const JPEG_QUALITY = 0.82;
-/** Talks listed under each session */
 const TALKS_PER_SESSION = 5;
-/** Space kept for the page number at the bottom of every page */
+// Room for the page number
 const FOOTER = 48;
 
-/** Colours and font come from the CSS theme (index.css), read when the PDF is made. */
+// Read from the CSS theme when the PDF is made
 function theme() {
   return {
     bgTop: cssVar("--color-paper-dim"),
@@ -39,7 +33,6 @@ function theme() {
 }
 type Theme = ReturnType<typeof theme>;
 
-/** Split text into lines that fit `max` pixels wide. */
 function wrap(ctx: CanvasRenderingContext2D, text: string, max: number): string[] {
   const lines: string[] = [];
   let line = "";
@@ -50,7 +43,7 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, max: number): string[
       continue;
     }
     if (line) lines.push(line);
-    // a single word wider than the line: break it up
+    // A word wider than the line is broken up
     let w = word;
     while (ctx.measureText(w).width > max) {
       let n = w.length;
@@ -64,34 +57,28 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, max: number): string[
   return lines;
 }
 
-
-/** Writes a line of text (wrapped) at the current position and moves down. */
 type TextFn = (s: string, x: number, size: number, weight: number, color: string, max: number, lh?: number) => void;
 
-/** What a document's content gets to lay itself out with (see layout()). */
+// Helpers passed to content (see layout())
 interface Writer {
   text: TextFn;
-  /** Move down by px */
   gap: (px: number) => void;
-  /** A section heading (e.g. the day); a page may start here, and it stays with the card after it */
+  // A page may start here, and it stays with the next card
   heading: (label: string) => void;
-  /** A card: white box with a navy outline, sized to what `body` writes. Pages break between cards. */
+  // Sized to what `body` writes. Pages break between cards.
   card: (body: (c: CardWriter) => void) => void;
 }
 interface CardWriter {
   text: TextFn;
   gap: (px: number) => void;
-  /** Left edge and width for text inside the card */
   x: number;
   max: number;
-  /** One talk: a square in its type's colour, "Title (Type)", and optionally where and when */
+  // A square in the type's colour, "Title (Type)", and optionally where and when
   talk: (t: { title: string; typeName: string; color: string }, where?: string) => void;
 }
 
-/**
- * Lays the document out as one long column; draws only when `draw` is true. Returns the total
- * height and the places a page may break (before headings, and between cards).
- */
+// Lays out one long column, drawing only when `draw` is true. Returns the height and the
+// places a page may break (before headings and between cards).
 function layout(ctx: CanvasRenderingContext2D, C: Theme, title: string, subtitle: string, content: (w: Writer) => void, draw: boolean) {
   let y = PAD;
   const breaks: number[] = [];
@@ -110,7 +97,6 @@ function layout(ctx: CanvasRenderingContext2D, C: Theme, title: string, subtitle
     y += px;
   };
 
-  // header
   text(title, PAD, 60, 600, C.fg, inner, 1.2);
   y += 8;
   text(subtitle, PAD, 26, 400, C.mute, inner);
@@ -139,12 +125,12 @@ function layout(ctx: CanvasRenderingContext2D, C: Theme, title: string, subtitle
       text(`${t.title} (${t.typeName})`, x + 28, 24, 400, C.fg, max - 28);
       if (where) text(where, x + 28, 20, 400, C.mute, max - 28);
       if (draw) {
-        ctx.fillStyle = resolveColor(t.color); // may be a var(--color-type-n)
+        ctx.fillStyle = resolveColor(t.color); // may be a `var(--color-type-n)`
         ctx.fillRect(x, start + 10, 14, 14);
       }
       y += 6;
     };
-    // measure the card first, then paint its background, then its text
+    // Measure the card first, then paint its background and text
     const run = (paint: boolean) => {
       const was = draw;
       draw = paint;
@@ -173,7 +159,6 @@ function layout(ctx: CanvasRenderingContext2D, C: Theme, title: string, subtitle
   return { height: y + PAD - 22, breaks };
 }
 
-/** The saved schedule: a heading per day, a card per session. */
 const scheduleContent =
   (C: Theme, days: PlannedDay[]) =>
   ({ heading, card, gap }: Writer) => {
@@ -199,7 +184,6 @@ const scheduleContent =
     }
   };
 
-/** The saved people: a card per person, with what you have in common and every talk they give. */
 const peopleContent =
   (C: Theme, people: SavedPerson[]) =>
   ({ card }: Writer) => {
@@ -217,16 +201,16 @@ const peopleContent =
     }
   };
 
-/** Where each page starts and ends in the long column, breaking at the latest safe place that fits. */
+// Breaks each page at the latest safe place that fits
 function paginate(height: number, breaks: number[]) {
   const pages: { start: number; end: number; offset: number }[] = [];
   let start = 0;
   while (start < height) {
-    const offset = pages.length === 0 ? 0 : PAD; // later pages get a top margin (the first has the layout's own)
+    const offset = pages.length === 0 ? 0 : PAD; // later pages get a top margin
     const room = PAGE_H - offset - FOOTER;
     let end = start + room;
     if (end < height) {
-      // latest break that fits, as long as it doesn't leave the page mostly empty
+      // Latest fitting break, unless it leaves the page mostly empty
       const fit = breaks.filter((b) => b > start + room * 0.3 && b <= start + room);
       if (fit.length) end = fit[fit.length - 1];
     } else {
@@ -247,14 +231,14 @@ const canvasToJpeg = (canvas: HTMLCanvasElement) =>
     ),
   );
 
-/** "My CHI schedule" -> <FEFF...> (UTF-16 hex), so any title is valid PDF text */
+// Title as `UTF-16` hex, so any title is valid PDF text
 function pdfText(s: string) {
   let hex = "FEFF";
   for (let i = 0; i < s.length; i++) hex += s.charCodeAt(i).toString(16).padStart(4, "0");
   return `<${hex}>`;
 }
 
-/** A minimal PDF: one full-page JPEG per page. */
+// One full page JPEG per page
 function buildPdf(pages: { jpeg: Uint8Array; w: number; h: number }[], title: string): Blob {
   const enc = new TextEncoder();
   const parts: Uint8Array[] = [];
@@ -272,7 +256,7 @@ function buildPdf(pages: { jpeg: Uint8Array; w: number; h: number }[], title: st
     push("\nendobj\n");
   };
 
-  // object numbers: 1 catalog, 2 page tree, 3 info, then 3 per page (page, image, drawing)
+  // Objects: 1 catalog, 2 page tree, 3 info, then 3 per page (page, image, drawing)
   const pageObj = (i: number) => 4 + i * 3;
   push("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
   object(1, () => push("<< /Type /Catalog /Pages 2 0 R >>"));
@@ -300,15 +284,12 @@ function buildPdf(pages: { jpeg: Uint8Array; w: number; h: number }[], title: st
   return new Blob(parts as BlobPart[], { type: "application/pdf" });
 }
 
-
-/** Draws the pages and wraps them in a PDF. */
 async function renderPdf(title: string, subtitle: string, content: (w: Writer) => void): Promise<Blob> {
   const C = theme();
-  // make sure the web font is ready, or the canvas falls back to a system font
+  // Wait for the web font, or the canvas falls back to a system font
   try {
     await Promise.all([document.fonts.load(`400 24px ${C.font}`), document.fonts.load(`600 24px ${C.font}`)]);
   } catch {
-    // fine, a fallback font is used
   }
 
   const measure = document.createElement("canvas").getContext("2d")!;
@@ -329,7 +310,7 @@ async function renderPdf(title: string, subtitle: string, content: (w: Writer) =
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, PAGE_H);
 
-    // this page's slice of the long column, clipped so the next card doesn't peek in
+    // Clip to this page's slice so the next card doesn't peek in
     ctx.save();
     ctx.beginPath();
     ctx.rect(0, p.offset, W, p.end - p.start);

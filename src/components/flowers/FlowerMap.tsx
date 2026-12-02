@@ -34,11 +34,11 @@ import { PeopleCarousel } from "../saved/PeopleCarousel";
 import { MapList } from "./MapList";
 import MyCardBuilder from "../card/MyCardBuilder";
 
-/** Remembers whether someone prefers List view, so it opens that way next time */
+// Remembers whether List view was on, so it opens that way next time
 const VIEW_KEY = "chi-map-view";
-/** Set once the first-visit welcome has been closed, so it only shows once */
+// Set once the welcome is closed, so it only shows on the first visit
 const WELCOME_KEY = "chi-welcome-seen-v1";
-/** Topics that always show their name on the map (the biggest ones); fewer on small screens */
+// Topics that always show their name on the map (the biggest). Fewer on small screens.
 const NAMED_TOPICS = { wide: 8, compact: 5 };
 import {
   createFlowerScene,
@@ -46,48 +46,38 @@ import {
   type FlowerScene,
 } from "./flowerScene";
 
-/** Lets the parent (e.g. the topic panel) drive the scene. */
 export interface FlowerMapControls {
   showAll(): void;
-  /** Open a flower (topic) by its index */
   openFlower(index: number): void;
 }
 
 export interface FlowerMapProps {
   controlsRef?: Ref<FlowerMapControls>;
-  /** Shows a "Plan my schedule" button in the overview */
   onOpenQuiz?: () => void;
-  /** Shows a "My schedule" button in the overview */
   onOpenSaved?: () => void;
-  /** How many talks/sessions are in "My schedule", shown on its button */
   savedCount?: number;
-  /** Shows a "Find people like me" button in the overview */
   onOpenPeople?: () => void;
-  /** The panel currently open, so its own button isn't shown (e.g. no "Plan my schedule" while on it) */
+  // Open panel, so its own button is hidden
   activePanel?: string | null;
-  /** Your matches from "Find people like me": List view and the flower tooltip count them per topic */
+  // Matches from "Find people like me". List view and the tooltip count them per topic.
   matchedIds?: ReadonlySet<ID>;
-  /** Shows an "About" button next to the view controls */
   onOpenAbout?: () => void;
-  /** Which map this is: everyone, or your saved people as cards (shows a switcher) */
+  // Current map: everyone, or saved people as cards. Shows a switcher.
   mapView?: MapView;
   onMapViewChange?: (view: MapView) => void;
-  /** How many people you've saved, shown on the switcher */
   myCounts?: { people: number };
-  /** Research topics, one flower each; bigger flowers have more people */
   topics?: TopicFlower[];
-  /** Tracks, for search (they open their details panel; they aren't drawn) */
+  // Tracks, for search. They open a details panel and aren't drawn.
   tracks?: Track[];
   programme?: ProgrammeData | null;
   onFocusChange?: (index: number) => void;
-  /** A person was picked in search (their topic opens, and its panel scrolls to them), or null */
+  // Person picked in search, or null. Their topic opens and its panel scrolls to them.
   onPersonSelect?: (personId: ID | null) => void;
-  /** Open a track's details from search, optionally filtered to one talk or session type */
   onOpenTrack?: (
     trackIndex: number,
     filter?: { contentId: number | null; contentTypeId: number | null },
   ) => void;
-  /** Enter in the search box (without picking a suggestion): open the results page for this text */
+  // Enter in the search box with no suggestion picked: open the results page
   onSearchSubmit?: (query: string) => void;
   title?: string;
   subtitle?: string;
@@ -96,14 +86,11 @@ export interface FlowerMapProps {
 
 interface SearchOption {
   kind: "topic" | "person" | "track" | "talk";
-  /** which flower (topic) it opens, or -1 */
   topicIndex: number;
-  /** which tip (person) on that flower, or -1 */
   tipIndex: number;
-  /** which track's details it opens (tracks and talks), or -1 */
   trackIndex: number;
   label: string;
-  /** text the search matches against, with how much each part counts */
+  // Text that search matches, with a weight for each part
   fields: Field[];
   meta: string;
   color?: string;
@@ -111,10 +98,10 @@ interface SearchOption {
   contentTypeId?: number;
 }
 
-/** "CHI 2026 Posters" -> "Posters", to keep the search tags short */
+// Shortens "CHI 2026 Posters" to "Posters" for search tags
 const shortTrack = (name: string) => name.replace(/^CHI \d{4}\s+/, "");
 
-/** Search results are shown as tags, in these groups; each group is capped so nothing needs scrolling. */
+// Search tag groups. Each group is capped so nothing needs scrolling.
 const SEARCH_SECTIONS: {
   kind: SearchOption["kind"];
   title: string;
@@ -135,10 +122,9 @@ const toFlowerData = (topics: TopicFlower[]): FlowerData[] =>
 
 const NO_MATCHES: ReadonlySet<ID> = new Set();
 
-/** How long a map switch waits before building the new map: the switcher's slide (280ms in App.css) plus a frame */
+// Delay before building a new map on switch: the switcher slide (280ms in App.css) plus a frame
 const MAP_SWITCH_SETTLE = 300;
 
-/** The maps you can switch between, and what each one says under the title */
 const MAP_VIEWS: { view: MapView; label: string; subtitle: string }[] = [
   { view: "all", label: "Everyone", subtitle: "Find your people" },
   {
@@ -181,10 +167,10 @@ export default function FlowerMap({
   const viewsRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const sceneRef = useRef<FlowerScene | null>(null);
-  /** Bumped each time a new scene is up, so the flower name tags are handed to it */
+  // Goes up each time a new scene is ready, so the name tags are passed to it
   const [sceneReady, setSceneReady] = useState(0);
   const flowerLabelEls = useRef<Array<HTMLDivElement | null>>([]);
-  // First visit: a short welcome over the map (WELCOME_KEY remembers it was closed)
+  // Welcome shown over the map on the first visit (WELCOME_KEY remembers when it's closed)
   const [welcome, setWelcome] = useState(() => !loadJSON<boolean>(WELCOME_KEY));
   const welcomeButtonRef = useRef<HTMLButtonElement>(null);
   const closeWelcome = () => {
@@ -194,24 +180,18 @@ export default function FlowerMap({
   const listHeadingRef = useRef<HTMLHeadingElement>(null);
   const searchListId = useId();
 
-  // scene state, mirrored from the engine through callbacks
-  const [focusIndex, setFocusIndex] = useState(-1); // flower being viewed, -1 = overview
+  const [focusIndex, setFocusIndex] = useState(-1);
   const [hoverIndex, setHoverIndex] = useState(-1);
-  // UI state owned by React
-  // List view: the same topics and people as the map, as a plain list (for screen readers,
-  // keyboard users, or anyone who prefers it).
+  // List view: the map's topics and people as a plain list, for screen readers, keyboard users
+  // and anyone who prefers it
   const [listView, setListView] = useState(
     () => loadJSON<string>(VIEW_KEY) === "list",
   );
   const listViewRef = useRef(listView);
-  // One of your own maps with nothing in it yet: no scene to draw, just a note on how to fill it
-  // "My people" with people saved: shown as cards instead of flowers
   const savedPeople = useSavedPeople();
   const showCards = mapView === "people" && savedPeople.length > 0;
   const isEmpty = mapView === "people" ? !showCards : mapView === "card" ? false : mapView !== "all" && topics.length === 0;
-  // "My card": the card builder in the map's place
   const showBuilder = mapView === "card";
-  // No flowers on screen: an empty map, the people cards, or the card builder
   const noScene = isEmpty || showCards || showBuilder;
   const isEmptyRef = useRef(noScene);
   isEmptyRef.current = noScene;
@@ -240,8 +220,8 @@ export default function FlowerMap({
     [],
   );
 
-  /* ----- track our own width: the layout switches on the viz's size, not the window's,
-     because the sidebar can squeeze the viz to half the screen ----- */
+  // Track the map's own width. The layout follows the map's size, not the window's, since the
+  // sidebar can shrink the map to half the screen.
   useLayoutEffect(() => {
     const root = rootRef.current;
     if (!root) return;
@@ -253,11 +233,11 @@ export default function FlowerMap({
   const isCompact = isTouch || width <= 1000;
   const isTiny = width <= 560;
 
-  const hintRef = useRef<HTMLDivElement>(null); // help card
-  const dockRef = useRef<HTMLDivElement>(null); // buttons + search bar at the bottom
+  const hintRef = useRef<HTMLDivElement>(null);
+  const dockRef = useRef<HTMLDivElement>(null);
 
-  /* The dock's (buttons + search bar) height, for the "My people" cards to fit above it (see
-     .is-compact .map-people in App.css). */
+  // Height of the bottom buttons and search bar, so the people cards fit above them
+  // (see `.is-compact .map-people` in App.css)
   useLayoutEffect(() => {
     const root = rootRef.current,
       dock = dockRef.current;
@@ -269,9 +249,8 @@ export default function FlowerMap({
     return () => ro.disconnect();
   }, [isCompact]);
 
-  /* Compact layout: the help card sits across the top of the map and the buttons and search along
-     the bottom, so the overview is fitted between them instead of under them. Re-measured whenever
-     either changes size (text wraps differently, buttons hide). */
+  // Compact layout: the help card covers the top of the map and the buttons and search cover
+  // the bottom, so the overview fits between them. Measured again when either changes size.
   useLayoutEffect(() => {
     const host = hostRef.current,
       hint = hintRef.current,
@@ -291,20 +270,18 @@ export default function FlowerMap({
     const ro = new ResizeObserver(measure);
     [host, hint, dock].forEach((el) => ro.observe(el));
     return () => ro.disconnect();
-  }, [isCompact, sceneReady]); // sceneReady: a new scene (map switch) needs the insets too
+  }, [isCompact, sceneReady]); // a new scene (map switch) needs the insets too
 
-  /* ----- create / destroy the three.js scene ----- */
-  /** A scene has been shown before, so a new one is a switch (see MAP_SWITCH_SETTLE) */
+  // Whether a scene was shown before, so a new one counts as a switch (see MAP_SWITCH_SETTLE)
   const sceneBuiltRef = useRef(false);
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
     setFocusIndex(-1);
     setHoverIndex(-1);
-    // Built after the next paint so the click that triggered it isn't delayed. When switching maps,
-    // it also waits for the switcher's highlight to finish sliding (MAP_SWITCH_SETTLE), because
-    // building blocks the page and would freeze the slide. The old frame stays on the canvas until
-    // the new scene draws (see sharedRenderer in flowerScene).
+    // Built after the next paint so the click isn't delayed. On a map switch it also waits for the
+    // switcher slide (MAP_SWITCH_SETTLE), since building blocks the page and would freeze it.
+    // The old frame stays on the canvas until the new scene draws (see sharedRenderer).
     const settle =
       sceneBuiltRef.current &&
       !window.matchMedia("(prefers-reduced-motion:reduce)").matches
@@ -336,7 +313,7 @@ export default function FlowerMap({
       onFocusChange: (i) => {
         setFocusIndex(i);
         onFocusChange?.(i);
-        onPersonSelect?.(null); // a person picked in search is set again just after (see selectOption)
+        onPersonSelect?.(null); // a person picked in search is set again right after (see selectOption)
         const g = flowers[i];
         setAnnouncement(
           g
@@ -351,7 +328,6 @@ export default function FlowerMap({
     return scene;
   }
 
-  /* ----- your matches: how many are in each topic (List view and the flower tooltip) ----- */
   const matchedTips = useMemo(
     () =>
       topics.map((t) =>
@@ -360,9 +336,8 @@ export default function FlowerMap({
     [topics, matchedIds],
   );
 
-  /* ----- search options ----- */
-  // Built once per map (topics) and kept, so switching between Everyone / My people / My schedule doesn't redo it.
-  // The fuzzy index itself (~250ms) is only built when someone first types, not on the click that switches maps.
+  // Built once per map and kept, so switching between Everyone, My people and My schedule is instant.
+  // The fuzzy index (about 250ms) is built on the first keystroke, not on the map switch click.
   const searchCacheRef = useRef<{
     programme: typeof programme;
     tracks: typeof tracks;
@@ -392,7 +367,7 @@ export default function FlowerMap({
         meta: peopleCount(t.people.length),
       }),
     );
-    // each person once, on the flower of their main topic (the one with most of their talks)
+    // Each person once, on the flower of their main topic (the one with most of their talks)
     const tipOf = topics.map((t) => new Map(t.people.map((p, j) => [p.id, j])));
     const seen = new Set<ID>();
     topics.forEach((t, i) =>
@@ -424,7 +399,7 @@ export default function FlowerMap({
             { text: p.name, weight: 3 },
             { text: p.affiliation, weight: 1 },
           ],
-          // the institution tells namesakes apart (the topic is only where the click goes)
+          // The institution tells people with the same name apart (the topic only sets where the click goes)
           meta: p.affiliation?.split(",")[0].trim() || topics[best].label,
         });
       }),
@@ -485,7 +460,7 @@ export default function FlowerMap({
     return built;
   }, [topics, programme, tracks]);
 
-  // Fuzzy search, then group into tag sections. Empty box: nothing (the suggestions stay closed until you type).
+  // Fuzzy search, grouped into tag sections. Empty box: nothing, so the suggestions stay closed.
   const trimmedQuery = query.trim();
   const sections = useMemo(() => {
     if (!trimmedQuery) return [];
@@ -507,7 +482,6 @@ export default function FlowerMap({
     }).filter((section) => section.items.length > 0);
   }, [trimmedQuery, searchIndex, allOptions]);
 
-  // Flat list of visible tags, in display order, for arrow-key navigation
   const visibleOptions = sections.flatMap((section) => section.items);
 
   const optionId = (idx: number) => `${searchListId}-o${idx}`;
@@ -520,7 +494,6 @@ export default function FlowerMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeOption]);
 
-  // close the dropdown when the pointer goes down anywhere outside the search box
   useEffect(() => {
     if (!searchOpen) return;
     const onDown = (e: PointerEvent) => {
@@ -530,7 +503,7 @@ export default function FlowerMap({
     return () => document.removeEventListener("pointerdown", onDown);
   }, [searchOpen]);
 
-  // ...and when keyboard focus leaves it (Tab), so it doesn't stay open over the map
+  // Also close it when focus tabs out, so it doesn't stay open over the map
   const onSearchBlur = (e: FocusEvent<HTMLDivElement>) => {
     if (!searchRef.current?.contains(e.relatedTarget as Node | null))
       setSearchOpen(false);
@@ -543,11 +516,10 @@ export default function FlowerMap({
     inputRef.current?.blur();
     if (o.kind === "topic" || o.kind === "person") {
       sceneRef.current?.openFlower(o.topicIndex);
-      // a person: their topic's panel scrolls to them
       const person = o.tipIndex >= 0 ? topics[o.topicIndex]?.people[o.tipIndex] : undefined;
       if (person) onPersonSelect?.(person.id);
     } else {
-      // tracks and talks aren't on the map: open the track's details
+      // Tracks and talks aren't on the map: open the track details
       onOpenTrack?.(
         o.trackIndex,
         o.kind === "talk"
@@ -584,8 +556,8 @@ export default function FlowerMap({
       );
     } else if (e.key === "Enter") {
       e.preventDefault();
-      // A suggestion picked with the arrow keys: go straight to it.
-      // Otherwise, typed text: open the results page for it. Empty box: the first topic.
+      // Suggestion picked with the arrow keys: go to it.
+      // Typed text: open its results page. Empty box: open the first topic.
       if (activeOption >= 0 && visibleOptions[activeOption])
         selectOption(visibleOptions[activeOption]);
       else if (trimmedQuery && onSearchSubmit) submitSearch();
@@ -596,7 +568,6 @@ export default function FlowerMap({
     }
   };
 
-  /* ----- toolbar actions ----- */
   const setList = (on: boolean) => {
     listViewRef.current = on;
     setListView(on);
@@ -604,20 +575,19 @@ export default function FlowerMap({
     sceneRef.current?.setHidden(on || isEmptyRef.current);
     setAnnouncement(on ? "List view" : "Map view");
   };
-  // List view: always the topics (the open one marked); a topic's people are in its panel
+  // List view always lists topics, with the open one marked. A topic's people are in its panel.
   const topicPanelOpen = !!activePanel?.startsWith("topic-");
-  // Move focus into the list when it opens
   const listFocusRun = useRef(false);
   useEffect(() => {
     if (!listFocusRun.current) {
-      listFocusRun.current = true; // not on page load, even if List view was remembered
+      listFocusRun.current = true; // not on page load, even when List view was remembered
       return;
     }
     if (listView) listHeadingRef.current?.focus({ preventScroll: true });
   }, [listView]);
 
-  // the tooltip follows the pointer; positioned directly on the DOM node so it doesn't cause re-renders,
-  // and with `translate` (not left/top) so each move doesn't trigger layout
+  // The tooltip follows the pointer. It's moved on the DOM node directly to avoid rerenders, and
+  // with `translate` instead of left and top to avoid layout.
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     const tip = tooltipRef.current;
     if (!tip) return;
@@ -629,10 +599,9 @@ export default function FlowerMap({
   const hovered =
     focusIndex < 0 && hoverIndex >= 0 ? flowers[hoverIndex] : undefined;
 
-  // Flower tooltip: wait a moment before the first one shows (so passing over a flower
-  // doesn't flash it), then switch instantly while moving between flowers. A short grace
-  // period keeps it "warm" when the pointer crosses the gap between two flowers.
-  // Only the first tooltip animates in; once one has shown, the next ones appear instantly too.
+  // Tooltip timing: wait a moment before the first one, so passing over a flower doesn't flash it.
+  // After that, switch instantly between flowers. A short grace period keeps it warm across gaps.
+  // Only the first tooltip animates in.
   const [tooltipReady, setTooltipReady] = useState(false);
   const [tooltipInstant, setTooltipInstant] = useState(false);
   useEffect(() => {
@@ -644,7 +613,7 @@ export default function FlowerMap({
       return () => window.clearTimeout(t);
     }
     if (tooltipReady) {
-      // the first one's entrance (125ms) has played; switch the rest to instant
+      // The first entrance (125ms) has played, so the rest appear instantly
       const t = window.setTimeout(() => setTooltipInstant(true), 125);
       return () => window.clearTimeout(t);
     }
@@ -652,8 +621,8 @@ export default function FlowerMap({
     return () => window.clearTimeout(t);
   }, [hovered, tooltipReady]);
 
-  // The map switcher's highlight: sized and placed under the picked button, sliding when the pick changes.
-  // Re-measured when the buttons resize (counts change, fonts load); no slide on the first placement.
+  // Map switcher highlight: sized and placed under the picked button, sliding when the pick changes.
+  // Measured again when the buttons resize (counts change, fonts load). No slide on first placement.
   useLayoutEffect(() => {
     const group = viewsRef.current;
     if (!group) return;
@@ -667,8 +636,8 @@ export default function FlowerMap({
     };
     place();
     const ready = requestAnimationFrame(() => group.classList.add("is-ready"));
-    // Watch the buttons' and switcher's full size (border box): on small screens only their padding
-    // changes, which a plain observer (content box) doesn't notice, leaving the highlight too far right
+    // Watch the border box of the switcher and buttons. On small screens only their padding changes,
+    // which a content box observer misses, leaving the highlight too far right.
     const ro = new ResizeObserver(place);
     ro.observe(group, { box: "border-box" });
     group.querySelectorAll(".map-view-btn").forEach((b) => ro.observe(b, { box: "border-box" }));
@@ -678,9 +647,7 @@ export default function FlowerMap({
     };
   }, [mapView, onMapViewChange, myCounts?.people, isCompact, isTiny]);
 
-  // The welcome shows on the overview of the main map only, and not over a panel
   const showWelcome = welcome && mapView === "all" && !focused && !activePanel && !listView;
-  // Help text in the corner. Hidden while a flower or a panel (schedule, people, about) is open.
   const showHint = !focused && !activePanel && !listView && !noScene && !showWelcome;
   const meaningHint = `Each flower is a research topic. Bigger flowers have more people presenting. ${
     isTouch ? "Tap" : "Click"
@@ -700,7 +667,6 @@ export default function FlowerMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showWelcome]);
 
-  // The biggest topics always show their name on the map (the scene places them each frame)
   const namedCount = isCompact ? NAMED_TOPICS.compact : NAMED_TOPICS.wide;
   const namedTopics = useMemo(
     () =>
@@ -732,7 +698,7 @@ export default function FlowerMap({
         .join(" ")}
       onPointerMove={onPointerMove}
     >
-      {/* First thing a keyboard or screen reader user reaches; hidden until focused */}
+      {/* First stop for keyboard and screen reader users. Hidden until focused. */}
       <button
         type="button"
         className="skip-link"
@@ -754,7 +720,6 @@ export default function FlowerMap({
               ? subtitle
               : MAP_VIEWS.find((v) => v.view === mapView)?.subtitle}
         </span>
-        {/* About: a small link rather than one of the main buttons */}
         {onOpenAbout && !focused && activePanel !== "about" && (
           <button type="button" className="map-about-link map-about-link-title" onClick={onOpenAbout}>
             About this map
@@ -762,7 +727,7 @@ export default function FlowerMap({
         )}
       </header>
 
-      {/* The main thing to do here: right under the title, on every view. Faded out (not removed) while a flower is open */}
+      {/* Main action: right under the title on every view. Fades out (stays mounted) while a flower is open. */}
       {onOpenPeople && (
         <div
           className={`map-start${focused || activePanel === "people" ? " is-hidden" : ""}`}
@@ -771,7 +736,7 @@ export default function FlowerMap({
           <button type="button" className="map-btn map-primary-btn" onClick={onOpenPeople}>
             Find people like me
           </button>
-          {/* phones: the About link sits here, as the subtitle can fill its line */}
+          {/* Phones: the About link sits here, since the subtitle can fill its line */}
           {onOpenAbout && activePanel !== "about" && (
             <button type="button" className="map-about-link map-about-link-start" onClick={onOpenAbout}>
               About this map
@@ -780,7 +745,7 @@ export default function FlowerMap({
         </div>
       )}
 
-      {/* Switch between the main map and your own ones. Faded out (not removed) while a flower is open. */}
+      {/* Switch between the main map and personal maps. Fades out (stays mounted) while a flower is open. */}
       {onMapViewChange && (
         <div
           ref={viewsRef}
@@ -810,7 +775,6 @@ export default function FlowerMap({
         </div>
       )}
 
-      {/* Your own map with nothing in it yet: say how to fill it */}
       {isEmpty && (
         <div className="map-empty">
           <p>
@@ -829,22 +793,20 @@ export default function FlowerMap({
         </div>
       )}
 
-      {/* "My card": build your own card */}
       {showBuilder && (
         <div className="map-card-builder">
           <MyCardBuilder programme={programme} />
         </div>
       )}
 
-      {/* "My people" as cards, one per saved person */}
       {showCards && !listView && (
         <div className="map-people">
           <PeopleCarousel people={savedPeople} />
         </div>
       )}
 
-      {/* Always rendered and faded with the overview buttons (not added/removed), so it doesn't pop */}
-      {/* Help card (text can be copied): how to use it first, in bold, then what it shows */}
+      {/* Always mounted and faded with the overview buttons, so it doesn't pop */}
+      {/* Help card (text can be copied): what the map shows, then how to move it */}
       <div
         ref={hintRef}
         className={`map-hint${showHint ? "" : " is-hidden"}`}
@@ -854,7 +816,7 @@ export default function FlowerMap({
         <p className="map-hint-controls">{controlsHint}</p>
       </div>
 
-      {/* The biggest topics' names, placed over their flowers by the scene (List view has them all) */}
+      {/* Names of the biggest topics, placed over their flowers by the scene (List view has them all) */}
       {flowers.map((f, i) =>
         namedTopics.has(i) ? (
           <div
@@ -870,7 +832,6 @@ export default function FlowerMap({
         ) : null,
       )}
 
-      {/* First visit: what this is and where to start */}
       {showWelcome && (
         <div className="map-welcome" role="dialog" aria-labelledby="map-welcome-title">
           <h2 id="map-welcome-title">Find your people at CHI 2027</h2>
@@ -900,7 +861,7 @@ export default function FlowerMap({
         </div>
       )}
 
-      {/* Always rendered and faded in/out (not added/removed), so it doesn't pop in and out */}
+      {/* Always mounted and faded in and out, so it doesn't pop */}
       <button
         type="button"
         className={`map-btn map-back-btn${focused ? "" : " is-hidden"}`}
@@ -910,7 +871,6 @@ export default function FlowerMap({
         &#8592; All topics
       </button>
 
-      {/* List view: the topics (or one topic's people) as buttons that do what clicking the map does */}
       {listView && !showBuilder && (
         <MapList
           topics={topics}
@@ -923,7 +883,7 @@ export default function FlowerMap({
         />
       )}
 
-      {/* List view: desktop, under the main buttons; phones, top right by the map switcher */}
+      {/* List view toggle: under the main buttons on desktop, top right by the switcher on phones */}
       <div className="map-controls">
         <button
           type="button"
@@ -938,9 +898,9 @@ export default function FlowerMap({
       </div>
 
       <div className="map-dock" ref={dockRef}>
-        {/* Schedule tools, quieter than "Find people like me". Desktop: top-right. Phones: a row at the bottom. */}
+        {/* Schedule tools, quieter than "Find people like me". Top right on desktop, a bottom row on phones. */}
         {(onOpenQuiz || onOpenSaved) && (
-          // Faded out (not removed) while a flower is open, so closing doesn't make them pop in
+          // Fades out (stays mounted) while a flower is open, so closing doesn't make it pop in
           <div
             className={`map-actions${focused ? " is-hidden" : ""}`}
             inert={!!focused}
@@ -981,7 +941,6 @@ export default function FlowerMap({
             onMouseDown={(e) => e.preventDefault()}
           >
             {trimmedQuery && onSearchSubmit && (
-              // Same as pressing Enter: the full results page for what's typed
               <div
                 className="search-all"
                 role="option"
@@ -1080,7 +1039,7 @@ export default function FlowerMap({
               }}
               onFocus={() => {
                 setSearchOpen(true);
-                searchIndex(); // build the index now, before the first keystroke needs it
+                searchIndex(); // build the index before the first keystroke needs it
               }}
               onClick={() => setSearchOpen(true)}
               onKeyDown={onSearchKeyDown}
@@ -1089,9 +1048,9 @@ export default function FlowerMap({
         </div>
       </div>
 
-      {/* A ring and a name for each shown person (see shownTips), placed on their filament's tip by the
-          engine. The rings don't take the pointer (the scene picks tips itself), but the selected
-          person and your matches can be reached with Tab. Everyone is in the topic panel and List view. */}
+      {/* A ring and name for each shown person (see shownTips), placed on their tip by the engine.
+         Rings ignore the pointer since the scene picks tips itself, but the selected person and
+         matches can be reached with Tab. Everyone is listed in the topic panel and List view. */}
       <div
         className={`flower-tooltip${tooltipInstant ? " is-instant" : ""}`}
         ref={tooltipRef}

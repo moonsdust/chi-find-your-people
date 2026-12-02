@@ -1,4 +1,4 @@
-// "Find people like me": suggests presenters whose talks match someone's interests.
+// "Find people like me": presenters whose talks match someone's interests
 import type { ID, ProgrammeData } from "../types/programmeData";
 import { authorNames, lookups, personName, roomName } from "./programme";
 import { getContentTypeColor } from "./contentTypeColor";
@@ -6,7 +6,7 @@ import { getTalkIndex, parseKeywords } from "./schedule";
 import { getTermIndex, getTopicIndex, STRONG, type Topic } from "./topics";
 import { formatInConferenceTz } from "./trackDetails";
 
-/** "How do you work?" options, matched in titles and abstracts (same rules as topics.ts). */
+// Method options, matched in titles and abstracts (same rules as topics.ts)
 export const METHODS: Topic[] = [
   { id: "systems", label: "Building systems & tools", terms: ["we present", "we built", "we developed", "we introduce", "toolkit", "prototype", "open source", "we implemented"] },
   { id: "qual", label: "Interviews & qualitative research", terms: ["interview", "qualitative", "thematic analysis", "focus group", "ethnograph", "diary study", "grounded theory"] },
@@ -40,13 +40,12 @@ export interface PersonMatch {
   id: ID;
   name: string;
   affiliation: string;
-  /** e.g. "Accessibility & disability", "interviews" */
   reasons: string[];
   talks: PersonTalk[];
   score: number;
 }
 
-/** A talk as shown under a person: what it is, and where and when it's presented (first session). */
+// Presented at its first session
 export function toPersonTalk(programme: ProgrammeData, c: ProgrammeData["contents"][number]): PersonTalk {
   const L = lookups(programme);
   const { types, sessions, slots, floorOf } = L;
@@ -70,7 +69,7 @@ export function toPersonTalk(programme: ProgrammeData, c: ProgrammeData["content
   };
 }
 
-/** "Name, Institution, Country" parts for one author: the affiliation listed on this talk, else their first. */
+// Uses the affiliation listed on this talk, else the author's first
 export function affiliationOf(
   author: ProgrammeData["contents"][number]["authors"][number],
   person: ProgrammeData["people"][number],
@@ -84,26 +83,16 @@ export const getMethodOptions = (programme: ProgrammeData) => {
   return METHODS.map((m) => ({ ...m, count: idx.anyCounts.get(m.id) ?? 0 })).filter((m) => m.count > 0);
 };
 
-/** Most people "Find people like me" suggests */
 export const MAX_PEOPLE = 30;
 
-/**
- * How much each kind of answer counts. Topics and typed words say what someone works on; methods
- * say how, and count for less.
- */
+// Topics and typed words say what someone works on; methods say how, so they count less
 const WEIGHT = { topic: 1, keyword: 1, method: 0.5 };
-/** Small bonus for having more matching talks, so it mostly breaks ties */
+// Small bonus for more matching talks, so it mostly breaks ties
 const DEPTH_BONUS = 0.15;
 
-/**
- * The people whose talks best fit the answers, best first (at most MAX_PEOPLE).
- *
- * Each chosen topic, typed word and method is one thing to match. A talk matches a topic fully when
- * the topic is in its title or session name, and partly when it's only in the abstract. A person's
- * fit is, for each thing you chose, their best talk's match, added up: so someone who covers more
- * of your interests ranks higher, and many weak matches don't beat one strong one. More matching
- * talks add a small bonus.
- */
+// Best fits first. A talk matches a topic fully in its title or session name, partly in the
+// abstract. A person's score adds up their best match per chosen item, so covering more
+// interests ranks higher and many weak matches don't beat one strong one.
 export function findPeople(programme: ProgrammeData, answers: PeopleAnswers): PersonMatch[] {
   const topics = getTopicIndex(programme);
   const methods = getTermIndex(programme, METHODS);
@@ -124,7 +113,7 @@ export function findPeople(programme: ProgrammeData, answers: PeopleAnswers): Pe
   const { people } = lookups(programme);
 
   type Found = Omit<PersonMatch, "score" | "talks"> & {
-    /** best match (0-1) for each thing chosen, keyed by its label */
+    // Best match (0 to 1) per chosen item, keyed by label
     best: Map<string, { strength: number; weight: number }>;
     talks: { talk: PersonTalk; fit: number }[];
   };
@@ -133,7 +122,6 @@ export function findPeople(programme: ProgrammeData, answers: PeopleAnswers): Pe
   for (const c of programme.contents) {
     if (c.isBreak || c.authors.length === 0) continue;
 
-    // How well this talk matches each thing chosen (0-1)
     const matched: { label: string; strength: number; weight: number }[] = [];
     const ts = topics.scores.get(c.id);
     for (const t of chosenTopics) {
@@ -142,14 +130,14 @@ export function findPeople(programme: ProgrammeData, answers: PeopleAnswers): Pe
     }
     keywordHits.forEach((hits, k) => {
       const s = hits.get(c.id);
-      // a title match scores about 3 in the search index
+      // A title match scores about 3 in the search index
       if (s) matched.push({ label: `“${keywords[k]}”`, strength: Math.min(1, s / 3), weight: WEIGHT.keyword });
     });
     const ms = methods.scores.get(c.id);
     const howCount = chosenMethods.filter((m) => ms?.has(m)).length;
     for (const m of chosenMethods) if (ms?.has(m)) matched.push({ label: methodLabels.get(m)!, strength: 1, weight: WEIGHT.method });
 
-    // When topics or words were chosen, a talk has to match one of them (a method alone isn't enough)
+    // With topics or words chosen, a method alone isn't enough
     if (hasWhat ? matched.length === howCount : howCount === 0) continue;
     const fit = matched.reduce((n, m) => n + m.strength * m.weight, 0);
     const talk = toPersonTalk(programme, c);
@@ -177,9 +165,7 @@ export function findPeople(programme: ProgrammeData, answers: PeopleAnswers): Pe
       return {
         ...f,
         score: coverage + DEPTH_BONUS * Math.log2(talks.length),
-        // strongest reasons first
         reasons: [...best].sort((a, b) => b[1].strength * b[1].weight - a[1].strength * a[1].weight).map(([label]) => label),
-        // best-matching talks first
         talks: talks.sort((a, b) => b.fit - a.fit || a.talk.title.localeCompare(b.talk.title)).map((t) => t.talk),
       };
     })

@@ -1,36 +1,31 @@
-// three.js code to create the home page animation
+// Three.js scene for the flower map
 import * as THREE from "three";
 import { cssHex } from "../../utils/cssVars";
 
-/** One thing drawn as a flower (a research topic). */
 export interface FlowerData {
   name: string;
-  /** The people on this topic: used to place topics that share people side by side */
+  // People on this topic. Topics that share people are placed side by side.
   tips: { label: string; id?: string | number }[];
-  /** Sets the flower's size (e.g. number of people) */
   size: number;
 }
 
 export interface SceneCallbacks {
-  /** Flower being viewed up close, or -1 for the overview. */
   onFocusChange(index: number): void;
-  /** Flower under the pointer in the overview, or -1. */
   onHoverChange(index: number): void;
 }
 
 export interface FlowerScene {
   openFlower(index: number): void;
   showAll(): void;
-  /** Redraw on the next frame. The scene skips frames while nothing moves. */
   invalidate(): void;
-  /** Name tags for some flowers, indexed by flower (null for none). In the overview each sits over its
-      flower, a little below the centre; it hides while a flower is open, and fades when another
-      flower is hovered. Where two would overlap, the bigger flower's tag wins. */
+  // Name tags, one per flower (null for none). Each sits a little below its flower's centre.
+  // Tags hide while a flower is open and fade while another flower is hovered.
+  // When two overlap, the bigger flower keeps its tag.
   setFlowerLabels(els: Array<HTMLElement | null>): void;
-  /** Covered by something opaque (e.g. List view): stop drawing until shown again */
+  // Stop drawing while something opaque covers the map, e.g. List view
   setHidden(hidden: boolean): void;
-  /** Pixels at the top and bottom covered by overlays (help text, buttons). The overview is fitted
-      and centred in the band between them instead of the whole view. */
+  // Pixels covered at the top and bottom by overlays such as the help card and buttons.
+  // The overview is fitted and centred in the clear band between them.
   setFrameInsets(top: number, bottom: number): void;
   resize(): void;
   dispose(): void;
@@ -39,14 +34,12 @@ export interface FlowerScene {
 type Vec3 = [number, number, number];
 type XZ = { x: number; z: number };
 
-/** Everything the engine keeps for one drawn flower. */
 interface FlowerMesh extends FlowerData {
   radius: number;
   center: THREE.Vector3;
-  /** random turn so the lobes don't all line up */
+  // Random turn so the lobes don't line up
   rotation: number;
   petalMaterial: THREE.LineBasicMaterial;
-  /** soft filled cup under the strands */
   cupMaterial: THREE.MeshBasicMaterial;
   cupGeometry: THREE.BufferGeometry;
   pistilMaterial: THREE.MeshBasicMaterial;
@@ -59,11 +52,11 @@ interface FlowerMesh extends FlowerData {
   hitSphere: THREE.Sphere;
 }
 
-/** Raw (un-converted) color. The renderer is set to linear output so colors match the original r128 look. */
+// Raw color. The renderer uses linear output so colors match the original look.
 const hex = (h: number) =>
   new THREE.Color().setHex(h, THREE.LinearSRGBColorSpace);
 
-/** Flower, river and bridge colours, read from the CSS variables in App.css (.flower-map { --scene-* }). */
+// Scene colours, read from the `--scene-*` variables on `.flower-map` in App.css
 interface Palette {
   ink: number;
   blueDeep: number;
@@ -77,7 +70,6 @@ interface Palette {
   bridge: number;
 }
 function readPalette(el: Element): Palette {
-  // fallbacks only matter if the CSS isn't loaded
   return {
     ink: cssHex("--scene-ink", el, 0x294270),
     blueDeep: cssHex("--scene-blue-deep", el, 0x3d5c96),
@@ -91,35 +83,33 @@ function readPalette(el: Element): Palette {
     bridge: cssHex("--scene-bridge", el, 0xe39b00),
   };
 }
-/* ---------- look (tunable) ---------- */
 
-/** Flower size from session count: a gentle curve with a minimum size, so the biggest flower is
-    about 6x the smallest. Bigger still means more sessions. */
+// Flower size from session count: a gentle curve with a minimum, so the biggest flower is
+// about 6x the smallest
 const SIZE = { min: 2.2, scale: 0.9, power: 0.4 };
-/** Petal strands, drawn as veins over a soft filled cup. */
 const PETAL = {
   strandsBase: 140,
   strandsPerRadius: 14,
   lineOpacity: 0.6,
   cupOpacity: 0.5,
 };
-/** The overview fits every flower inside this share of the smaller screen side, leaving room for
-    the title, buttons and search bar around the edges. */
+// Share of the smaller screen side that the overview fills. The rest leaves room for the
+// title, buttons and search bar.
 const FRAME_FILL = 0.8;
-/** Cup depth grows with the flower up to a cap (it shapes the shading of the petals) */
+// Cup depth grows with the flower, up to a cap. It shapes the petal shading.
 const CUP_HEIGHT = { ratio: 0.55, max: 5.5 };
 const cupHeightFor = (radius: number) =>
   Math.min(radius * CUP_HEIGHT.ratio, CUP_HEIGHT.max);
-/** Each flower gets its own shade of blue (hue and lightness shifted per flower, centre stays
-    dark) so neighbouring flowers are easy to tell apart. 0 = all the same. */
+// Hue and lightness shift per flower so neighbours are easy to tell apart. The centre stays
+// dark. 0 turns this off.
 const TRACK_TINT = { hue: 0.07, lightness: 0.06 };
-/** Flower `fi`'s shade: a golden-ratio step per flower spreads the shades evenly. Hue is in turns
-    (0-1), lightness in 0-1, both added to the base blue. List view uses this too. */
+// Shade of flower `fi`. A golden ratio step per flower spreads the shades evenly. Hue is in
+// turns and lightness is 0 to 1, both added to the base blue. List view uses this too.
 export const flowerTint = (fi: number) => {
   const t = ((fi * 0.618034) % 1) - 0.5;
   return { hue: t * TRACK_TINT.hue, lightness: t * TRACK_TINT.lightness };
 };
-/** The centre: a smaller pale disc, plus mountain laurel's ring of ten small pockets around it. */
+// Centre: a small pale disc ringed by ten small pockets, as on a mountain laurel
 const CENTRE = {
   discRatio: 0.11,
   pocketRing: 0.42,
@@ -127,11 +117,9 @@ const CENTRE = {
   pocketSizePerRadius: 0.06,
 };
 
+const HUB_RADIUS = 0.6; // centre disc radius; hub bridges start on its edge
+const MIN_FLOWER_GAP = 2.2;
 
-const HUB_RADIUS = 0.6; // radius of the center disc; hub bridges start on its edge
-const MIN_FLOWER_GAP = 2.2; // minimum gap between flowers
-
-// Pittsburgh's three rivers, traced from a map ([x, y] in map units)
 const RIVERS: Record<"ohio" | "allegheny" | "mon", Array<[number, number]>> = {
   ohio: [
     [345, 330],
@@ -183,16 +171,14 @@ const RIVERS: Record<"ohio" | "allegheny" | "mon", Array<[number, number]>> = {
   ],
 };
 
-/** River map units -> world units, and how many steps each curve between two traced points gets */
 const RIVER_MAP_SCALE = 0.11,
   RIVER_CURVE_STEPS = 10;
-/** The rivers are drawn within this distance of the hub, on each axis (see addRivers); past it there's no river */
-const RIVER_VISIBLE = 50; // the furthest river end is ~44 out along one axis, plus room for its glow
+// Rivers are drawn only within this distance of the hub on each axis (see addRivers)
+const RIVER_VISIBLE = 50; // the furthest river end is about 44 out, plus room for its glow
 const riverToWorld = (x: number, y: number): [number, number] => [
   (x - 345) * RIVER_MAP_SCALE,
   (y - 330) * RIVER_MAP_SCALE,
 ];
-/** A traced river as a smooth line in world units (quadratic curves through the midpoints) */
 function smoothRiver(p: Array<[number, number]>): Array<[number, number]> {
   const o = [riverToWorld(...p[0])];
   let cur = p[0];
@@ -224,9 +210,6 @@ function smoothRiver(p: Array<[number, number]>): Array<[number, number]> {
 }
 const RIVER_LINES = Object.values(RIVERS).map(smoothRiver);
 
-/* ---------- layout ---------- */
-
-/** Distance from point o to the segment p-q. */
 function distanceToSegment(p: XZ, q: XZ, o: XZ): number {
   const dx = q.x - p.x,
     dz = q.z - p.z,
@@ -237,7 +220,6 @@ function distanceToSegment(p: XZ, q: XZ, o: XZ): number {
   return Math.hypot(p.x + dx * t - o.x, p.z + dz * t - o.z);
 }
 
-/** Do segments a-b and c-d cross? (Meeting at an end doesn't count.) */
 function segmentsCross(a: XZ, b: XZ, c: XZ, d: XZ): boolean {
   const side = (p: XZ, q: XZ, r: XZ) =>
     (q.x - p.x) * (r.z - p.z) - (q.z - p.z) * (r.x - p.x);
@@ -251,7 +233,8 @@ function segmentsCross(a: XZ, b: XZ, c: XZ, d: XZ): boolean {
   );
 }
 
-/** A close fit for the smallest circle holding every disc (Badoiu-Clarkson: step toward the furthest edge, in shrinking steps). */
+// Close fit for the smallest circle that holds every disc (Badoiu and Clarkson: step toward
+// the furthest edge in shrinking steps)
 function enclosingCircle(discs: Array<XZ & { r: number }>): XZ & { r: number } {
   const c = { x: 0, z: 0 };
   for (const d of discs) {
@@ -271,15 +254,15 @@ function enclosingCircle(discs: Array<XZ & { r: number }>): XZ & { r: number } {
   return { ...c, r: Math.max(...discs.map(edge)) };
 }
 
-/** Where each flower goes, and what its bridge connects it to: the hub (-1) or another flower. */
+// Position of each flower, and the parent its bridge joins: the hub (-1) or another flower
 interface FlowerLayout {
   positions: THREE.Vector3[];
   parents: number[];
-  /** each flower's turn (see createFlowerScene) */
   rotations?: number[];
 }
 
-/** Gaps (world units): between flowers, between a flower and the river's glow, and between a bridge and any flower it passes */
+// Gaps in world units: between flowers, between a flower and the river glow, and between a
+// bridge and any flower it passes
 const LAYOUT_GAP = {
   flower: MIN_FLOWER_GAP,
   river: 2.4,
@@ -287,14 +270,7 @@ const LAYOUT_GAP = {
   hub: 2.8,
 };
 
-/** Seeded layout, built so that bridges join topics that share people.
-    The biggest flower goes by the hub and bridges to it. Then, one at a time, the flower that shares the most
-    people with one already placed goes as close to that partner as it fits, and bridges to it. Every placement
-    keeps clear of the other flowers and the river, and its bridge may not pass over another flower or cross
-    another bridge (nor may the new flower sit on an existing bridge); among the spots next to its partner it takes
-    the one nearest the hub, so the map stays round about the rivers. Then everything is pulled in toward the hub
-    under the same rules. A flower that shares no one with the placed ones links to whatever it can reach nearest. */
-/** Layouts already worked out, by flower sizes + shared people, so switching back to a map doesn't redo it */
+// Finished layouts, keyed by flower sizes and shared people, so switching back to a map is instant
 const layoutCache = new Map<string, FlowerLayout>();
 function cachedLayout(radii: number[], shared: number[][]): FlowerLayout {
   const key = `${radii.join(",")}|${shared.map((row) => row.join(",")).join(";")}`;
@@ -315,6 +291,14 @@ function cachedLayout(radii: number[], shared: number[][]): FlowerLayout {
   };
 }
 
+// Seeded layout. Bridges join topics that share people.
+// 1. The biggest flower goes next to the hub.
+// 2. One at a time, the flower sharing the most people with a placed flower goes as close to
+//    that partner as fits, and bridges to it. Flowers keep clear of each other and the river.
+//    Bridges can't pass over a flower or cross another bridge. Of the free spots, the one
+//    nearest the hub wins, so the map stays round.
+// 3. Everything is pulled in toward the hub under the same rules.
+// A flower that shares nobody with the placed ones links to the nearest flower it can reach.
 function layoutFlowers(radii: number[], shared: number[][]): FlowerLayout {
   let seed = 7;
   const random = () => {
@@ -324,8 +308,8 @@ function layoutFlowers(radii: number[], shared: number[][]): FlowerLayout {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
   const n = radii.length;
-  const reach = radii.map((r) => r * 1.1); // the lobes reach 10% past the radius
-  // each flower's own extra elbow room, so the gaps vary: about a third sit snug, the rest spread out, a few far apart
+  const reach = radii.map((r) => r * 1.1); // lobes reach 10% past the radius
+  // Extra room per flower so the gaps vary: about a third sit close, the rest spread out, a few far
   const space = radii.map(() => {
     const u = random();
     return u < 0.35 ? 0 : (u - 0.35) * (u - 0.35) * 9;
@@ -354,7 +338,8 @@ function layoutFlowers(radii: number[], shared: number[][]): FlowerLayout {
       z: p.z + ((t.z - p.z) / d) * reach[i],
     };
   };
-  /** The bridge of flower c (at p, or where it is), as a ground segment from its parent's rim (or the hub) to its own rim */
+  // Bridge of flower c (at p, or at its current spot) as a ground segment from its parent's rim
+  // or the hub to its own rim
   const spanOf = (
     c: number,
     p: XZ = pos[c] as XZ,
@@ -370,7 +355,6 @@ function layoutFlowers(radii: number[], shared: number[][]): FlowerLayout {
     const q = pos[parent] as XZ;
     return [rimToward(parent, q, p), rimToward(c, p, q)];
   };
-  /** Flower i at p clears the hub, the river and every other placed flower */
   const bodyFits = (i: number, p: XZ) =>
     Math.hypot(p.x, p.z) >= reach[i] + LAYOUT_GAP.hub &&
     pos.every(
@@ -380,8 +364,8 @@ function layoutFlowers(radii: number[], shared: number[][]): FlowerLayout {
         Math.hypot(p.x - o.x, p.z - o.z) >=
           reach[i] + reach[m] + LAYOUT_GAP.flower + space[i] + space[m],
     ) &&
-    riverDistance(p, reach[i]) >= reach[i] + LAYOUT_GAP.river; // cheapest checks first: this one walks every river segment
-  /** Bridge c (as span s) passes no flower but its own two ends, and crosses no other placed bridge */
+    riverDistance(p, reach[i]) >= reach[i] + LAYOUT_GAP.river; // cheap checks first; this one walks every river segment
+  // Whether bridge c (as segment s) misses every flower except its two ends and crosses no placed bridge
   const spanClear = (c: number, s: [XZ, XZ], parent: number, at: XZ) =>
     pos.every((o, m) => {
       if (m === c || m === parent) return true;
@@ -394,10 +378,8 @@ function layoutFlowers(radii: number[], shared: number[][]): FlowerLayout {
       (pa, m) =>
         pa === -2 || m === c || !segmentsCross(s[0], s[1], ...spanOf(m)),
     );
-  /** Placing new flower i at p with this parent keeps every rule */
   const canPlace = (i: number, p: XZ, parent: number) => {
     if (!bodyFits(i, p)) return false;
-    // the new flower mustn't sit on an existing bridge
     for (let m = 0; m < n; m++) {
       if (parents[m] === -2 || m === parent) continue;
       const [a, b] = spanOf(m);
@@ -411,7 +393,7 @@ function layoutFlowers(radii: number[], shared: number[][]): FlowerLayout {
     parents[i] = parent;
   };
 
-  /** Where the placed flowers' weight sits (area-weighted), relative to the hub */
+  // Centre of weight of the placed flowers (by area), relative to the hub
   const massCentre = (): XZ => {
     let x = 0,
       z = 0,
@@ -425,14 +407,13 @@ function layoutFlowers(radii: number[], shared: number[][]): FlowerLayout {
     });
     return w ? { x: x / w, z: z / w } : { x: 0, z: 0 };
   };
-  /** Lower is better: near the hub, and on the side away from where the map already leans */
+  // Lower is better: near the hub, and on the side the map leans away from
   const LEAN_PULL = 1.5;
   const spotScore = (p: XZ, lean: XZ) =>
     Math.hypot(p.x, p.z) +
     (LEAN_PULL * (p.x * lean.x + p.z * lean.z)) /
       (Math.hypot(lean.x, lean.z) || 1);
 
-  // 1. the biggest flower, by the hub
   const root = radii.reduce((best, r, i) => (r > radii[best] ? i : best), 0);
   if (n) {
     for (let r = reach[root] + LAYOUT_GAP.hub; !pos[root]; r += 0.5) {
@@ -443,7 +424,6 @@ function layoutFlowers(radii: number[], shared: number[][]): FlowerLayout {
       }
     }
   }
-  // 2. the rest, each next to the placed flower it shares the most people with
   for (let placed = 1; placed < n; placed++) {
     let i = -1,
       best = -1;
@@ -454,15 +434,15 @@ function layoutFlowers(radii: number[], shared: number[][]): FlowerLayout {
         if (parents[m] !== -2) s = Math.max(s, shared[c][m]);
       if (s > best || (s === best && radii[c] > radii[i])) [i, best] = [c, s];
     }
-    // partners to try: those sharing people with it, most first; then the rest of the placed flowers
+    // Partners to try: flowers sharing people with it, most first, then the other placed flowers
     const partners = [...Array(n).keys()]
       .filter((m) => parents[m] !== -2)
       .sort((a, b) => shared[i][b] - shared[i][a]);
     for (const j of partners) {
       if (pos[i]) break;
-      if (shared[i][j] === 0 && best > 0) continue; // only fall back to strangers if nobody shares people with it
-      // the closest ring around the partner that has room; on it, the best spot for balance (see spotScore),
-      // so the map grows evenly around the hub and the rivers stay in the middle
+      if (shared[i][j] === 0 && best > 0) continue; // strangers only when nobody shares people with it
+      // Closest ring around the partner with room. On that ring, the spot that best balances the
+      // map (see spotScore), so it grows evenly and the rivers stay in the middle.
       const q = pos[j] as XZ,
         start = reach[i] + reach[j] + LAYOUT_GAP.flower + space[i] + space[j],
         lean = massCentre();
@@ -480,7 +460,7 @@ function layoutFlowers(radii: number[], shared: number[][]): FlowerLayout {
         if (best) place(i, best, j);
       }
     }
-    // nowhere next to any partner: anywhere around the map, linked to the best placed flower it can reach
+    // No room next to a partner: try anywhere, linked to the best placed flower in reach
     for (let r = reach[i] + LAYOUT_GAP.hub; !pos[i]; r += 1) {
       for (let k = 0; k < 40 && !pos[i]; k++) {
         const a = random() * Math.PI * 2,
@@ -493,20 +473,20 @@ function layoutFlowers(radii: number[], shared: number[][]): FlowerLayout {
           .reverse();
         for (const j of options)
           if (!pos[i] && canPlace(i, p, j)) place(i, p, j);
-        // last resort, far out: link to the hub even if it means crossing
+        // Last resort, far out: link to the hub even if the bridge crosses another
         if (!pos[i] && r > 400) place(i, p, -1);
       }
     }
   }
 
-  // 3. tighten: pull each flower toward the hub and nudge it sideways, keeping every rule
+  // 3. Tighten: pull each flower toward the hub and nudge it sideways, keeping every rule
   const allClear = () => {
     for (let c = 0; c < n; c++)
       if (!spanClear(c, spanOf(c), parents[c], pos[c] as XZ)) return false;
     return true;
   };
   for (let pass = 0; pass < 60; pass++) {
-    // toward the hub, aimed a little past it on the light side, so the map's weight settles back on the rivers
+    // Aim a little past the hub on the light side, so the map's weight settles on the rivers
     const lean = massCentre(),
       toward = { x: -lean.x, z: -lean.z };
     for (let i = 0; i < n; i++) {
@@ -524,8 +504,8 @@ function layoutFlowers(radii: number[], shared: number[][]): FlowerLayout {
       if (ok && !allClear()) pos[i] = o;
     }
   }
-  // 4. round out: keep pulling in whichever flower reaches furthest from the hub, so no side sticks out
-  //    and the flowers fill a circle with the rivers' meeting point in the middle
+  // 4. Round out: keep pulling in the furthest flower so no side sticks out and the flowers fill
+  // a circle around the river confluence
   const outerEdge = (m: number, p: XZ = pos[m] as XZ) =>
     Math.hypot(p.x, p.z) + reach[m];
   for (let t = 0; t < 600 && n > 1; t++) {
@@ -549,7 +529,7 @@ function layoutFlowers(radii: number[], shared: number[][]): FlowerLayout {
       if (ok && !allClear()) pos[i] = o;
       else moved = ok;
     }
-    if (!moved) break; // the furthest one can't come in any more, so the circle can't shrink
+    if (!moved) break; // the furthest flower can't move in, so the circle can't shrink
   }
   return {
     positions: pos.map((p) => new THREE.Vector3((p as XZ).x, 0, (p as XZ).z)),
@@ -557,14 +537,11 @@ function layoutFlowers(radii: number[], shared: number[][]): FlowerLayout {
   };
 }
 
-/* ---------- bridges ---------- */
-
-/** A link (the map's "bridge") between two flowers: a straight line from rim to rim. */
 function bridgeGeometry(a: THREE.Vector3, b: THREE.Vector3): THREE.BufferGeometry {
   return new THREE.BufferGeometry().setFromPoints([a, b]);
 }
 
-/** Links land on the outer edge of a flower (the lobed rim), so they meet the petals. */
+// Bridges land on the lobed outer rim so they meet the petals
 function bridgeAnchor(
   center: THREE.Vector3,
   radius: number,
@@ -583,16 +560,15 @@ function bridgeAnchor(
   return point;
 }
 
-/* ---------- rivers ---------- */
-
-/** Each river is at full strength for this share of its length, then fades out to nothing at its end */
+// Share of each river drawn at full strength. The rest fades out toward its end.
 const RIVER_FADE = 0.55;
 
-/** Rivers are drawn from a distance map (distance to the nearest river line for every ground point), so the three merge into
-    one shape and stay sharp at any zoom. A shader paints the soft glow + core, and fades each river out along its last stretch (RIVER_FADE). */
+// Rivers come from a distance map (distance to the nearest river line for each ground point),
+// so the three merge into one shape and stay sharp at any zoom. A shader paints the glow and
+// core and fades each river along its last stretch (RIVER_FADE).
 const RIVER_TEX_SIZE = 1024,
-  RIVER_MAX_DIST = 6; // the map covers +-RIVER_VISIBLE world units at RIVER_TEX_SIZE x RIVER_TEX_SIZE
-/** The rivers never change, so their distance map is worked out once (it takes ~80ms) and shared by every scene */
+  RIVER_MAX_DIST = 6; // the map covers RIVER_VISIBLE world units each way, at RIVER_TEX_SIZE squared
+// Rivers never change, so the distance map is built once (about 80ms) and shared by every scene
 let riverBytes: Uint8Array | null = null;
 function riverDistanceBytes(): Uint8Array {
   if (riverBytes) return riverBytes;
@@ -601,7 +577,7 @@ function riverDistanceBytes(): Uint8Array {
     MAX_DIST = RIVER_MAX_DIST;
   const distanceField = new Float32Array(TEX_SIZE * TEX_SIZE).fill(MAX_DIST),
     cellSize = (2 * HALF_SIZE) / TEX_SIZE;
-  // how far along its river the nearest point is: 0 at the confluence, 1 at the river's end (so each end fades out)
+  // How far along its river the nearest point is: 0 at the confluence, 1 at the end, so ends fade
   const alongField = new Float32Array(TEX_SIZE * TEX_SIZE).fill(1);
   const addSegment = (
     ax: number,
@@ -665,7 +641,6 @@ function riverDistanceBytes(): Uint8Array {
         lengths[i + 1] / total,
       );
   });
-  // two channels: distance to the river (red) and how far along it (green)
   const bytes = new Uint8Array(TEX_SIZE * TEX_SIZE * 2);
   for (let i = 0; i < TEX_SIZE * TEX_SIZE; i++) {
     bytes[i * 2] = Math.round((distanceField[i] / MAX_DIST) * 255);
@@ -700,7 +675,7 @@ function addRivers(scene: THREE.Scene, palette: Palette) {
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
-    // Draw transparent + DoubleSide in one pass, so three.js doesn't recompile the shader every frame
+    // Transparent and DoubleSide in one pass, so three.js doesn't recompile the shader every frame
     forceSinglePass: true,
     uniforms: {
       uDistance: { value: distanceTexture },
@@ -732,12 +707,10 @@ function addRivers(scene: THREE.Scene, palette: Palette) {
   };
 }
 
-/* ---------- engine ---------- */
-
-/** One renderer shared by every scene, since creating a WebGL context on each map switch is slow.
-    Its canvas stays in the page, so the old frame shows until the new scene draws over it. */
+// One renderer for every scene, since a new WebGL context on each map switch is slow.
+// Its canvas stays in the page, so the old frame shows until the new scene draws.
 let sharedRenderer: THREE.WebGLRenderer | null = null;
-/** Built flower geometry, reused across scenes (see `reuse` in createFlowerScene); room for a few maps' worth */
+// Built flower geometry, reused across scenes (see `reuse` in createFlowerScene). Holds a few maps.
 const geometryCache = new Map<string, unknown>();
 const GEOMETRY_CACHE_MAX = 600;
 
@@ -746,12 +719,11 @@ export function createFlowerScene(
   flowerData: FlowerData[],
   callbacks: SceneCallbacks,
 ): FlowerScene {
-  const palette = readPalette(host); // colours from App.css
+  const palette = readPalette(host);
   const viewWidth = () => Math.max(1, host.clientWidth);
   const viewHeight = () => Math.max(1, host.clientHeight);
   const isTouch = window.matchMedia("(pointer:coarse)").matches;
-  // Reduced motion: the camera jumps straight to where
-  // they're going instead of flying there (fades still play). Kept up to date if the setting changes.
+  // Reduced motion: the camera jumps instead of flying (fades still play). Updates if the setting changes.
   const reducedMotionQuery = window.matchMedia(
     "(prefers-reduced-motion:reduce)",
   );
@@ -761,9 +733,9 @@ export function createFlowerScene(
     antialias: true,
     alpha: true,
   }));
-  renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // keep colors identical to the original (no sRGB conversion)
+  renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // keep the original colors (no sRGB conversion)
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, isTouch ? 1.5 : 2));
-  renderer.setSize(viewWidth(), viewHeight(), false); // CSS sizes the canvas
+  renderer.setSize(viewWidth(), viewHeight(), false);
   const canvas = renderer.domElement;
   canvas.setAttribute("role", "img");
   canvas.setAttribute(
@@ -796,8 +768,8 @@ export function createFlowerScene(
   const flowerRadius = (sessions: number) =>
     SIZE.min + SIZE.scale * Math.pow(Math.max(0, sessions), SIZE.power);
   const radii = flowerData.map((d) => flowerRadius(d.size));
-  // how many people each pair of flowers has in common (bridges join the pairs that share the most)
-  // (counted per person over the flowers they're in, which is much faster than comparing every pair of sets)
+  // People shared by each pair of flowers. Bridges join the pairs that share the most.
+  // Counted per person, which is much faster than comparing every pair of sets.
   const shared = flowerData.map(() =>
     new Array<number>(flowerData.length).fill(0),
   );
@@ -816,11 +788,11 @@ export function createFlowerScene(
         shared[list[a]][list[b]]++;
         shared[list[b]][list[a]]++;
       }
-  // each flower's turn is decided up front (and kept with the layout): a bridge lands on the rim of its parent flower too
+  // Turns are chosen up front and kept with the layout, since bridges land on the parent's rim too
   const { positions, parents, rotations = [] } = cachedLayout(radii, shared);
   const paletteKey = JSON.stringify(palette);
-  /** The heavy per-flower geometry (petal strands, filaments, cup) is kept between scenes, keyed by everything it's
-      built from, so switching back to a map reuses it instead of rebuilding every flower */
+  // Heavy flower geometry (strands, filaments, cup) is kept between scenes, keyed by its inputs,
+  // so switching back to a map reuses it
   const reuse = <T>(
     kind: string,
     fi: number,
@@ -838,8 +810,8 @@ export function createFlowerScene(
     }
     return hit;
   };
-  // framed (and turned) around the middle of the smallest circle holding every flower and the hub, so the whole
-  // map sits in the middle of the screen; the layout rounds itself out about the hub, so the rivers land there too
+  // Frame and turn the view around the centre of the smallest circle holding every flower and the
+  // hub. The layout rounds itself out around the hub, so the rivers land in the middle too.
   const mapCircle = enclosingCircle([
     { x: 0, z: 0, r: HUB_RADIUS },
     ...positions.map((v, i) => ({ x: v.x, z: v.z, r: radii[i] })),
@@ -849,7 +821,7 @@ export function createFlowerScene(
   flowerData.forEach((data, fi) => {
     const radius = radii[fi],
       center = positions[fi].clone();
-    // mountain laurel: shaded five-lobed cup with crimped rim and a white pistil
+    // Mountain laurel: a shaded cup with five lobes, a crimped rim and a white pistil
     const LOBES = 5,
       cupHeight = cupHeightFor(radius),
       rotation = rotations[fi];
@@ -868,13 +840,12 @@ export function createFlowerScene(
         center.z + Math.sin(ph) * r,
       ];
     };
-    const fade = { opacity: 0.95 }; // shared fade value for this flower's layers
+    const fade = { opacity: 0.95 };
 
-    // strings: fine strands from the center out to the lobed rim, bowing toward the middle of each lobe
+    // Strings: fine strands from the centre to the lobed rim, bowing toward each lobe's middle
     const dayInner = hex(palette.ink),
       dayMid = hex(palette.blueMid),
       dayOuter = hex(palette.blueLight);
-    // this flower's own shade
     const tint = flowerTint(fi);
     for (const c of [dayMid, dayOuter]) c.offsetHSL(tint.hue, 0, tint.lightness);
     const color = new THREE.Color();
@@ -916,8 +887,7 @@ export function createFlowerScene(
       },
     );
 
-
-    // pistil: a small flower-shaped disc at the center of the bowl, darker in the middle
+    // Pistil: a small flower shaped disc in the centre of the bowl, darker in the middle
     const pistilRadius = radius * CENTRE.discRatio,
       PISTIL_SEGMENTS = 60,
       PISTIL_RINGS = 5;
@@ -973,7 +943,7 @@ export function createFlowerScene(
     pistil.renderOrder = 2;
     scene.add(pistil);
 
-    // pockets: mountain laurel's ring of ten small dark hollows, two per lobe, partway up the cup
+    // Pockets: ten small dark hollows, two per lobe, partway up the cup
     const pocketPositions: number[] = [];
     for (let p = 0; p < 10; p++) {
       const [x, y, z] = cupPoint(
@@ -1000,7 +970,6 @@ export function createFlowerScene(
     pockets.renderOrder = 2;
     scene.add(pockets);
 
-
     const petalGeometry = new THREE.BufferGeometry();
     petalGeometry.setAttribute(
       "position",
@@ -1022,7 +991,7 @@ export function createFlowerScene(
     petals.renderOrder = 1;
     scene.add(petals);
 
-    // cup: the petal surface itself, the same shape as the strands, shaded dark in the middle to light at the rim
+    // Cup: the petal surface, the same shape as the strands, dark in the middle and light at the rim
     const { cupPositions, cupColorsDay, cupIndices } = reuse(
       "cup",
       fi,
@@ -1075,8 +1044,7 @@ export function createFlowerScene(
     cup.renderOrder = 0;
     scene.add(cup);
 
-
-    // this flower's bridge: to the hub's edge, or to the rim of the flower it links to (see layoutFlowers)
+    // Bridge: to the hub's edge, or to the rim of the parent flower (see layoutFlowers)
     const parent = parents[fi];
     let from: THREE.Vector3;
     if (parent < 0) {
@@ -1127,7 +1095,6 @@ export function createFlowerScene(
 
   const rivers = addRivers(scene, palette);
 
-  // center: a small solid disc in the bridge color
   const deck = new THREE.CircleGeometry(HUB_RADIUS, 64);
   deck.rotateX(-Math.PI / 2);
   scene.add(
@@ -1143,8 +1110,7 @@ export function createFlowerScene(
     ),
   );
 
-  /* ---------- orbit state ---------- */
-  /** Camera orbit: current values ease toward orbitTarget every frame. */
+  // Camera orbit. Current values ease toward orbitTarget every frame.
   const orbit = {
     theta: 0.3,
     phi: 1.15,
@@ -1155,9 +1121,9 @@ export function createFlowerScene(
   };
   const orbitTarget = { ...orbit },
     orbitHome = { ...orbit };
-  // camera distances that fit whatever the container shape is: the whole scatter on the narrow side, or one flower when focused
+  // Camera distances that fit the container: the whole map across the narrow side, or one open flower
   const HALF_FOV_TAN = Math.tan((22.5 * Math.PI) / 180);
-  /** See setFrameInsets: the part of the view the overview fits in is between these */
+  // The overview fits between these insets (see setFrameInsets)
   let insetTop = 0,
     insetBottom = 0;
   const clearHeight = () => Math.max(1, viewHeight() - insetTop - insetBottom);
@@ -1169,7 +1135,7 @@ export function createFlowerScene(
           HALF_FOV_TAN *
           (Math.min(viewWidth(), clearHeight()) / viewHeight())),
     );
-  /** Moves the picture's centre to the middle of the clear band (the camera itself doesn't move) */
+  // Moves the picture's centre to the middle of the clear band. The camera stays put.
   const applyViewOffset = () => {
     const w = viewWidth(),
       h = viewHeight();
@@ -1177,8 +1143,8 @@ export function createFlowerScene(
     if (shift) camera.setViewOffset(w, h, 0, -shift, w, h);
     else camera.clearViewOffset();
   };
-  // How far out the camera sits when a flower is opened. Higher = more zoomed out; leaves room
-  // for the title/description at the top and the buttons at the bottom so the tip labels don't overlap them.
+  // Camera distance for an open flower. Higher zooms out more and leaves room for the title and
+  // buttons, so tip labels don't overlap them.
   const FOCUS_ZOOM = 2.2;
   const focusDistance = (c: FlowerMesh) =>
     (c.radius * FOCUS_ZOOM) /
@@ -1188,7 +1154,6 @@ export function createFlowerScene(
     orbitTarget.distance =
     orbitHome.distance =
       overviewDistance();
-  /** The far edge of what the camera draws: past the furthest zoom-out distance, plus the whole map. */
   const fitFarPlane = () => {
     camera.far = Math.max(500, maxDistance() + sceneExtent * 2);
     camera.updateProjectionMatrix();
@@ -1199,19 +1164,17 @@ export function createFlowerScene(
   let focusIndex = -1,
     hoverIndex = -1,
     dragDistance = 0;
-  // the map is drawn flattened (top-down); `flatten` is the ground's height scale
+  // The map is drawn flattened. `flatten` is the ground's height scale.
   let flattenTarget = 0.02,
     flatten = 0.02,
     flattenDirty = true;
-  /** `angle`: the pointer's angle around the view's centre (2D view only), so the map turns with it */
+  // `angle`: pointer angle around the view centre (2D view only), so the map turns with it
   let drag: { x: number; y: number; angle: number | null; pan?: boolean; id?: number } | null = null;
-  /** Two-finger twist: the angle between the fingers last frame, or null */
+  // Twist with two fingers: the angle between them last frame, or null
   let twistAngle: number | null = null;
-  /** Spin speed of the drag (radians per ms), for the glide after letting go */
   let dragVelocity = 0,
     lastDragTime = 0;
   let pinchDistance = 0;
-  /** Something changed that the frame loop can't see: draw the next frame */
   let dirty = true;
   let hidden = false;
   scene.scale.y = flatten;
@@ -1239,14 +1202,14 @@ export function createFlowerScene(
     camera.lookAt(orbit.targetX, orbit.targetY * sy, orbit.targetZ);
   };
 
-  /** Where the overview camera was (pan and zoom) when a flower was opened, so closing it goes back
-      there instead of all the way out. Null while in the overview. */
+  // Overview camera (pan and zoom) from before a flower opened, so closing it returns there.
+  // Null in the overview.
   let viewBeforeFocus: typeof orbitTarget | null = null;
 
   const openFlower = (i: number) => {
     const c = flowers[i];
     if (!c) return;
-    // Remember the view only when coming from the overview; going flower to flower keeps the first one.
+    // Save the view only when leaving the overview. Moving between flowers keeps the first one.
     if (focusIndex < 0) viewBeforeFocus = { ...orbitTarget };
     focusIndex = i;
     Object.assign(orbitTarget, {
@@ -1261,14 +1224,13 @@ export function createFlowerScene(
   };
   const showAll = () => {
     focusIndex = -1;
-    // Back to where the overview was before the flower opened (same zoom and pan), keeping the
-    // current rotation angle. Without a saved view, the whole map.
+    // Return to the saved overview view (zoom and pan), keeping the current rotation.
+    // With no saved view, show the whole map.
     Object.assign(orbitTarget, viewBeforeFocus ?? orbitHome, { theta: orbitTarget.theta });
     viewBeforeFocus = null;
     callbacks.onFocusChange(-1);
   };
 
-  /* ----- flower name tags (see setFlowerLabels) ----- */
   let flowerLabelEls: Array<HTMLElement | null> = [];
   const flowerLabelSize = new WeakMap<HTMLElement, { w: number; h: number; text: string }>();
   const labelSizeOf = (el: HTMLElement) => {
@@ -1283,7 +1245,7 @@ export function createFlowerScene(
     const w = viewWidth(),
       h = viewHeight();
     const placed: { l: number; r: number; t: number; b: number }[] = [];
-    // biggest flowers first, so they keep their tag where two would overlap
+    // Biggest flowers first, so they keep their tag when two overlap
     const order = flowerLabelEls
       .map((el, i) => (el ? i : -1))
       .filter((i) => i >= 0 && flowers[i])
@@ -1298,7 +1260,7 @@ export function createFlowerScene(
       labelPoint.set(k.center.x, k.center.y * flatten, k.center.z).project(camera);
       const x = (labelPoint.x * 0.5 + 0.5) * w,
         y = (-labelPoint.y * 0.5 + 0.5) * h;
-      // the flower's radius on screen (the camera looks straight down from orbit.distance)
+      // Flower radius on screen (the camera looks straight down from orbit.distance)
       const rPx = (k.radius * h) / (2 * orbit.distance * HALF_FOV_TAN);
       const ly = y + rPx * 0.45;
       const size = labelSizeOf(el);
@@ -1332,7 +1294,7 @@ export function createFlowerScene(
     return best;
   };
 
-  /** The orbit centre on screen, relative to the canvas, for turning the 2D map around it */
+  // Orbit centre on screen, relative to the canvas, for turning the 2D map
   const pivotOnScreen = new THREE.Vector3();
   const pointerAngle = (e: PointerEvent): number | null => {
     const r = canvas.getBoundingClientRect();
@@ -1343,11 +1305,10 @@ export function createFlowerScene(
       py = r.top + (-pivotOnScreen.y * 0.5 + 0.5) * r.height;
     const dx = e.clientX - px,
       dy = e.clientY - py;
-    // Too close to the centre, the angle swings wildly with tiny moves
+    // Near the centre, tiny moves swing the angle wildly
     return Math.hypot(dx, dy) < 24 ? null : Math.atan2(dy, dx);
   };
 
-  /* ---------- pointer input ---------- */
   const abortController = new AbortController();
   const listenerOptions = { signal: abortController.signal };
   reducedMotionQuery.addEventListener(
@@ -1387,7 +1348,7 @@ export function createFlowerScene(
         x: e.clientX,
         y: e.clientY,
         angle: pointerAngle(e),
-        // Touch: one finger moves the map (two fingers zoom and turn it), like a map app.
+        // Touch: one finger moves the map and two fingers zoom and turn it, like a map app.
         // A mouse drag turns it.
         pan: e.pointerType === "touch",
         id: e.pointerId,
@@ -1395,7 +1356,6 @@ export function createFlowerScene(
       dragDistance = 0;
       dragVelocity = 0;
       lastDragTime = e.timeStamp;
-      // Grab the map where it is right now (not where it was still easing to)
       orbitTarget.theta = orbit.theta;
       canvas.setPointerCapture(e.pointerId);
     },
@@ -1416,7 +1376,7 @@ export function createFlowerScene(
             Math.max(3, (orbitTarget.distance * pinchDistance) / d),
           );
         pinchDistance = d;
-        // twisting two fingers turns the map (clockwise on screen = theta going up, as for a drag)
+        // Twisting two fingers turns the map (clockwise raises theta, as for a drag)
         const a = Math.atan2(q.y - p.y, q.x - p.x);
         if (twistAngle !== null) {
           let turn = a - twistAngle;
@@ -1430,13 +1390,13 @@ export function createFlowerScene(
       }
       twistAngle = null;
       if (drag?.pan && drag.id !== e.pointerId) {
-        // a different finger is now the one moving (e.g. after a pinch): carry on from where it is
+        // Another finger is now moving (e.g. after a pinch): carry on from here
         drag = { ...drag, id: e.pointerId, x: e.clientX, y: e.clientY };
         return;
       }
       if (drag?.pan) {
-        // Move the map with the finger: shift the camera's target the other way, in world units
-        // per screen pixel, along the screen's right and up directions on the ground
+        // Move the map with the finger: shift the camera target the opposite way, in world units per
+        // screen pixel, along the screen's right and up directions on the ground
         const dx = e.clientX - drag.x,
           dy = e.clientY - drag.y;
         dragDistance += Math.abs(dx) + Math.abs(dy);
@@ -1445,7 +1405,6 @@ export function createFlowerScene(
           c = Math.cos(orbit.theta);
         let x = orbitTarget.targetX - (c * dx + s * dy) * k,
           z = orbitTarget.targetZ + (s * dx - c * dy) * k;
-        // keep the map's middle within reach, so it can't be dragged away and lost
         const ox = x - mapCircle.x,
           oz = z - mapCircle.z,
           far = Math.hypot(ox, oz);
@@ -1463,8 +1422,8 @@ export function createFlowerScene(
           dy = e.clientY - drag.y;
         dragDistance += Math.abs(dx) + Math.abs(dy);
         let turn = 0;
-        // Turn the map by how far the pointer went around the centre, so the spot you grabbed
-        // stays under the pointer (clockwise on screen = theta going up)
+        // Turn the map by how far the pointer moved around the centre, so the grabbed spot stays under
+        // the pointer (clockwise raises theta)
         const angle = pointerAngle(e);
         if (angle !== null && drag.angle !== null) {
           turn = angle - drag.angle;
@@ -1483,8 +1442,8 @@ export function createFlowerScene(
   canvas.addEventListener(
     "pointerup",
     (e) => {
-      // Let go mid-spin: carry on at the same speed and ease to a stop. The camera closes 8% of the
-      // gap per 60fps frame, so a gap of (speed per frame / 0.08) starts it at exactly that speed.
+      // Released mid spin: keep the speed and ease to a stop. The camera closes 8% of the gap per
+      // 60fps frame, so a gap of speed / 0.08 starts at that exact speed.
       if (drag && !drag.pan && !reducedMotion && e.timeStamp - lastDragTime < 60) {
         const glide = (dragVelocity * (1000 / 60)) / 0.08;
         orbitTarget.theta += Math.max(-1.5, Math.min(1.5, glide));
@@ -1492,7 +1451,6 @@ export function createFlowerScene(
       pointers.delete(e.pointerId);
       pinchDistance = 0;
       twistAngle = null;
-      // one finger lifted after a pinch: the other keeps moving the map
       if (drag?.pan && pointers.size > 0) return;
       drag = null;
       if (dragDistance > 5) return;
@@ -1517,28 +1475,23 @@ export function createFlowerScene(
     { passive: false, signal: abortController.signal },
   );
 
-  /* ---------- render loop ---------- */
   let frameId = 0,
     lastTime = 0;
-  // The easing amounts below were tuned at 60fps ("close 8% of the gap each frame"). They're
-  // scaled by the real time since the last frame, so motion runs at the same speed on a 120Hz
-  // screen or when frames drop. `frames` is that time in 60fps frames (capped, so coming back
-  // to a background tab doesn't jump).
+  // Easing amounts were tuned at 60fps ("close 8% of the gap each frame") and are scaled by
+  // the real frame time, so motion keeps its speed at 120Hz or when frames drop. `frames` is
+  // that time in 60fps frames, capped so returning to a background tab doesn't jump.
   const approach = (perFrame: number, frames: number) =>
     1 - Math.pow(1 - perFrame, frames);
   const frame = (now: number) => {
-    // Also clamped at 0, since after a long task (like building the scene) Chrome can give a
-    // frame a timestamp earlier than the last one.
+    // Clamped at 0 too: after a long task, Chrome can give a frame an earlier timestamp than the last
     const frames = lastTime
       ? Math.max(0, Math.min((now - lastTime) / (1000 / 60), 4))
       : 1;
     lastTime = Math.max(lastTime, now);
     frameId = requestAnimationFrame(frame);
-    // Hidden (phones while a panel is open, or List view): don't draw at all
     if (host.clientWidth === 0 || hidden) return;
-    const move = reducedMotion ? 1 : approach(0.08, frames); // camera: jump when reduced
+    const move = reducedMotion ? 1 : approach(0.08, frames); // camera jumps when motion is reduced
     const fade = approach(0.15, frames);
-    // Nothing is moving and nothing changed: skip the frame
     let moving = dirty || flatten !== flattenTarget || flattenDirty;
     for (const key of [
       "theta",
@@ -1549,13 +1502,13 @@ export function createFlowerScene(
       "targetZ",
     ] as const) {
       const gap = orbitTarget[key] - orbit[key];
-      // While dragging, the rotation (and, for a finger moving the map, the position) follows the
-      // pointer directly instead of easing behind it
+      // While dragging, rotation (and position, for a finger moving the map) follows the pointer
+      // directly instead of easing
       const follows =
         key === "theta" || key === "phi" || (drag?.pan && (key === "targetX" || key === "targetZ"));
       const follow = drag && follows ? 1 : move;
-      // "Arrived" once the rest of the move is too small to see (an angle under ~0.006°, a distance
-      // under 0.001 units), so the loop goes idle instead of easing invisibly for seconds
+      // Done once the remaining move is too small to see (under about 0.006° or 0.001 units), so the
+      // loop goes idle
       if (Math.abs(gap) < (key === "theta" || key === "phi" ? 1e-4 : 1e-3))
         orbit[key] = orbitTarget[key];
       else {
@@ -1581,7 +1534,7 @@ export function createFlowerScene(
     flowers.forEach((k, i) => {
       let o = k.baseOpacity;
       if (focusIndex >= 0) o = i === focusIndex ? 0.9 : 0.07;
-      // hovering leaves the hovered flower exactly as it is; only the others fade back
+      // The hovered flower stays as it is; only the others fade back
       else if (hoverIndex >= 0)
         o = i === hoverIndex ? k.baseOpacity : k.baseOpacity * 0.08;
       const fadeTarget = Math.min(1, o / k.baseOpacity) * 0.95;
@@ -1643,10 +1596,10 @@ export function createFlowerScene(
       dirty = true;
       renderer.setSize(viewWidth(), viewHeight(), false);
       camera.aspect = viewWidth() / viewHeight();
-      applyViewOffset(); // also updates the projection matrix
+      applyViewOffset(); // sets the projection matrix offset
       camera.updateProjectionMatrix();
-      // Keep the zoom the person chose, scaled to the new screen shape. On phones the browser
-      // toolbar showing or hiding resizes the view, and that used to snap the map back to fit-all.
+      // Keep the chosen zoom, scaled to the new screen shape. On phones the toolbar resizes the view
+      // as it shows and hides.
       const scale = overviewDistance() / orbitHome.distance;
       orbitHome.distance *= scale;
       if (viewBeforeFocus) viewBeforeFocus.distance *= scale;
@@ -1671,7 +1624,6 @@ export function createFlowerScene(
       dotTex.dispose();
       rivers.dispose();
       renderer.renderLists.dispose();
-      // the renderer and its canvas are kept for the next scene (see sharedRenderer)
     },
   };
 }

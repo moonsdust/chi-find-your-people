@@ -1,6 +1,4 @@
-// The people someone has added from "Find people like me", stored in localStorage.
-// Works like the saved schedule: one shared list, a toast with Undo after each change,
-// and synced across open tabs.
+// Saved people. Works like the saved schedule: a toast with Undo, synced across tabs.
 import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import type { ID } from "../types/programmeData";
@@ -9,7 +7,7 @@ import { loadJSON, saveJSON } from "./share";
 
 const STORAGE_KEY = "chi-saved-people-v1";
 
-/** A saved person, as they were matched (so the list shows even if the quiz answers change) */
+// Stored as matched, so the list survives changed quiz answers
 export type SavedPerson = Omit<PersonMatch, "score">;
 
 const EMPTY: SavedPerson[] = [];
@@ -46,12 +44,11 @@ export function useSavedPeople(): SavedPerson[] {
 
 export const isPersonSaved = (list: SavedPerson[], id: ID) => list.some((p) => p.id === id);
 
-/** Add or remove a person, with a toast that can undo it */
 export function togglePerson(person: PersonMatch | SavedPerson) {
   const before = current;
   const added = !isPersonSaved(before, person.id);
   if (added) {
-    // drop the match score (only meaningful within one set of results)
+    // The score only means something within one set of results
     const { id, name, affiliation, reasons, talks } = person;
     set([...before, { id, name, affiliation, reasons, talks }]);
   } else {

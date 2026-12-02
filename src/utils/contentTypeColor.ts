@@ -1,5 +1,4 @@
-// Colour for a talk type: the programme's own colour, else one of the fallback
-// colours defined in index.css (--color-type-1 ... --color-type-8).
+// The programme's colour for a talk type, else a fallback from index.css (`--color-type-n`)
 const FALLBACKS = 8;
 
 export function getContentTypeColor(typeId: number, color?: string): string {

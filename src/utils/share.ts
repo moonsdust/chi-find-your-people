@@ -1,11 +1,9 @@
-// Copy / share / save helpers used by the questionnaires.
-
 export async function copyText(text: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text);
     return true;
   } catch {
-    // Older browsers / non-https: fall back to a hidden textarea
+    // Older browsers and non https pages: fall back to a hidden textarea
     const ta = document.createElement("textarea");
     ta.value = text;
     ta.setAttribute("readonly", "");
@@ -26,7 +24,7 @@ export async function copyText(text: string): Promise<boolean> {
 
 export const canShareText = () => typeof navigator !== "undefined" && typeof navigator.share === "function";
 
-/** Opens the phone's share sheet. Returns false if the person closed it or sharing isn't available. */
+// False if the share sheet was closed or isn't available
 export async function shareText(title: string, text: string): Promise<boolean> {
   try {
     await navigator.share({ title, text });
@@ -36,10 +34,7 @@ export async function shareText(title: string, text: string): Promise<boolean> {
   }
 }
 
-/**
- * Save a file (e.g. the schedule PDF). On phones this opens the share sheet (where
- * "Save to Files" keeps it); elsewhere it downloads the file.
- */
+// Opens the share sheet on phones ("Save to Files"), downloads elsewhere
 export async function saveFile(blob: Blob, filename: string, title: string): Promise<"shared" | "downloaded" | "cancelled"> {
   const file = new File([blob], filename, { type: blob.type });
   const phone = window.matchMedia("(pointer: coarse)").matches;
@@ -49,7 +44,7 @@ export async function saveFile(blob: Blob, filename: string, title: string): Pro
       return "shared";
     } catch (e) {
       if (e instanceof DOMException && e.name === "AbortError") return "cancelled";
-      // anything else: fall through to a download
+      // Anything else falls through to a download
     }
   }
   const url = URL.createObjectURL(blob);
@@ -63,7 +58,6 @@ export async function saveFile(blob: Blob, filename: string, title: string): Pro
   return "downloaded";
 }
 
-/** Saved quiz answers, so results are still there next time the app is opened. */
 export function loadJSON<T>(key: string): T | null {
   try {
     const raw = localStorage.getItem(key);
@@ -72,18 +66,17 @@ export function loadJSON<T>(key: string): T | null {
     return null;
   }
 }
-/** Forget saved answers (a quiz's "Start over") */
 export function removeJSON(key: string) {
   try {
     localStorage.removeItem(key);
   } catch {
-    // storage unavailable: nothing was saved
+    // Storage unavailable: nothing was saved
   }
 }
 export function saveJSON(key: string, value: unknown) {
   try {
     localStorage.setItem(key, JSON.stringify(value));
   } catch {
-    // storage can be unavailable (private mode); the quiz still works
+    // Storage can be unavailable (private mode); the quiz still works
   }
 }

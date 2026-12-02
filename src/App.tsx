@@ -19,44 +19,38 @@ import type { ID, ProgrammeData } from "./types/programmeData";
 
 const NO_FILTER: SearchFilter = { contentId: null, contentTypeId: null };
 
-/** A closing panel is removed when its fade-out (.panel-leave in index.css) ends. This is only a
-    fallback in case that never fires (e.g. transitions switched off), so it's longer than the fade. */
+// Panels are removed when their fade out ends (`.panel-leave` in index.css). This timer is a
+// fallback in case that event never fires, e.g. with transitions off.
 const PANEL_EXIT_FALLBACK_MS = 400;
 
-/** Which view was showing (everyone, your people or your card), so it opens that way next time */
+// Remembers the last map view so it opens that way next time
 const MAP_VIEW_KEY = "chi-map-view-mode";
 
-/** Your matches from "Find people like me" (counted per topic in List view), kept for next visit */
+// Matches from "Find people like me", kept for the next visit
 const MATCHES_KEY = "chi-people-matches-v1";
-
 
 export default function App() {
   let [programme, setProgramme] = useState<ProgrammeData | null>(null);
   let [loading, setLoading] = useState(true);
 
-  // Topic panel state: which flower (topic) is open and which person (tip) is picked on it
   let [focusIndex, setFocusIndex] = useState(-1);
   let [selectedPersonId, setSelectedPersonId] = useState<ID | null>(null);
-  // Track details (from search): which track, which room is picked, and any search filter
   let [openTrackIndex, setOpenTrackIndex] = useState(-1);
   let [selectedRoomId, setSelectedRoomId] = useState<number | null>(null);
   let [searchFilter, setSearchFilter] = useState<SearchFilter>(NO_FILTER);
   let controlsRef = useRef<FlowerMapControls>(null);
-  // Which panel is open, if any (a topic's people show when a flower is open and none of these is)
   let [panel, setPanel] = useState<"schedule" | "saved" | "people" | "about" | "search" | "track" | null>(null);
-  // Your matches from "Find people like me": List view counts them per topic
   let [matchedIds, setMatchedIds] = useState<ReadonlySet<ID>>(() => new Set(loadJSON<ID[]>(MATCHES_KEY) ?? []));
   let handleMatches = useCallback((ids: ID[]) => {
     setMatchedIds((old) => (old.size === ids.length && ids.every((id) => old.has(id)) ? old : new Set(ids)));
     saveJSON(MATCHES_KEY, ids);
   }, []);
-  // What was searched for (Enter in the map's search box), shown on the "search" panel
   let [searchQuery, setSearchQuery] = useState("");
   let openSearch = useCallback((query: string) => {
     setSearchQuery(query);
     setPanel("search");
   }, []);
-  // Tracks aren't drawn on the map; search opens their details panel (closing any open flower)
+  // Tracks aren't drawn on the map. Search opens their details and closes any open flower.
   let openTrack = useCallback((trackIndex: number, filter: SearchFilter = NO_FILTER, roomId: number | null = null) => {
     controlsRef.current?.showAll();
     setOpenTrackIndex(trackIndex);
@@ -66,13 +60,12 @@ export default function App() {
   }, []);
   let saved = useSavedSchedule();
   let savedPeople = useSavedPeople();
-  // Which tab "My schedule" opens on: Sessions from the map, People from "Find people like me"
+  // Starting tab for "My schedule": Sessions from the map, People from "Find people like me"
   let [savedTab, setSavedTab] = useState<SavedTab>("sessions");
 
-  // Memoised so the three.js scene is only rebuilt when the programme actually changes
+  // Memoised so the scene only rebuilds when the programme changes
   let tracks = useMemo(() => (programme ? buildTracks(programme) : []), [programme]);
   let topicMap = useMemo(() => (programme ? getTopicMap(programme) : { topics: [], topicsOf: new Map<ID, number[]>() }), [programme]);
-  // The map on screen: everyone, or your saved people
   let [mapView, setMapView] = useState<MapView>(() => {
     const v = loadJSON<MapView>(MAP_VIEW_KEY);
     return v === "people" || v === "card" ? v : "all";
@@ -87,23 +80,22 @@ export default function App() {
     [mapView, topicMap, savedPeople],
   );
 
-  // Kept stable (useCallback) because FlowerMap rebuilds the scene when these change
+  // Stable because FlowerMap rebuilds the scene when these change
   let handleFocusChange = useCallback((index: number) => {
     setFocusIndex(index);
     setSelectedPersonId(null);
-    if (index >= 0) setPanel(null); // clicking a flower swaps any open panel for that topic's people
+    if (index >= 0) setPanel(null); // a flower click replaces any open panel with that topic's people
   }, []);
 
-  // (hooks must stay above the loading return below)
+  // Hooks must stay above the loading return below
   let focusedTopic = focusIndex >= 0 ? viewMap.topics[focusIndex] : undefined;
   let openTrackData = panel === "track" ? tracks[openTrackIndex] : undefined;
 
-  // Which panel should be showing: a questionnaire/About/track, else the clicked topic's people
+  // Panel to show: a questionnaire, About or track, otherwise the open topic's people
   let panelKey: string | null =
     panel === "track" ? (openTrackData ? `track-${openTrackData.id}` : null) : (panel ?? (focusedTopic ? `topic-${focusedTopic.id}` : null));
 
-  // Panels fade out before they're removed, so remember what was showing and keep it
-  // on screen until its fade has finished.
+  // Keep the closing panel on screen until its fade finishes
   let [visiblePanelKey, setVisiblePanelKey] = useState<string | null>(panelKey);
   let [lastTopicIndex, setLastTopicIndex] = useState(focusIndex);
   let [lastTrack, setLastTrack] = useState(openTrackData);
@@ -112,8 +104,8 @@ export default function App() {
   if (openTrackData && openTrackData !== lastTrack) setLastTrack(openTrackData);
   let panelClosing = panelKey === null && visiblePanelKey !== null;
 
-  // If the panel that's fading out is opened again before it's gone, it fades back in from
-  // where it got to (.panel-return) instead of restarting its entrance, which would flicker.
+  // Reopening a panel mid fade fades it back from where it was (`.panel-return`) instead of
+  // replaying its entrance, which would flicker
   let [leavingKey, setLeavingKey] = useState<string | null>(null);
   if (panelClosing && leavingKey !== visiblePanelKey) setLeavingKey(visiblePanelKey);
   if (!panelClosing && leavingKey !== null && panelKey !== leavingKey) setLeavingKey(null);
@@ -131,63 +123,51 @@ export default function App() {
 
   let sidebarOpen = visiblePanelKey !== null;
 
-  // Mobile: the sidebar replaces the viz like a new page, so start it at the top
+  // Phones: the panel acts as a new page, so start at the top
   useEffect(() => {
     if (sidebarOpen && window.matchMedia("(max-width: 767px)").matches) window.scrollTo(0, 0);
   }, [sidebarOpen, visiblePanelKey]);
 
-  // A new programme revision (or another map) rebuilds the scene back at the overview, so close the topic too
+  // A new revision or map rebuilds the scene at the overview, so close the topic too
   useEffect(() => {
     setFocusIndex(-1);
     setSelectedPersonId(null);
   }, [viewMap]);
 
   useEffect(() => {
-    // Check if the component has been mounted
-    let hasBeenMounted = true; 
-    // Which programme is loaded (edition + revision); null until the first load succeeds
+    let hasBeenMounted = true;
+    // Loaded edition and revision. Null until the first load succeeds.
     let version: ProgrammeVersion | null = null;
     let timeoutId: number | undefined;
 
     async function start() {
       try {
-        // When the page loads, get the initial programme 
         const initial = await firstFetch();
         if (!hasBeenMounted) return;
 
-        // Remember which edition and revision we have
         version = initial.version;
-        // Store the programme data 
         setProgramme(initial.programme);
-
       } catch (error) {
         console.error("Could not load the programme:", error);
         if (!hasBeenMounted) return;
       }
-      // Set the loading state to false for now since there's a bit of 
-      // delaying loading programme in  
       setLoading(false);
 
-      // Start the timer to eventually check for updates to the 
-      // programme 
       if (hasBeenMounted) timeoutId = window.setTimeout(poll, 60_000);
     }
 
     async function poll() {
-      // Function calls the fetching function to check if 
-      // programme has been updated after 1 minute
-
-      // (if the first load failed, version is still null and this loads it once the feed is reachable)
+      // Checks for a new programme revision every minute. If the first load failed, version is
+      // still null and this loads it once the feed is reachable.
       const update = await fetchProgrammeIfChanged(version);
       if (!hasBeenMounted) return;
 
       if (update) {
-        // New revision, or the CHI 2027 feed is now live: use it
+        // New revision, or the CHI 2027 feed is now live
         version = update.version;
         setProgramme(update.programme);
       }
 
-      // Schedule the next check
       timeoutId = window.setTimeout(poll, 60_000);
     }
 
@@ -200,25 +180,21 @@ export default function App() {
   }, []);
 
   if (loading) {
-    // If data is still loading in, show this text
-    return <div className = "flower-map loading-page"><p>Loading programme…</p></div>;
+    return <div className="flower-map loading-page"><p>Loading programme…</p></div>;
   }
-
 
   let panelClass = `min-h-svh w-full md:h-full md:min-h-0 ${
     panelClosing ? "panel-leave" : panelReturning ? "panel-return" : "panel-enter"
   }`;
 
-  // Desktop (md+): viz and sidebar side by side, each half the screen.
-  // Mobile: the viz is hidden while a track is open and the sidebar is shown as
-  // its own page. The viz stays mounted (just hidden) so the flower keeps its state.
+  // Desktop: map and panel side by side, half the screen each.
+  // Phones: the panel shows as its own page. The map stays mounted so the scene keeps its state.
   return (
     <div className="relative flex min-h-svh flex-col md:h-svh md:flex-row md:overflow-hidden">
-      {/* Desktop: the viz goes back to full width as soon as a panel is closed (not after its
-          fade), so the canvas resizes while the camera zooms out. The closing panel fades out
-          on top of it. */}
+      {/* Desktop: the map returns to full width as soon as a panel starts closing, so the canvas
+         resizes while the camera zooms out. The closing panel fades out on top. */}
       <div
-        // Phones: while a panel is open the map waits underneath it, then hides (see .viz-under in index.css)
+        // Phones: the map waits under an opening panel, then hides (see `.viz-under` in index.css)
         className={`viz-pane relative h-svh w-full shrink-0 md:block md:h-full ${
           sidebarOpen ? `viz-under ${panelClosing ? "" : "viz-away"}` : ""
         } ${
@@ -251,13 +227,13 @@ export default function App() {
       </div>
 
       {visiblePanelKey !== null && (
-        // key: a different panel (or a different track) remounts, so it animates in again
+        // key: a different panel or track remounts, so it animates in again
         <div
           key={visiblePanelKey}
           className={`relative z-10 w-full md:h-full md:w-1/2 ${
             panelClosing ? "md:pointer-events-none md:absolute md:inset-y-0 md:right-0" : ""
           }`}
-          // Remove the panel once its own fade-out is done (not a transition bubbling up from inside it)
+          // Only the panel's own fade counts, not transitions bubbling up from inside it
           onTransitionEnd={(e) => {
             if (panelClosing && e.propertyName === "opacity" && e.target === e.currentTarget.firstElementChild) finishClosing();
           }}
@@ -321,8 +297,8 @@ export default function App() {
         </div>
       )}
 
-      {/* "Added to your schedule" toasts (see utils/savedSchedule.ts); styled in index.css.
-          Raised so they don't cover the Copy / Share buttons at the bottom of the panels. */}
+      {/* Toasts for saved items (see utils/savedSchedule.ts), styled in index.css.
+         Raised so they don't cover the Copy and Share buttons at the bottom of panels. */}
       <Toaster offset={{ bottom: 96 }} mobileOffset={{ bottom: 88 }} />
     </div>
   );

@@ -1,9 +1,5 @@
-// "My card" builder: make a card about yourself to show people at the conference. Pick a colour,
-// shuffle the bridge, write your name and what you're interested in, choose up to three topics and
-// add a link. Shown on the map screen when "My card" is picked in the map switcher.
-// The preview updates as you type and the card saves in this browser as you go. "Show my card" shows it
-// full screen to play with and show people (CardShowcase.tsx); "Save as image" saves it as a PNG (on
-// phones, the share sheet, so it can go to Photos). Everything is kept in this browser.
+// "My card" builder. The card saves in this browser as it's edited. "Save as image" opens the
+// share sheet on phones so the PNG can go to Photos.
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ProgrammeData } from "../../types/programmeData";
 import { cardToPng } from "../../utils/cardImage";
@@ -26,7 +22,7 @@ import { CardShowcase } from "./CardShowcase";
 import { MyCardView } from "./MyCardView";
 import { btnPrimary, btnSecondary, chip, chipOff, chipOn, focusRing } from "../ui/styles";
 
-/** The swatch for each colour choice (the same colours as .pcard.look-* in index.css) */
+// Same colours as `.pcard.look-*` in index.css
 const SWATCHES = [
   "var(--color-paper-dim)",
   "var(--color-paper)",
@@ -54,7 +50,7 @@ export default function MyCardBuilder({ programme, className = "" }: MyCardBuild
   const [making, setMaking] = useState(false);
   const previewRef = useRef<HTMLDivElement>(null);
 
-  // kept as you go, so the card is still there next time
+  // Kept between visits
   useEffect(() => saveCard(card), [card]);
   const update = (change: Partial<MyCard>) => setCard((c) => ({ ...c, ...change }));
 
@@ -119,10 +115,10 @@ export default function MyCardBuilder({ programme, className = "" }: MyCardBuild
         />
       )}
 
-      {/* side by side when the panel is wide enough (container query), otherwise the card on top */}
+      {/* Side by side when wide enough (container query), otherwise the card on top */}
       <div className="@container mt-6">
       <div className="grid gap-8 @xl:grid-cols-[auto_minmax(0,1fr)] @xl:items-start">
-        {/* the card as it will look; read out as text too */}
+        {/* Also read out as text */}
         <figure className="mycard-preview" aria-label="Preview of your card">
           <MyCardView ref={previewRef} card={card} topics={chosenLabels} link={link} />
         </figure>
@@ -263,7 +259,6 @@ export default function MyCardBuilder({ programme, className = "" }: MyCardBuild
         </div>
       </div>
       </div>
-      {/* stays at the bottom of the builder while scrolling */}
       <div className="mycard-builder-actions">
         {footer}
         <p className="mt-2 min-h-5 text-center text-sm text-mute" aria-live="polite">

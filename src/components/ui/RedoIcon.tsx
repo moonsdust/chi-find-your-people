@@ -1,4 +1,3 @@
-// Circular arrow for "Redo the quiz" (start over from question 1).
 export function RedoIcon({ className = "size-4" }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 16 16" fill="none" aria-hidden="true">

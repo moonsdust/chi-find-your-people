@@ -1,7 +1,4 @@
-// "Search": the results page for a search typed in the map's search box (Enter or "See all results").
-// Opens like the other panels: its own page on phones, the right half of the screen on desktop.
-// People can be added to your people; tracks and rooms open that flower; talks can be expanded
-// and added to My schedule.
+// Results page for a search typed in the map's search box (Enter or "See all results")
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type { ProgrammeData } from "../../types/programmeData";
@@ -23,17 +20,14 @@ import { QuizFrame, TalkDetails } from "../quiz/QuizFrame";
 import { SaveButton } from "../ui/SaveButton";
 import { btnSecondary, chip, chipOff, focusRing } from "../ui/styles";
 
-/** Talks shown at first; "Show more" adds another batch */
 const TALKS_PER_PAGE = 30;
-/** People shown at first; "Show more" adds another batch */
 const PEOPLE_PER_PAGE = 10;
 
 export interface SearchResultsProps {
   programme: ProgrammeData | null;
   tracks: Track[];
-  /** What was typed in the map's search box */
   query: string;
-  /** Open a flower, and optionally one of its rooms */
+  // Optionally opens one of its rooms
   onOpenTrack: (trackIndex: number, roomIndex?: number) => void;
   onClose: () => void;
   className?: string;
@@ -58,7 +52,7 @@ function Section({
   );
 }
 
-/** Add button for a talk; hidden when its whole session is already in My schedule (as in "Plan my schedule") */
+// Hidden when the whole session is already saved, as in "Plan my schedule"
 function talkAction(saved: SavedSchedule, t: TalkResult) {
   if (t.sessionId === undefined || isSessionSaved(saved, t.sessionId))
     return undefined;
@@ -87,19 +81,19 @@ export default function SearchResults({
   const savedPeople = useSavedPeople();
   const headingRef = useRef<HTMLHeadingElement>(null);
 
-  // A new search from the map's box replaces what's here
+  // A new search from the map replaces what's here
   useEffect(() => {
     setText(query);
     setLimit(TALKS_PER_PAGE);
   }, [query]);
 
-  // Start at the top and put screen-reader focus on the results heading
+  // Start at the top and focus the heading for screen readers
   useEffect(() => {
     if (window.matchMedia("(max-width: 767px)").matches) window.scrollTo(0, 0);
     headingRef.current?.focus({ preventScroll: true });
   }, [query]);
 
-  // Results follow the box as you type; deferred so typing never waits on the search
+  // Deferred so typing never waits on the search
   const deferred = useDeferredValue(text.trim());
   const results = useMemo(
     () =>
@@ -115,7 +109,6 @@ export default function SearchResults({
   const total =
     results.people.length + results.tracks.length + results.rooms.length + results.talks.length;
 
-  // The people on screen, with their talks and topics, as they'd be saved
   const shownPeople = useMemo((): SavedPerson[] => {
     if (!programme) return [];
     const { contents } = lookups(programme);

@@ -1,21 +1,21 @@
-/* Allo by Josh Puckett (SIL Open Font License), from the allo-font npm package: https://allo.joshpuckett.me */
+/* Allo by Josh Puckett (SIL Open Font License), from the `allo-font` npm package: https://allo.joshpuckett.me */
 @import "allo-font";
 @import "tailwindcss";
 @import "flowbite/src/themes/default";
 
 @theme static {
-  --color-paper: #fbfbfb; /* sidebar background */
-  --color-paper-dim: #e4f1fc; /* background */
+  --color-paper: #fbfbfb; /* panels */
+  --color-paper-dim: #e4f1fc; /* page background */
   --color-ink: #294270; /* lines, labels, primary buttons */
-  --color-fg: #14203a; /* headings and strong text */
-  --color-body: #33405a; /* body text: a little lighter than headings */
+  --color-fg: #14203a; /* headings */
+  --color-body: #33405a; /* body text */
   --color-mute: #475569; /* secondary text */
-  --color-accent: #ffce00; /* secondary buttons / highlighted */
-  --color-accent-dark: #f2c200; /* hover on yellow buttons */
-  --color-ink-dark: #1d3258; /* hover on navy buttons */
-  --color-sky-bottom: #aacfee; /* bottom of the sky gradient (top is paper-dim) */
+  --color-accent: #ffce00; /* secondary buttons and highlights */
+  --color-accent-dark: #f2c200;
+  --color-ink-dark: #1d3258;
+  --color-sky-bottom: #aacfee; /* bottom of the sky gradient */
 
-  /* Fallback colours for talk types the programme gives no colour for */
+  /* For talk types with no programme colour */
   --color-type-1: #4f46e5;
   --color-type-2: #0f766e;
   --color-type-3: #c2410c;
@@ -27,24 +27,24 @@
 
   --font-sans: "Allo", system-ui, -apple-system, "Segoe UI", sans-serif;
 
-  /* Body line height 1.65. Tailwind's text sizes carry their own
-     line heights, so they're set here too; leading-tight/snug (headings, tags) still win. */
+  /* Tailwind text sizes carry their own line heights, so they're set here too.
+     `leading-tight` and `leading-snug` still win. */
   --text-xs--line-height: 1.65;
   --text-sm--line-height: 1.65;
   --text-base--line-height: 1.65;
-  --leading-relaxed: 1.65; /* paragraphs that set it explicitly (abstracts, About) */
+  --leading-relaxed: 1.65; /* for paragraphs that set it explicitly */
 
-  --radius-control: 10px; /* everything clickable: buttons, search boxes, chips, clickable tags (Tailwind: rounded-control) */
-  --radius-tag: 0px; /* tags you can't click (Tailwind: rounded-tag) */
+  --radius-control: 10px; /* anything clickable (Tailwind: `rounded-control`) */
+  --radius-tag: 0px; /* tags that can't be clicked (Tailwind: `rounded-tag`) */
 
-  /* Motion curves (Tailwind: ease-out, ease-in-out), stronger than Tailwind's defaults */
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1); /* things entering or leaving */
+  /* Stronger than Tailwind's default curves */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1); /* entering and leaving */
   --ease-in-out: cubic-bezier(
     0.77,
     0,
     0.175,
     1
-  ); /* things moving or changing on screen */
+  ); /* moving on screen */
 }
 
 html,
@@ -53,8 +53,8 @@ body,
   margin: 0;
   height: 100%;
 }
-/* On phones, 100% is the screen height with the browser's toolbars hidden, so the bottom of the
-   page (the search bar) ended up behind them. dvh is the space you can actually see right now. */
+/* On phones, 100% can include the hidden toolbar area, which pushed the search bar off screen.
+   dvh is the visible height. */
 @supports (height: 100dvh) {
   body,
   #root {
@@ -62,8 +62,7 @@ body,
   }
 }
 
-/* iOS zooms in on any text field under 16px when you tap it, and stays zoomed. Touch screens get
-   16px fields; !important because component classes set smaller sizes. */
+/* iOS zooms into text fields under 16px and stays zoomed. !important beats component sizes. */
 @media (pointer: coarse) {
   input:not([type="checkbox"], [type="radio"], [type="range"]),
   textarea,
@@ -72,8 +71,8 @@ body,
   }
 }
 
-/* Text boxes clicked or tapped: no focus ring (the cursor shows where you are). Tabbing into one
-   still shows it. !important because each box sets its own ring (see main.tsx for data-input). */
+/* Clicked text boxes skip the focus ring; Tab still shows it (see main.tsx).
+   !important beats each box's own ring. */
 [data-input="pointer"]
   :is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, select):focus-visible {
   outline: none !important;
@@ -86,25 +85,23 @@ body {
   line-height: 1.65;
 }
 
-/* Panel headings stay the darker heading colour */
 aside :is(h1, h2, h3, h4) {
   color: var(--color-fg);
 }
-/* ...except on a card (e.g. the "My card" preview), which has its own text colour */
+/* Cards set their own text colour */
 aside .pface :is(h2, h3, h4) {
   color: inherit;
 }
 
-/* ---------- motion guidelines ----------
-   - UI animations stay under 300ms (except Sonner's toasts).
-   - Entering and leaving use --ease-out; moving on screen uses --ease-in-out. No ease-in.
-   - Popovers start at scale 0.95-0.97 (not 0) and grow from their anchor.
-   - Only the first tooltip animates; the next ones show instantly.
-   - Hover colour changes are instant.
-   - Clickable elements scale down slightly when pressed.
-   Uses the `scale` property instead of `transform` so it doesn't conflict with elements
-   positioned with transform, like the room labels on the flower. */
-/* :where() keeps these at zero specificity, so an element's own transitions still apply */
+/* Motion guidelines
+   UI animations stay under 300ms (except toasts).
+   Enter and leave with `--ease-out`; move on screen with `--ease-in-out`. No ease in.
+   Popovers start at scale 0.95 to 0.97 and grow from their anchor.
+   Only the first tooltip animates.
+   Hover colour changes are instant.
+   Clickable elements shrink slightly when pressed, using `scale` so it doesn't fight transforms
+   such as the flower room labels. */
+/* `:where()` keeps zero specificity, so an element's own transitions still apply */
 :where(button:not(:disabled), [role="button"], [role="option"]) {
   transition: scale 160ms var(--ease-out);
 }
@@ -112,18 +109,15 @@ aside .pface :is(h2, h3, h4) {
   scale: 0.97;
 }
 
-/* ---------- panel animation ----------
-   The whole panel, background included, fades in over the map (rising a little on phones), so the
-   screen crossfades instead of cutting to white. Its sections then come in from a blur, top first.
-   Closing blurs it out over the map. */
+/* Panel entrance: the whole panel, background included, fades in over the map so the screen
+   crossfades instead of cutting to white. Sections then unblur top first. */
 @keyframes panel-rise {
   from {
     opacity: 0;
     translate: 0 var(--panel-rise, 0px);
   }
 }
-/* backwards, not both: once it has played nothing is left on the panel (a leftover translate would
-   change how the sticky header and footer are placed) */
+/* `backwards`, not `both`: a leftover translate would move the sticky header and footer */
 .panel-enter {
   --panel-rise: 0px;
   animation: panel-rise 280ms var(--ease-out) backwards;
@@ -146,17 +140,15 @@ aside .pface :is(h2, h3, h4) {
 .panel-enter > * {
   animation: panel-in 280ms var(--ease-out) both;
 }
-/* header, then body, then footer */
 .panel-enter > :nth-child(2) {
   animation-delay: 50ms;
 }
 .panel-enter > :nth-child(3) {
   animation-delay: 100ms;
 }
-/* Closing: the whole panel fades, background included, because on desktop it fades out
-   over the flowers (which have already gone back to full width). A transition, not keyframes,
-   so reopening it part-way (.panel-return) fades it back from wherever it got to.
-   App.tsx removes the panel when this opacity transition ends. */
+/* Closing fades the whole panel over the map, which is already back to full width on desktop.
+   A transition, so reopening mid fade (`.panel-return`) resumes from where it was.
+   App.tsx removes the panel when the opacity transition ends. */
 .panel-leave {
   opacity: 0;
   filter: blur(4px);
@@ -171,10 +163,8 @@ aside .pface :is(h2, h3, h4) {
     filter 220ms var(--ease-out);
 }
 
-/* The flower screen fades in on load. On phones a panel covers it like a new page: the map is held
-   underneath (.viz-under, fixed in place) so the panel can fade in over it and is hidden once the
-   panel is fully in (.viz-away). Closing drops .viz-away, which restarts viz-in, so the map fades
-   back up while the panel fades out on top of it. */
+/* On phones the map stays under an opening panel (`.viz-under`) and hides once the panel is in
+   (`.viz-away`). Closing drops `.viz-away`, which replays `viz-in` as the panel fades out. */
 @keyframes viz-in {
   from {
     opacity: 0;
@@ -205,9 +195,7 @@ aside .pface :is(h2, h3, h4) {
   }
 }
 
-/* ---------- accordions ----------
-   <details class="accordion"> animates its height when opening and closing.
-   Browsers without interpolate-size open and close it instantly. */
+/* Accordions animate their height. Browsers without `interpolate-size` open instantly. */
 .accordion {
   interpolate-size: allow-keywords;
 }
@@ -221,7 +209,7 @@ aside .pface :is(h2, h3, h4) {
 .accordion[open]::details-content {
   block-size: auto;
 }
-/* its chevron turns in step with the content (other chevrons stay at their quicker 150ms) */
+/* The chevron matches the content timing (other chevrons stay at 150ms) */
 .accordion > summary svg {
   transition-duration: 200ms;
 }
@@ -231,9 +219,7 @@ aside .pface :is(h2, h3, h4) {
   }
 }
 
-/* ---------- questionnaire steps ----------
-   Next slides the new question in from the right, Back from the left.
-   Only the new step animates; the old one is replaced. */
+/* Quiz steps: Next slides in from the right, Back from the left */
 .quiz-step {
   transition:
     opacity 200ms var(--ease-out),
@@ -251,8 +237,7 @@ aside .pface :is(h2, h3, h4) {
   }
 }
 
-/* "Your schedule": after the last question, the first few days slide up one after another
-   (not when the panel is reopened). Later days show without animation. Doesn't block clicks. */
+/* Results: the first few days slide up in turn after the last question, not on reopen */
 .quiz-step-fwd .quiz-reveal:nth-child(-n + 3) {
   transition:
     opacity 250ms var(--ease-out),
@@ -271,9 +256,8 @@ aside .pface :is(h2, h3, h4) {
   }
 }
 
-/* ---------- removing a session from My schedule ----------
-   The session collapses (with the gap and line above it) before it's removed,
-   so the sessions below slide up. 200ms = SESSION_COLLAPSE_MS in MySchedule.tsx */
+/* Removed sessions collapse, with the gap and line above, so later ones slide up.
+   200ms matches SESSION_COLLAPSE_MS in MySchedule.tsx. */
 .session-collapse {
   display: grid;
   grid-template-rows: 1fr;
@@ -299,11 +283,8 @@ aside .pface :is(h2, h3, h4) {
   overflow: hidden;
 }
 
-/* ---------- People cards ("My people" map) ----------
-   A deck of cards: the current one in the middle, the ones before it fanned out to the left and
-   the ones after it to the right (positions come from fanStyle() in PeopleCarousel.tsx through
-   --x, --ry, --s and --z). Cards move and flip with a slight overshoot (--ease-spring), slower than
-   the rest of the UI on purpose. */
+/* People cards. Positions come from fanStyle() in PeopleCarousel.tsx. Cards move with a slight
+   overshoot (`--ease-spring`), slower than the rest of the UI on purpose. */
 .pdeck {
   --ease-spring: cubic-bezier(0.34, 1.36, 0.64, 1);
   --cw: 272px;
@@ -312,7 +293,6 @@ aside .pface :is(h2, h3, h4) {
   flex-direction: column;
   align-items: center;
 }
-/* progress: a bar that fills as you move through the cards, and "5 / 30" */
 .pdeck-progress {
   display: flex;
   align-items: center;
@@ -350,7 +330,7 @@ aside .pface :is(h2, h3, h4) {
 
 .pdeck-stage {
   position: relative;
-  overscroll-behavior: contain; /* a sideways trackpad swipe moves cards, not the browser back a page */
+  overscroll-behavior: contain; /* sideways trackpad swipes move cards, not the browser history */
   width: 100%;
   height: calc(var(--ch) + 48px);
   margin-top: 8px;
@@ -380,8 +360,8 @@ aside .pface :is(h2, h3, h4) {
 .pcard.is-far {
   pointer-events: none;
 }
-/* while scrolling, the cards follow the scroll closely (short and smooth, no spring), and so does
-   the progress bar; when the scroll stops they settle on a card with the spring above */
+/* While scrolling, cards and the progress bar follow closely with no spring; they settle with
+   the spring when the scroll stops */
 .pdeck-stage.is-scrolling .pcard {
   transition:
     transform 120ms var(--ease-out),
@@ -390,7 +370,7 @@ aside .pface :is(h2, h3, h4) {
 .pdeck:has(.is-scrolling) .pdeck-progress-fill {
   transition: width 120ms var(--ease-out);
 }
-/* the app's colours, used in turn */
+/* Colours used in turn */
 .pcard.look-0 {
   --c-bg: var(--color-paper-dim);
   --c-tint: color-mix(in srgb, var(--color-ink) 10%, transparent);
@@ -447,8 +427,8 @@ aside .pface :is(h2, h3, h4) {
 .pcard:not(.is-active) .pface {
   filter: saturate(0.85) brightness(0.97);
 }
-/* Each face turns over on its own (no shared 3D space), and the back ends up with no transform
-   at all, because iOS Safari won't scroll the list of talks inside a face that's flipped in 3D */
+/* Each face turns on its own with no shared 3D space, and the back ends with no transform,
+   because iOS Safari won't scroll inside a face flipped in 3D */
 .pface-front {
   transform: perspective(1600px) rotateY(0deg);
 }
@@ -463,8 +443,7 @@ aside .pface :is(h2, h3, h4) {
   transform: none;
 }
 
-/* The picture shrinks first when the card is short (e.g. a phone with its browser bars showing),
-   so the name, place and buttons always fit */
+/* The picture shrinks first on short cards (e.g. phone toolbars showing), so text and buttons fit */
 .pface > * {
   flex-shrink: 0;
 }
@@ -472,7 +451,7 @@ aside .pface :is(h2, h3, h4) {
   flex: 0 1 130px;
   min-height: 24px;
 }
-/* on the back, the list of talks gives up space instead and scrolls, so the buttons stay in view */
+/* On the back, the talk list gives up space and scrolls, so the buttons stay in view */
 .pface > .pcard-back {
   flex-shrink: 1;
 }
@@ -519,7 +498,7 @@ aside .pface :is(h2, h3, h4) {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-/* the person's place: wraps rather than being cut off */
+/* Wraps instead of cutting off */
 .pcard-aff {
   margin: 4px 0 0;
   font-size: 13px;
@@ -530,8 +509,7 @@ aside .pface :is(h2, h3, h4) {
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
 }
-/* ---------- "My card" (MyCardPanel.tsx) ----------
-   The same card as the people deck, standing still in the panel. */
+/* "My card": the same card as the people deck, standing still */
 .mycard-preview {
   --cw: 272px;
   --ch: 440px;
@@ -551,7 +529,6 @@ aside .pface :is(h2, h3, h4) {
 .pcard-placeholder {
   opacity: 0.45;
 }
-/* "My card": where you work or study, just under your name */
 .mycard-affiliation {
   margin: 4px 0 0;
   font-size: 13px;
@@ -596,7 +573,7 @@ aside .pface :is(h2, h3, h4) {
 .pcard-tint-probe {
   background: var(--c-tint);
 }
-/* the back of "My card": how to find you, in big type */
+/* Back of "My card": contact details in big type */
 .mycard-back {
   gap: 6px;
 }
@@ -621,11 +598,9 @@ aside .pface :is(h2, h3, h4) {
   line-height: 1.4;
 }
 
-/* ---------- "Show my card" (CardShowcase.tsx) ----------
-   The timing lives in the storyboard at the top of CardShowcase.tsx and arrives here as CSS variables.
-   The card's grow / shrink (.mycard-show-move) and its lean, shine and lift (--tilt-x, --tilt-y,
-   --shine, --lift on .mycard-show-tilt) are driven from there; the backdrop, buttons and hint are
-   faded here by the phase class (is-opening, is-open, is-closing). */
+/* "Show my card": timing lives in the storyboard in CardShowcase.tsx. It drives the grow and
+   shrink (`.mycard-show-move`) and the tilt variables; the backdrop, buttons and hint fade here
+   by phase class (`is-opening`, `is-open`, `is-closing`). */
 .mycard-show {
   --cw: min(340px, 86vw, calc(74svh / 1.62));
   --ch: calc(var(--cw) * 1.62);
@@ -640,7 +615,7 @@ aside .pface :is(h2, h3, h4) {
   gap: 20px;
   padding: 16px;
 }
-/* the backdrop is its own layer so it can fade without fading the card */
+/* Its own layer so it fades without fading the card */
 .mycard-show::before {
   content: "";
   position: absolute;
@@ -669,7 +644,7 @@ aside .pface :is(h2, h3, h4) {
   cursor: pointer;
   touch-action: none;
 }
-/* the shine: a soft light where the pointer is, as strong as the lean */
+/* Shine follows the pointer, as strong as the lean */
 .mycard-show-tilt::after {
   content: "";
   position: absolute;
@@ -686,7 +661,7 @@ aside .pface :is(h2, h3, h4) {
 .mycard-show .pcard-a {
   font-size: 26px;
 }
-/* buttons and hint: rise in one after another once the card is on its way; fade out on close */
+/* Buttons and hint rise in turn once the card is moving; they fade out on close */
 .mycard-show-actions {
   display: flex;
   flex-wrap: wrap;
@@ -755,7 +730,7 @@ aside .pface :is(h2, h3, h4) {
 .mycard-show.is-open .mycard-show-hint {
   opacity: 0.75;
 }
-/* Reduced motion: the card just fades in and out with the backdrop */
+/* Reduced motion: the card fades with the backdrop */
 @media (prefers-reduced-motion: reduce) {
   .mycard-show-move {
     opacity: 0;
@@ -773,7 +748,7 @@ aside .pface :is(h2, h3, h4) {
   }
 }
 
-/* colour choices: a round swatch and its name; the picked one gets a ring */
+/* The picked swatch gets a ring */
 .mycard-swatch {
   display: inline-flex;
   min-height: 44px;
@@ -804,7 +779,6 @@ aside .pface :is(h2, h3, h4) {
   outline-offset: 2px;
 }
 
-/* the talk count and "More" sit at the bottom of the card */
 .pcard-foot {
   display: flex;
   align-items: center;
@@ -866,8 +840,7 @@ aside .pface :is(h2, h3, h4) {
   -webkit-overflow-scrolling: touch;
   list-style: none;
 }
-/* An always-visible scrollbar in the card's own colours, so it's clear there are more talks below
-   (phones otherwise hide it until you scroll) */
+/* Always visible scrollbar so it's clear there are more talks (phones hide it until scrolled) */
 .pcard-back::-webkit-scrollbar {
   width: 6px;
 }
@@ -912,7 +885,7 @@ aside .pface :is(h2, h3, h4) {
   font-size: 12px;
   opacity: 0.75;
 }
-/* after a flip, the first few talks rise in one after another */
+/* After a flip, the first few talks rise in turn */
 .pcard.is-flipped .pcard-back li {
   animation: pcard-rise 400ms both;
 }
@@ -1006,7 +979,7 @@ aside .pface :is(h2, h3, h4) {
   scale: 0.97;
 }
 
-/* Reduced motion: cards swap places and flip without moving through the air */
+/* Reduced motion: cards swap and flip without moving through the air */
 @media (prefers-reduced-motion: reduce) {
   .pcard,
   .pcard-inner,
@@ -1028,8 +1001,8 @@ aside .pface :is(h2, h3, h4) {
   }
 }
 
-/* Reduced motion: steps and results still fade, but don't move.
-   (Removing a session skips the collapse entirely; see MySchedule.tsx.) */
+/* Reduced motion: steps and results fade without moving. Session removal skips the collapse
+   (see MySchedule.tsx). */
 @media (prefers-reduced-motion: reduce) {
   .quiz-step,
   .quiz-step-fwd .quiz-reveal:nth-child(-n + 3) {
@@ -1037,7 +1010,7 @@ aside .pface :is(h2, h3, h4) {
   }
 }
 
-/* Reduced motion: a plain, quick fade */
+/* Reduced motion: a plain quick fade */
 @media (prefers-reduced-motion: reduce) {
   .panel-enter {
     --panel-rise: 0px;
@@ -1071,9 +1044,8 @@ aside .pface :is(h2, h3, h4) {
   }
 }
 
-/* ---------- Toasts (Sonner) ----------
-   Sonner's default styles with the app's font, colours and corner radius.
-   (Selectors are more specific than Sonner's, which load after this file.) */
+/* Toasts: Sonner styles with the app's font, colours and radius. Selectors outrank Sonner's,
+   which load after this file. */
 :root [data-sonner-toaster][data-sonner-theme] {
   --normal-bg: var(--color-paper);
   --normal-border: color-mix(in srgb, var(--color-ink) 18%, transparent);

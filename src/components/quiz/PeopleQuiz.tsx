@@ -1,6 +1,4 @@
-// "Find people like me": a few questions about someone's interests and how they
-// work, then a list of presenters whose talks at the conference match.
-// Phones: shown as its own page (the viz is hidden). Desktop: right half of the screen.
+// "Find people like me": a short quiz, then presenters whose talks match
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type { ID, ProgrammeData } from "../../types/programmeData";
@@ -39,9 +37,8 @@ const PAGE = 15; // people shown at a time
 export interface PeopleQuizProps {
   programme: ProgrammeData | null;
   onClose: () => void;
-  /** Opens My schedule on its People tab */
   onOpenSavedPeople?: () => void;
-  /** Your top matches (person ids), counted per topic in List view; [] after "Redo the quiz" */
+  // Top matches (person ids). Empty after "Redo the quiz".
   onMatchesChange?: (ids: ID[]) => void;
   className?: string;
 }
@@ -86,7 +83,7 @@ export default function PeopleQuiz({
   );
   const visible = matches.slice(0, shown);
 
-  // The first page of matches is "your matches" (List view counts them per topic)
+  // The first page of matches counts as the matches List view shows
   useEffect(() => {
     if (step === RESULTS)
       onMatchesChange?.(matches.slice(0, PAGE).map((m) => m.id));
@@ -105,10 +102,9 @@ export default function PeopleQuiz({
     setShown(PAGE);
   }, [step]);
 
-  // Need at least one thing to match on
   const canContinue =
     step === 0
-      ? true // topics are optional if they describe their work later
+      ? true // topics are optional when work is described later
       : step === QUESTIONS - 1
         ? validTopics.length > 0 ||
           answers.methodIds.length > 0 ||
@@ -124,7 +120,6 @@ export default function PeopleQuiz({
     }
   };
 
-  // Clear every answer (and the saved copy) and go back to question 1
   const startOver = () => {
     removeJSON(STORAGE_KEY);
     onMatchesChange?.([]);
@@ -224,7 +219,7 @@ export default function PeopleQuiz({
             : `The following are presenters whose work is closest to your interests.`}
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
-          {/* keeps your answers so you can tweak them */}
+          {/* Keeps the answers for tweaking */}
           <button
             type="button"
             onClick={() => setStep(0)}
@@ -232,7 +227,6 @@ export default function PeopleQuiz({
           >
             Change answers
           </button>
-          {/* clears every answer and goes back to question 1 */}
           <button
             type="button"
             onClick={startOver}
@@ -253,7 +247,6 @@ export default function PeopleQuiz({
                 ? `Your ${MAX_PEOPLE} best matches, best first.`
                 : `${peopleCount(matches.length)} matched, best first.`}
             </p>
-            {/* how many are saved so far, and where to find them */}
             <p className="mt-2 text-sm text-mute" aria-live="polite">
               {savedPeople.length === 0
                 ? "Tap Add on anyone you’d like to meet to keep them in your list."

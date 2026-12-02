@@ -1,30 +1,27 @@
-// "Show my card": your card, large in the middle of the screen, to show someone. Tap it (or Enter /
-// Space, or "Flip") to turn it over to the back, which shows how to find you. It leans towards the
-// mouse or finger with a soft shine. Escape, "Close" or tapping outside leaves.
+// "Show my card": the card shown large to someone else. A tap, Enter, Space or "Flip" turns it
+// over to the contact details. It leans toward the pointer with a soft shine. Escape, "Close"
+// or a tap outside closes it.
 //
-/* ─────────────────────────────────────────────────────────
- * ANIMATION STORYBOARD
- *
- * Opening
- *      0ms   backdrop fades in (OPEN.backdrop)
- *      0ms   the card grows out of the editor's preview to the middle of the screen (OPEN.card,
- *            a spring with a little overshoot)
- *    160ms   Flip / Edit card / Close rise in, one after another (OPEN.buttonsDelay, .stagger)
- *    300ms   the hint fades in
- *
- * Playing with it
- *   pointer over the card   it leans towards the pointer, with a shine there (TILT spring)
- *   pointer leaves / lifts  it springs back flat, overshooting slightly
- *   flip                    the faces turn over (700ms, index.css) while the card lifts a little
- *                           and settles back (LIFT)
- *
- * Closing
- *      0ms   buttons and hint fade out
- *      0ms   the card shrinks back into the preview (CLOSE.card); the backdrop fades (CLOSE.backdrop)
- *  CLOSE.card  the showcase is removed
- *
- * Reduced motion: everything fades only; no growing, leaning or lifting.
- * ───────────────────────────────────────────────────────── */
+// Animation storyboard
+//
+// Opening
+// 0ms      backdrop fades in (OPEN.backdrop)
+// 0ms      card grows from the editor preview to the screen centre (OPEN.card, a spring with
+//          a little overshoot)
+// 160ms    Flip, Edit card and Close rise in one by one (OPEN.buttonsDelay, .stagger)
+// 300ms    hint fades in
+//
+// Interaction
+// pointer over card       card leans toward the pointer with a shine there (TILT spring)
+// pointer leaves or lifts card springs back flat, overshooting slightly
+// flip                    faces turn over (700ms, index.css) while the card lifts and settles (LIFT)
+//
+// Closing
+// 0ms      buttons and hint fade out
+// 0ms      card shrinks back into the preview (CLOSE.card) and the backdrop fades (CLOSE.backdrop)
+// CLOSE.card  showcase is removed
+//
+// Reduced motion: fades only, with no growing, leaning or lifting.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent, PointerEvent } from "react";
 import { createPortal } from "react-dom";
@@ -33,16 +30,16 @@ import { MyCardView } from "./MyCardView";
 
 const OPEN = { backdrop: 240, card: 560, buttonsDelay: 160, stagger: 50 };
 const CLOSE = { backdrop: 220, card: 340 };
-/** Most the card leans, in degrees, when the pointer is at its edge */
+// Largest lean in degrees, with the pointer at the card's edge
 const MAX_TILT = 14;
-/** Spring for leaning and lifting: stiffness and damping (a little under critical, so it overshoots) */
+// Spring for lean and lift: stiffness and damping, a little under critical so it overshoots
 const TILT = { stiffness: 170, damping: 17 };
-/** How much the card lifts while flipping, and for how long before it settles */
+// Lift while flipping, and how long before it settles
 const LIFT = { scale: 1.06, hold: 180 };
 
 const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
-/** A value that follows a target like a spring (simple physics, stepped each frame) */
+// Follows a target like a spring, stepped each frame
 type Spring = { value: number; target: number; velocity: number };
 const spring = (value: number): Spring => ({ value, target: value, velocity: 0 });
 function step(s: Spring, dt: number) {
@@ -68,7 +65,7 @@ export function CardShowcase({
   card: MyCard;
   topics: string[];
   link: string;
-  /** The editor's preview card: the showcase grows out of it and shrinks back into it */
+  // The showcase grows out of the editor preview and shrinks back into it
   fromEl?: HTMLElement | null;
   onClose: () => void;
   onEdit: () => void;
@@ -81,7 +78,7 @@ export function CardShowcase({
   const press = useRef<{ x: number; y: number } | null>(null);
   const still = reducedMotion();
 
-  /* ----- lean, shine and lift: springs, written straight to CSS variables each frame ----- */
+  // Lean, shine and lift springs, written straight to CSS variables each frame
   const springs = useRef({ x: spring(0), y: spring(0), lift: spring(1) });
   const frame = useRef(0);
   const run = useCallback(() => {
@@ -124,8 +121,7 @@ export function CardShowcase({
     }, LIFT.hold);
   };
 
-  /* ----- opening: grow out of the preview (FLIP: start where the preview is, then let go) ----- */
-  /** The preview's place as a transform from the showcase card's place */
+  // Opening uses FLIP: start at the preview's place as a transform, then let go
   const fromTransform = () => {
     const card = moveRef.current?.getBoundingClientRect();
     const from = fromEl?.getBoundingClientRect();
@@ -150,7 +146,7 @@ export function CardShowcase({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  /* ----- closing: shrink back into the preview, then leave ----- */
+  // Closing: shrink back into the preview, then unmount
   const close = useCallback(
     (then: () => void) => {
       if (phase === "closing") return;
@@ -168,7 +164,7 @@ export function CardShowcase({
     [phase, still, run],
   );
 
-  // Focus starts on "Flip"; Escape closes; focus goes back to where it was after
+  // Focus starts on "Flip" and returns to its previous place on close
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
     flipRef.current?.focus({ preventScroll: true });
@@ -187,9 +183,9 @@ export function CardShowcase({
     return () => window.removeEventListener("keydown", onKey);
   }, [close, onClose]);
 
-  /* ----- pointer: lean towards it; a tap (not a drag) flips, unless it was on the link ----- */
+  // A tap flips the card, but not a drag or a tap on the link
   const lean = (e: PointerEvent<HTMLDivElement>) => {
-    // measured against the card's untilted place, so the lean doesn't damp itself
+    // Measured against the untilted card, so the lean doesn't damp itself
     const r = (moveRef.current ?? e.currentTarget).getBoundingClientRect();
     leanTo((e.clientX - r.left) / r.width - 0.5, (e.clientY - r.top) / r.height - 0.5);
   };

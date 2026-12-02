@@ -1,4 +1,4 @@
-// A tag (room, reason, research topic...). Same size everywhere; see tagSmall in styles.ts.
+// Same size everywhere (see tagSmall in styles.ts)
 import type { ReactNode } from "react";
 import { tagSmall } from "./styles";
 
@@ -8,7 +8,7 @@ export function Tag({
   className = "",
 }: {
   children: ReactNode;
-  /** light blue background (for tags on a white background) instead of white */
+  // Light blue fill, for tags on white
   dim?: boolean;
   className?: string;
 }) {

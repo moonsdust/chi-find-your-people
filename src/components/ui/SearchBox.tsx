@@ -1,4 +1,3 @@
-// A search box with a magnifier, in the same style as the sidebar's track search.
 import { focusRing } from "./styles";
 
 export function SearchBox({
@@ -10,7 +9,7 @@ export function SearchBox({
   className = "",
 }: {
   id: string;
-  /** Read out by screen readers, e.g. "Search your sessions" */
+  // e.g. "Search sessions"
   label: string;
   placeholder: string;
   value: string;

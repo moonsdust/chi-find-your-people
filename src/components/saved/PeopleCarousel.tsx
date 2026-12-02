@@ -1,10 +1,6 @@
-// The "My people" map: saved people as a deck of cards, one per person. The current card is in the
-// middle; the ones before it fan out to the left and the ones after it to the right. Each card has
-// a Pittsburgh bridge drawn in dots; "More" (or clicking the card) flips it over to show the
-// person's talks.
-// Move between cards by swiping, scrolling (mouse wheel or trackpad), with the buttons below, with
-// the arrow keys (when the deck has focus), or by clicking a card in the fan.
-// Each move is announced to screen readers.
+// Saved people as a fanned deck of cards. Each card shows a Pittsburgh bridge in dots and
+// flips to show the person's talks. Swipe, scroll, arrow keys, the buttons or a click on a
+// fanned card all move through the deck, and each move is announced to screen readers.
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, MouseEvent, PointerEvent } from "react";
 import type { SavedPerson } from "../../utils/savedPeople";
@@ -12,32 +8,26 @@ import { togglePerson } from "../../utils/savedPeople";
 import { plural } from "../../utils/programme";
 import { BRIDGE_BOX, BRIDGES, bridgePath } from "./bridgeDots";
 
-/** Card colour schemes (see .pcard.look-* in index.css), used in turn */
+// Card colour schemes, used in turn (see `.pcard.look-*` in index.css)
 const LOOKS = 5;
-/** Pixels a press has to move before it counts as a swipe, and how far a swipe goes to change card */
+// Pixels a press must move to count as a swipe, and the distance that changes card
 const DRAG_START = 8;
 const SWIPE_MIN = 40;
-/** Cards further than this from the current one are faded out */
-const FAN = 3;
-/* ─────────────────────────────────────────────────────────
- * SCROLLING THROUGH THE CARDS
- *
- *   while scrolling   the fan slides with the scroll, card by card (SCROLL_PX_PER_CARD)
- *                      past the first or last card it gives a little, then stops
- *   SETTLE_MS after   the last scroll event: snap to the nearest card with the
- *                      deck's usual spring (600ms, in index.css)
- * ───────────────────────────────────────────────────────── */
-/** Scroll distance (px) that moves the fan by one card */
+const FAN = 3; // cards further away fade out
+// Scroll storyboard
+// while scrolling       the fan follows the scroll, card by card (SCROLL_PX_PER_CARD)
+// past either end       it gives a little, then stops
+// SETTLE_MS after       the last scroll event, snap to the nearest card with the deck's
+//                       usual spring (600ms, in index.css)
 const SCROLL_PX_PER_CARD = 120;
-/** Quiet time after the last scroll event before the fan settles on a card */
 const SETTLE_MS = 140;
-/** How far past the first or last card the fan can be pulled (in cards) */
+// How far past either end the fan can be pulled, in cards
 const SCROLL_OVERSHOOT = 0.25;
 
 const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
-/** Where a card sits in the fan, `d` places from the current one (negative = before it). `d` can be
-    in between (e.g. 0.4 while scrolling): the card is then partway between the two spots. */
+// Fan position for a card `d` places from the current one (negative is before it). `d` can be
+// fractional while scrolling, which puts the card between two spots.
 function fanStyle(d: number) {
   const n = Math.abs(d);
   const side = Math.sign(d);
@@ -52,7 +42,7 @@ function fanStyle(d: number) {
   };
 }
 
-/** The bridge picture; on the current card the river ripples */
+// On the current card the river ripples
 function BridgeArt({ index, live }: { index: number; live: boolean }) {
   const [t, setT] = useState(0);
   useEffect(() => {
@@ -101,8 +91,8 @@ export function PeopleCarousel({ people }: { people: SavedPerson[] }) {
     setFlipped(false);
   };
 
-  // Scrolling over the cards (mouse wheel, or a trackpad swipe either way): the fan follows the
-  // scroll smoothly (`scroll`, in cards), then settles on the nearest card (see the storyboard above)
+  // Wheel and trackpad scrolling: the fan follows smoothly (`scroll`, in cards), then settles on
+  // the nearest card (see the storyboard above)
   const [scroll, setScroll] = useState(0);
   const stageRef = useRef<HTMLElement>(null);
   const goRef = useRef(go);
@@ -123,13 +113,13 @@ export function PeopleCarousel({ people }: { people: SavedPerson[] }) {
       goRef.current(to);
     };
     const onWheel = (e: WheelEvent) => {
-      // Scrolling up or down over the list of talks on a card's back scrolls the list instead.
-      // (At its top or bottom it just stops there; overscroll-behavior keeps the page still.)
+      // Vertical scrolling over the talks on a card's back scrolls that list instead.
+      // `overscroll-behavior` keeps the page still at its ends.
       const list = (e.target as Element).closest(".pcard-back");
       if (list && list.scrollHeight > list.clientHeight && Math.abs(e.deltaY) >= Math.abs(e.deltaX)) return;
       e.preventDefault();
-      // whichever way the scroll mostly goes: right or down is towards the next card.
-      // (deltaMode 1 = lines, from some mouse wheels: about 40px each)
+      // The dominant axis wins: right or down moves to the next card.
+      // deltaMode 1 means lines (some mouse wheels), about 40px each.
       const delta = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * (e.deltaMode === 1 ? 40 : 1);
       const min = -currentRef.current - SCROLL_OVERSHOOT;
       const max = countRef.current - 1 - currentRef.current + SCROLL_OVERSHOOT;
@@ -145,7 +135,7 @@ export function PeopleCarousel({ people }: { people: SavedPerson[] }) {
     };
   }, []);
 
-  // Keyboard and screen-reader focus follows the flip
+  // Keyboard and screen reader focus follows the flip
   const flippedBefore = useRef(flipped);
   useEffect(() => {
     if (flipped === flippedBefore.current) return;
@@ -166,7 +156,6 @@ export function PeopleCarousel({ people }: { people: SavedPerson[] }) {
     go(to);
   };
 
-  // Swipe: past SWIPE_MIN to the left or right moves one card
   const onPointerDown = (e: PointerEvent) => {
     press.current = { x: e.clientX, moved: false };
   };
@@ -181,7 +170,7 @@ export function PeopleCarousel({ people }: { people: SavedPerson[] }) {
     else if (dx > SWIPE_MIN) go(current - 1);
   };
 
-  // Clicking a card in the fan brings it forward; clicking the current card flips it
+  // A click on a fanned card brings it forward; a click on the current card flips it
   const onCardClick = (e: MouseEvent, i: number) => {
     if (press.current?.moved) return;
     if (i !== current) return go(i);
@@ -192,7 +181,7 @@ export function PeopleCarousel({ people }: { people: SavedPerson[] }) {
 
   return (
     <div className="pdeck">
-      {/* progress: a bar that fills as you go, and "5 / 30"; it fits however many people there are */}
+      {/* Progress bar and count, e.g. "5 / 30" */}
       <div className="pdeck-progress" aria-hidden="true">
         <span className="pdeck-progress-track">
           <span
@@ -217,7 +206,7 @@ export function PeopleCarousel({ people }: { people: SavedPerson[] }) {
         onPointerCancel={() => (press.current = null)}
         ref={stageRef}
       >
-        {/* screen readers hear the new person after each move */}
+        {/* Screen readers hear the new person after each move */}
         <p className="sr-only" aria-live="polite">
           {`${person.name}, ${current + 1} of ${people.length}`}
         </p>
@@ -237,7 +226,6 @@ export function PeopleCarousel({ people }: { people: SavedPerson[] }) {
               onClick={(e) => onCardClick(e, i)}
             >
               <div className="pcard-inner">
-                {/* front */}
                 <div className="pface pface-front" inert={showBack}>
                   <div className="pcard-art" title={BRIDGES[i % BRIDGES.length].name}>
                     <BridgeArt index={i} live={isCurrent} />
@@ -258,7 +246,7 @@ export function PeopleCarousel({ people }: { people: SavedPerson[] }) {
                   </div>
                 </div>
 
-                {/* back: their talks */}
+                {/* Back: their talks */}
                 <div className="pface pface-back" inert={!showBack}>
                   <p ref={backHeading} tabIndex={-1} className="pcard-q">
                     {plural(p.talks.length, "talk")} by {p.name}

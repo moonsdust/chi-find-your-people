@@ -1,6 +1,4 @@
-// Shared layout for the questionnaires ("Plan my schedule", "Find people like me").
-// Phones: its own page. Desktop: right half of the screen. Both close with the ✕ in the header.
-// The footer sticks to the bottom of the screen.
+// Shared layout for "Plan my schedule" and "Find people like me"
 import { useState, type ReactNode, type Ref } from "react";
 import { Chevron } from "../ui/Chevron";
 import { chip, chipOff, chipOn, focusRing, iconBtn } from "../ui/styles";
@@ -8,12 +6,12 @@ import { chip, chipOff, chipOn, focusRing, iconBtn } from "../ui/styles";
 export interface QuizFrameProps {
   id: string;
   title: string;
-  /** 0-based question index; pass `total` (or more) on the results screen to hide the progress bar */
+  // Zero based. `total` or more hides the progress bar (results screen).
   step: number;
   total: number;
   onClose: () => void;
   footer?: ReactNode;
-  /** Message read out after copy / share / save */
+  // Read out after copy, share or save
   status?: string;
   bodyRef?: Ref<HTMLDivElement>;
   className?: string;
@@ -21,8 +19,8 @@ export interface QuizFrameProps {
 }
 
 export function QuizFrame({ id, title, step, total, onClose, footer, status = "", bodyRef, className = "", children }: QuizFrameProps) {
-  // Which way the last step change went, so the new question slides in from that side.
-  // Stays null until the step first changes: when the panel opens, the panel's own entrance runs instead.
+  // Direction of the last step change, for the slide in. Null until the first change, so the
+  // panel's own entrance runs on open.
   const [shownStep, setShownStep] = useState(step);
   const [direction, setDirection] = useState<"fwd" | "back" | null>(null);
   if (step !== shownStep) {
@@ -32,7 +30,7 @@ export function QuizFrame({ id, title, step, total, onClose, footer, status = ""
 
   return (
     <aside aria-labelledby={`${id}-title`} className={`flex flex-col bg-paper font-sans text-body md:border-l md:border-ink ${className}`}>
-      {/* Kept short because it's sticky on phones. The panel title is smaller than the question heading. */}
+      {/* Short because it's sticky on phones */}
       <header className="sticky top-0 z-10 border-b border-ink bg-paper px-5 py-3 md:px-8 md:py-5">
         <div className="flex items-center gap-3 md:gap-4">
           <h2 id={`${id}-title`} className="flex-1 text-base font-semibold tracking-tight md:text-xl">
@@ -60,7 +58,7 @@ export function QuizFrame({ id, title, step, total, onClose, footer, status = ""
       </header>
 
       <div ref={bodyRef} className="flex-1 px-5 py-6 md:overflow-y-auto md:px-8">
-        {/* key: each step is a new element, so it animates in (see .quiz-step in index.css) */}
+        {/* key: each step remounts so it animates in (see `.quiz-step` in index.css) */}
         <div key={step} className={direction ? `quiz-step quiz-step-${direction}` : undefined}>
           {children}
         </div>
@@ -78,7 +76,7 @@ export function QuizFrame({ id, title, step, total, onClose, footer, status = ""
   );
 }
 
-/** One question: heading (focused when the step changes), help text, then the answers. */
+// The heading takes focus when the step changes
 export function QuizQuestion({
   title,
   help,
@@ -101,7 +99,6 @@ export function QuizQuestion({
   );
 }
 
-/** Multi-select chips, e.g. topics. */
 export function ChoiceChips<T extends string | number>({
   label,
   options,
@@ -109,7 +106,7 @@ export function ChoiceChips<T extends string | number>({
   onToggle,
   className = "flex flex-wrap gap-2",
 }: {
-  /** Pass "contents" to flow inline with sibling buttons */
+  // "contents" lets it flow inline with sibling buttons
   className?: string;
   label: string;
   options: { id: T; label: string; count?: number; color?: string }[];
@@ -143,7 +140,6 @@ export function ChoiceChips<T extends string | number>({
   );
 }
 
-/** A talk in a results list: title, type (and optional extra line). */
 export function TalkLine({ title, typeName, extra }: { title: string; typeName: string; color?: string; extra?: ReactNode }) {
   return (
     <li className="text-sm leading-snug">
@@ -157,10 +153,6 @@ export function TalkLine({ title, typeName, extra }: { title: string; typeName: 
 
 export const toggleIn = <T,>(list: T[], id: T) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
 
-/**
- * A talk you can tap to open: shows where it is, who wrote it and the abstract.
- * `where` (room and time) is shown first.
- */
 export function TalkDetails({
   talk,
   where,
@@ -168,7 +160,7 @@ export function TalkDetails({
 }: {
   talk: { title: string; typeName: string; color: string; authors: string[]; abstract?: string };
   where?: ReactNode;
-  /** Shown beside the title, e.g. the "Add" button */
+  // e.g. an "Add" button
   action?: ReactNode;
 }) {
   return (

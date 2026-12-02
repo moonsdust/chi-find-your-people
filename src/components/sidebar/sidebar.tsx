@@ -1,6 +1,4 @@
-// Details panel for the flower (track) that's been clicked.
-// Desktop: sits beside the data viz and takes up half the screen.
-// Mobile: replaces the data viz as its own page.
+// Track details panel. Half the screen on desktop, its own page on phones.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { plural } from "../../utils/programme";
 import { Chevron } from "../ui/Chevron";
@@ -32,7 +30,7 @@ import {
   tagSmall,
 } from "../ui/styles";
 
-/** Talks shown at first (and added per "Show more"), so big tracks like Posters stay short. */
+// Talks shown at first and per "Show more", so big tracks like Posters stay short
 const TALK_LIMIT = 20;
 
 export interface SearchFilter {
@@ -42,22 +40,20 @@ export interface SearchFilter {
 
 export interface SidebarProps {
   programme: ProgrammeData | null;
-  /** The focused flower */
   track: Track;
-  /** Room picked with a location chip below, null = all rooms */
+  // null means all rooms
   selectedRoomId: number | null;
-  /** Set when a paper or content type was picked from the search box */
+  // Set when a paper or content type was picked in search
   filter: SearchFilter;
   onClose: () => void;
-  /** Tip index on the flower, -1 to clear */
+  // -1 clears it
   onSelectLocation: (index: number) => void;
   onClearFilter: () => void;
-  /** Called with the room of the session that's mostly in view as you scroll (null when none) */
+  // Room of the session most in view while scrolling, or null
   onViewRoom?: (roomId: number | null) => void;
   className?: string;
 }
 
-/** First few authors, with a button to show everyone (and hide them again). */
 const AUTHORS_SHOWN = 4;
 function AuthorList({ authors }: { authors: string[] }) {
   const [all, setAll] = useState(false);
@@ -103,20 +99,17 @@ export default function Sidebar({
   const [query, setQuery] = useState("");
   const saved = useSavedSchedule();
 
-  // Clear the search when a different flower is opened
   useEffect(() => setQuery(""), [track.id]);
 
-  // Phones: this panel replaces the map like a new page, so move keyboard / screen-reader focus to
-  // its title (otherwise focus is left on the now-hidden map and falls back to the page body).
-  // Desktop keeps focus where it was: the map or list is still beside this panel.
+  // Phones: the panel replaces the map, so move focus to its title. Otherwise focus stays on
+  // the hidden map and falls back to the body. Desktop keeps focus, since the map is still there.
   const titleRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (window.matchMedia("(max-width: 767px)").matches)
       titleRef.current?.focus({ preventScroll: true });
   }, [track.id]);
 
-  // Bring a paper picked from the search box into view (jump, not glide, with reduced motion:
-  // scrolling started from code doesn't follow that setting by itself)
+  // Scrolling from code ignores reduced motion, so jump instead of glide when it's on
   useEffect(() => {
     if (filter.contentId != null) {
       const reduced = window.matchMedia(
@@ -142,7 +135,7 @@ export default function Sidebar({
       ? allContents.find((c) => c.typeId === filter.contentTypeId)?.typeName
       : undefined;
 
-  // Fuzzy search over this track's talks (typos and partial words are fine)
+  // Fuzzy, so typos and partial words match
   const search = useMemo(() => {
     const keys: string[] = [];
     const docs = (details?.sessions ?? []).flatMap((s) =>
@@ -170,7 +163,6 @@ export default function Sidebar({
     );
   }, [q, search]);
 
-  // Apply the room + content type filters, then the search box
   const sessions = (details?.sessions ?? [])
     .filter((s) => selectedRoomId == null || s.roomId === selectedRoomId)
     .map((s) => ({
@@ -183,15 +175,14 @@ export default function Sidebar({
     }))
     .filter((s) => s.contents.length > 0);
 
-  // Only show the first TALK_LIMIT talks (in time order); "Show more" adds another batch.
-  // Search and the room filter still look through every talk in the track.
+  // Search and the room filter still cover every talk, not just the shown ones
   const [limit, setLimit] = useState(TALK_LIMIT);
   useEffect(
     () => setLimit(TALK_LIMIT),
     [track.id, q, selectedRoomId, filter.contentTypeId],
   );
   const totalTalks = sessions.reduce((n, s) => n + s.contents.length, 0);
-  // A talk picked from the main search is always shown, even if it's past the limit
+  // A talk picked in the main search always shows, even past the limit
   let hitPosition = -1;
   if (filter.contentId != null) {
     let i = 0;
@@ -214,9 +205,8 @@ export default function Sidebar({
     shownSessions.push({ ...s, contents });
   }
 
-  // Scroll-linked highlight: as the list scrolls, find the session taking up the most of the
-  // visible area (below the sticky header) and report its room, so its label on the flower is
-  // highlighted. Measured at most once per frame.
+  // Finds the session filling most of the visible area (below the sticky header) and reports its
+  // room, so its flower label highlights. At most once per frame.
   const listRef = useRef<HTMLOListElement>(null);
   const shownIds = shownSessions.map((s) => s.id).join(",");
   useEffect(() => {
@@ -249,7 +239,7 @@ export default function Sidebar({
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(measure);
     };
-    // scroll events don't bubble, so listen in the capture phase to catch the panel's own scrolling
+    // Scroll events don't bubble, so listen in the capture phase
     document.addEventListener("scroll", schedule, {
       capture: true,
       passive: true,
@@ -269,10 +259,9 @@ export default function Sidebar({
       aria-labelledby="sidebar-title"
       className={`flex flex-col bg-paper font-sans text-body md:border-l md:border-ink ${className}`}
     >
-      {/* ----- header ----- */}
       <header className="sticky top-0 z-10 flex items-start gap-4 border-b border-ink bg-paper px-5 py-5 md:px-8 md:py-7">
         <div className="min-w-0 flex-1">
-          {/* Mobile: the sidebar is its own page, so it gets a back button instead of the X */}
+          {/* Phones: a back button instead of the close button */}
           <button
             type="button"
             onClick={onClose}
@@ -318,7 +307,6 @@ export default function Sidebar({
       </header>
 
       <div className="flex-1 space-y-7 px-5 py-6 md:overflow-y-auto md:px-8">
-        {/* ----- search within this track ----- */}
         <div role="search" className="relative">
           <label htmlFor="sidebar-search" className="sr-only">
             Search {track.name}
@@ -348,7 +336,7 @@ export default function Sidebar({
           />
         </div>
 
-        {/* ----- locations; closed by default ----- */}
+        {/* Closed by default */}
         <details
           key={track.id}
           className="accordion group overflow-hidden rounded-control border border-ink"
@@ -391,7 +379,6 @@ export default function Sidebar({
           </div>
         </details>
 
-        {/* ----- active search filter ----- */}
         {activeTypeName && (
           <div className="flex items-center justify-between gap-3 border border-ink bg-paper-dim px-4 py-2 text-sm">
             <span>
@@ -407,7 +394,6 @@ export default function Sidebar({
           </div>
         )}
 
-        {/* ----- sessions ----- */}
         <section aria-labelledby="sidebar-sessions">
           <h3
             id="sidebar-sessions"
@@ -481,7 +467,7 @@ export default function Sidebar({
                                   {c.award}
                                 </span>
                               )}
-                              {/* a saved session already covers its talks */}
+                              {/* A saved session already covers its talks */}
                               {!sessionSaved && (
                                 <SaveButton
                                   className="ml-auto"

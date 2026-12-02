@@ -1,17 +1,13 @@
-// Shared helpers for reading the programme data.
 import type { Content, ContentType, ID, People, ProgrammeData, Session, TimeSlot } from "../types/programmeData";
 
-/** "1 talk", "3 talks" */
 export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-/** "1 person", "3 people" */
 export const peopleCount = (n: number) => (n === 1 ? "1 person" : `${n.toLocaleString("en-US")} people`);
 
-/** "CHI 2026 Papers" -> "Papers". Track names in the feed include the year, which would be wrong
-    while the app shows last year's data under its "CHI 2027" title. */
+// e.g. "CHI 2026 Papers" to "Papers". Feed track names include the year, which would be
+// wrong while last year's data shows under the "CHI 2027" title.
 export const trackLabel = (name: string | undefined, id: ID) => (name ?? `Track ${id}`).replace(/^CHI\s*\d{4}\s+/i, "");
 
-/** "Ana B. Smith" */
 export const personName = (p: People) => [p.firstName, p.middleInitial, p.lastName].filter(Boolean).join(" ");
 
 export interface Lookups {
@@ -20,17 +16,16 @@ export interface Lookups {
   slots: Map<ID, TimeSlot>;
   types: Map<ID, ContentType>;
   people: Map<ID, People>;
-  /** room id -> room name */
   roomNames: Map<ID, string>;
-  /** room id -> floor name, when the programme lists floors */
+  // Only when the programme lists floors
   floorOf: Map<ID, string>;
-  /** content id -> the names of the sessions it's presented in */
+  // Content id to the names of its sessions
   sessionNames: Map<ID, string>;
 }
 
 const cache = new WeakMap<ProgrammeData, Lookups>();
 
-/** id -> item tables for one programme. Built once per programme revision and reused everywhere. */
+// Lookup tables, built once per programme revision
 export function lookups(programme: ProgrammeData): Lookups {
   const hit = cache.get(programme);
   if (hit) return hit;
@@ -54,16 +49,14 @@ export function lookups(programme: ProgrammeData): Lookups {
   return built;
 }
 
-/** Room name, or "Room 12" if the programme doesn't name it. */
+// Falls back to "Room 12" when the programme has no name
 export const roomName = (L: Lookups, roomId: ID) => L.roomNames.get(roomId) ?? `Room ${roomId}`;
 
-/** Display name of a talk type, e.g. "Papers". */
 export const typeName = (L: Lookups, typeId: ID, fallback = "Talk") => {
   const t = L.types.get(typeId);
   return t?.displayName ?? t?.name ?? fallback;
 };
 
-/** Author names of a talk, in order. */
 export const authorNames = (L: Lookups, c: Content) =>
   c.authors
     .map(({ personId }) => L.people.get(personId))

@@ -1,9 +1,5 @@
-// "Plan my schedule": a short quiz that builds a personal list of sessions.
-// Phones: shown as its own page (the viz is hidden). Desktop: right half of the screen.
-//
-// Results screen: the answers are shown as chips at the top. Tapping one opens that question,
-// and "Update schedule" returns to the results. The footer's main button adds the plan to
-// My schedule; image / copy / share are under "Export".
+// "Plan my schedule" quiz. On the results screen, each answer chip reopens its question and
+// "Update schedule" returns to the results.
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { lookups, plural } from "../../utils/programme";
@@ -34,7 +30,7 @@ import { ChoiceChips, QuizFrame, QuizQuestion, toggleIn } from "./QuizFrame";
 const STORAGE_KEY = "chi-schedule-quiz-v2"; // v2: topics replaced tracks
 const QUESTIONS = 5;
 const RESULTS = QUESTIONS; // step index of the results screen
-/** Answer summary chips: how many names to show before "+N" */
+// Names shown on an answer chip before "+N"
 const SUMMARY_NAMES = 2;
 
 const PACES: { id: Pace; label: string; detail: string }[] = [
@@ -43,19 +39,18 @@ const PACES: { id: Pace; label: string; detail: string }[] = [
   { id: "packed", label: "Packed", detail: "As many as fit without clashes" },
 ];
 
-/** What's kept between visits: the answers, plus when the schedule was made */
+// Saved between visits
 type StoredAnswers = QuizAnswers & { savedAt?: number };
 
 const countSessions = (days: PlannedDay[]) => days.reduce((n, d) => n + d.sessions.length, 0);
 
-/** "Accessibility, VR +2" */
+// e.g. "Accessibility, VR +2"
 const shortList = (names: string[]) =>
   names.length <= SUMMARY_NAMES
     ? names.join(", ")
     : `${names.slice(0, SUMMARY_NAMES).join(", ")} +${names.length - SUMMARY_NAMES}`;
 
-/** ["3 talks on Accessibility", "Mentions “VR”", "Mentions “haptics”"]
- *  -> "3 talks on Accessibility, mentions “VR” and “haptics”" */
+// Joins reasons, e.g. "3 talks on Accessibility, mentions “VR” and “haptics”"
 const reasonText = (reasons: string[]) => {
   const MENTIONS = "Mentions ";
   const words = reasons.filter((r) => r.startsWith(MENTIONS)).map((r) => r.slice(MENTIONS.length));
@@ -67,7 +62,6 @@ const reasonText = (reasons: string[]) => {
   return parts.join(", ");
 };
 
-/** Selected rows (days, pace) use the same on/off style as the chips */
 const rowChoice = (on: boolean) => `${chip} ${on ? chipOn : chipOff} min-h-12 w-full justify-between gap-4 text-left text-base`;
 
 export interface ScheduleQuizProps {
@@ -88,10 +82,10 @@ export default function ScheduleQuiz({ programme, onClose, className = "" }: Sch
     return { topicIds: [], typeIds: [], days: allDays, pace: "balanced", keywords: "" };
   });
   const [plannedAt, setPlannedAt] = useState(stored?.savedAt);
-  /** True while showing the results from a previous visit (until the answers change) */
+  // True while showing saved results from a previous visit, until the answers change
   const [fromLastVisit, setFromLastVisit] = useState(!!stored);
   const [step, setStep] = useState(stored ? RESULTS : 0);
-  /** Set while changing one answer from the results: the answers to go back to on "Back to schedule" */
+  // Answers to restore on "Back to schedule" while one answer is being changed
   const [beforeEdit, setBeforeEdit] = useState<QuizAnswers | null>(null);
   const editing = beforeEdit !== null;
   const [exportOpen, setExportOpen] = useState(false);
@@ -102,12 +96,11 @@ export default function ScheduleQuiz({ programme, onClose, className = "" }: Sch
   const bodyRef = useRef<HTMLDivElement>(null);
   const firstRender = useRef(true);
 
-  // Drop answers that no longer exist in the (possibly updated) programme
+  // Drop answers that no longer exist in an updated programme
   const validDays = answers.days.filter((d) => allDays.includes(d));
   const validTopics = answers.topicIds.filter((id) => options?.topics.some((t) => t.id === id));
   const hasPick = validTopics.length > 0 || parseKeywords(answers.keywords).length > 0;
 
-  /** The answers as the planner should see them */
   const effective = (a: QuizAnswers): QuizAnswers => {
     const days = a.days.filter((d) => allDays.includes(d));
     return {
@@ -126,7 +119,7 @@ export default function ScheduleQuiz({ programme, onClose, className = "" }: Sch
   const text = programme ? scheduleToText(programme, schedule) : "";
   const heading = text.split("\n")[0];
 
-  // Sessions already in My schedule (whole, or a talk from them), to warn about clashes
+  // Already saved sessions (whole or partly), to warn about clashes
   const savedSlots = useMemo(() => {
     if (!programme) return [];
     const L = lookups(programme);
@@ -139,7 +132,7 @@ export default function ScheduleQuiz({ programme, onClose, className = "" }: Sch
   }, [programme, savedSchedule]);
   const clashWith = (s: PlannedSession) => savedSlots.find((o) => o.id !== s.id && s.start < o.end && o.start < s.end);
 
-  // Nothing matched: try each quick fix and only offer the ones that return results
+  // Nothing matched: only offer the quick fixes that return results
   const fixes = useMemo(() => {
     if (!programme || !options || step !== RESULTS || sessionCount > 0) return [];
     const out: { label: string; patch: Partial<QuizAnswers>; count: number }[] = [];
@@ -155,7 +148,7 @@ export default function ScheduleQuiz({ programme, onClose, className = "" }: Sch
     return out;
   }, [programme, options, step, answers, sessionCount]);
 
-  // New step: start at the top and move screen-reader focus to the question
+  // New step: scroll to the top and move screen reader focus to the question
   useEffect(() => {
     if (firstRender.current) {
       firstRender.current = false;
@@ -186,7 +179,7 @@ export default function ScheduleQuiz({ programme, onClose, className = "" }: Sch
     setStep(i);
   };
 
-  // Clear every answer (and the saved copy) and go back to question 1. My schedule isn't touched.
+  // Leaves My schedule untouched
   const startOver = () => {
     removeJSON(STORAGE_KEY);
     setAnswers({ topicIds: [], typeIds: [], days: allDays, pace: "balanced", keywords: "" });
@@ -209,7 +202,7 @@ export default function ScheduleQuiz({ programme, onClose, className = "" }: Sch
     setStatus(`Updated: found ${plural(f.count, "session")}.`);
   };
 
-  // Step 0 is skippable (keywords at the end also count); the last step needs a topic or a word
+  // Step 0 can be skipped since keywords also count; the last step needs a topic or a word
   const canFinish = hasPick && validDays.length > 0;
   const canContinue = editing ? canFinish : step === 2 ? validDays.length > 0 : step === QUESTIONS - 1 ? hasPick : true;
 
@@ -219,7 +212,7 @@ export default function ScheduleQuiz({ programme, onClose, className = "" }: Sch
     else setStep(step + 1);
   };
 
-  /** Shown above the footer buttons: progress on the current question, or why you can't go on */
+  // Progress on the question, or the reason the next step is blocked
   const hint = (() => {
     if (step >= RESULTS) return "";
     if (!canContinue) {
@@ -253,7 +246,7 @@ export default function ScheduleQuiz({ programme, onClose, className = "" }: Sch
     }
   };
 
-  // Pace is a radio group: arrow keys move the choice, Tab leaves the group
+  // Radio group: arrow keys change the choice, Tab leaves
   const onPaceKey = (e: KeyboardEvent<HTMLDivElement>) => {
     const delta = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : 0;
     if (!delta) return;
@@ -378,7 +371,6 @@ export default function ScheduleQuiz({ programme, onClose, className = "" }: Sch
       </QuizQuestion>
     );
   } else {
-    /* ----- results ----- */
     const topicNames = validTopics.map((id) => options.topics.find((t) => t.id === id)?.label ?? "");
     const typeNames = answers.typeIds.flatMap((id) => options.types.find((t) => t.id === id)?.name ?? []);
     const words = parseKeywords(answers.keywords);
@@ -428,7 +420,6 @@ export default function ScheduleQuiz({ programme, onClose, className = "" }: Sch
               </li>
             ))}
           </ul>
-          {/* clears every answer and goes back to question 1 */}
           <button type="button" onClick={startOver} className={`${btnQuiet} mt-3`}>
             <RedoIcon /> Redo the quiz
           </button>
@@ -488,7 +479,7 @@ export default function ScheduleQuiz({ programme, onClose, className = "" }: Sch
                             />
                           }
                         >
-                          {/* why it's here: plain text, so it doesn't look like the time and room boxes */}
+                          {/* Plain text so it doesn't look like the time and room boxes */}
                           {s.reasons.length > 0 && <p className="mt-1 text-sm text-mute">Why: {reasonText(s.reasons)}</p>}
                           {clash && (
                             <p className="mt-2 text-sm text-ink">

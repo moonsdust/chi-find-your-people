@@ -1,12 +1,9 @@
-// Topics offered in the schedule quiz.
-//
-// The programme's "tracks" are venue types (Papers, Posters, Workshops…) and its
-// keyword fields are empty, so topics are found by looking for these terms in each
-// talk's title, session name and abstract. Term rules:
-//   - a term matches the start of a word: "accessib" finds "accessible", "accessibility"
-//   - a term starting with "=" must be the whole word: "=art" finds "art" but not "artifact"
-//   - multi-word terms must appear together: "older adult"
-// Topics with very few matching talks are hidden automatically.
+// Topics for the schedule quiz. The feed has no keywords, so topics come from terms in each
+// talk's title, session name and abstract.
+// A term matches the start of a word: "accessib" finds "accessibility".
+// A term starting with "=" must be the whole word: "=art" skips "artifact".
+// Terms with several words must appear together: "older adult".
+// Topics with very few matches are hidden.
 import type { ID, ProgrammeData } from "../types/programmeData";
 import { lookups } from "./programme";
 import { normalize } from "./fuzzy";
@@ -57,29 +54,27 @@ export const TOPICS: Topic[] = [
   { id: "everyday", label: "Food, sleep & home life", terms: ["=sleep", "=food", "=eating", "cooking", "domestic", "household"] },
 ];
 
-/** Topics with fewer strong matches than this are hidden in the quiz. */
 const MIN_TALKS = 5;
 
-/** A topic found in the title or session name counts this much; in the abstract only, 1. */
+// Score in the title or session name; the abstract alone scores 1
 export const STRONG = 3;
 
 export interface TermIndex {
-  /** content id -> topic id -> score (STRONG or 1) */
+  // Content id to topic id to score (STRONG or 1)
   scores: Map<ID, Map<string, number>>;
-  /** topic id -> talks matching in title or session name */
   strongCounts: Map<string, number>;
-  /** topic id -> talks matching anywhere (incl. abstract) */
+  // Including abstracts
   anyCounts: Map<string, number>;
 }
 
 export interface TopicIndex extends TermIndex {
-  /** Topics worth offering, with how many talks mention them in title or session name */
+  // With the number of strong matches
   available: (Topic & { count: number })[];
 }
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** One regex per topic, e.g. / (?:accessib|blind |…)/ run over " normalized text " */
+// One regex per topic, e.g. / (?:accessib|blind |…)/, run over " normalized text "
 const topicPattern = (t: Topic) =>
   new RegExp(
     " (?:" +
@@ -91,7 +86,7 @@ const topicPattern = (t: Topic) =>
 
 const termCache = new Map<Topic[], WeakMap<ProgrammeData, TermIndex>>();
 
-/** Match a list of topics (or any term lists) against every talk. Cached per programme. */
+// Cached per programme
 export function getTermIndex(programme: ProgrammeData, list: Topic[]): TermIndex {
   let perList = termCache.get(list);
   if (!perList) termCache.set(list, (perList = new WeakMap()));
@@ -137,7 +132,7 @@ export function getTopicIndex(programme: ProgrammeData): TopicIndex {
   const counts = terms.strongCounts;
 
   let available = TOPICS.map((t) => ({ ...t, count: counts.get(t.id) ?? 0 })).filter((t) => t.count >= MIN_TALKS);
-  // Small or test programmes: fall back to any topic with at least one strong match
+  // Small or test programmes: allow any topic with one strong match
   if (available.length < 6) available = TOPICS.map((t) => ({ ...t, count: counts.get(t.id) ?? 0 })).filter((t) => t.count > 0);
   available.sort((a, b) => a.label.localeCompare(b.label));
 

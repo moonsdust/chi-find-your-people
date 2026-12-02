@@ -1,6 +1,4 @@
-// "My schedule": the talks and sessions you've added, by day and time (Sessions tab),
-// and the people you've added from "Find people like me" (People tab).
-// Phones: its own page (the viz is hidden). Desktop: right half of the screen.
+// "My schedule": saved sessions by day and time, and saved people
 import { useMemo, useState } from "react";
 import type { KeyboardEvent } from "react";
 import type { ProgrammeData } from "../../types/programmeData";
@@ -32,17 +30,15 @@ import {
   tagSmall,
 } from "../ui/styles";
 
-/** = the collapse transition on .session-collapse in index.css */
+// Matches the `.session-collapse` transition in index.css
 const SESSION_COLLAPSE_MS = 200;
 
 export interface MyScheduleProps {
   programme: ProgrammeData | null;
   onClose: () => void;
-  /** Opens "Plan my schedule" (shown when the list is empty) */
   onOpenQuiz?: () => void;
-  /** Opens "Find people like me" (shown when there are no people yet) */
   onOpenPeopleQuiz?: () => void;
-  /** Which tab to open on, e.g. "people" from the people quiz */
+  // e.g. "people" from the people quiz
   initialTab?: SavedTab;
   className?: string;
 }
@@ -72,7 +68,7 @@ export default function MySchedule({
     setStatus("");
     setQuery("");
   };
-  // Tabs: arrow keys move between them and select them (standard tab keyboard behaviour)
+  // Standard tab keyboard behaviour: arrow keys move and select
   const onTabKey = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
     e.preventDefault();
@@ -84,8 +80,7 @@ export default function MySchedule({
     document.getElementById(`saved-tab-${next}`)?.focus();
   };
 
-  // Sessions being removed: they collapse first (.session-collapse in index.css), then leave the
-  // list, so the sessions below slide up instead of jumping.
+  // Removed sessions collapse first (`.session-collapse` in index.css), so the ones below slide up
   const [leaving, setLeaving] = useState<ReadonlySet<number>>(new Set());
   const removeSession = (id: number, name: string) => {
     if (leaving.has(id)) return;
@@ -110,7 +105,7 @@ export default function MySchedule({
   );
   const sessions = days.flatMap((d) => d.sessions);
 
-  // Search box: filters the open tab (typos and partial words are fine)
+  // Fuzzy, so typos and partial words match
   const q = query.trim();
   const sessionHits = useMemo(() => {
     if (!q || tab !== "sessions") return null;
@@ -180,7 +175,6 @@ export default function MySchedule({
     }
   };
 
-  // People tab: save as PDF, copy or share the list
   const peopleText =
     programme && people.length ? peopleToText(programme, people) : "";
   const onCopyPeople = async () =>
@@ -284,7 +278,6 @@ export default function MySchedule({
       status={status}
       className={className}
     >
-      {/* Sessions you've added, and people you've added from "Find people like me" */}
       <div
         role="tablist"
         aria-label="Saved lists"
@@ -415,7 +408,6 @@ export default function MySchedule({
                       const room = `${s.room}${s.floor ? ` (${s.floor})` : ""}`;
                       const where = `${day.label}, ${s.timeLabel}, ${room}, ${s.name}`;
                       const whole = isSessionSaved(saved, s.id);
-                      // other saved sessions at the same time
                       const clashes = sessions.filter(
                         (o) =>
                           o.id !== s.id && s.start < o.end && o.start < s.end,
@@ -431,7 +423,7 @@ export default function MySchedule({
                             <SaveButton
                               saved={whole}
                               name={s.name}
-                              // removing a whole session collapses it; adding (when only some talks were saved) is instant
+                              // Removing collapses the session; adding (when only some talks were saved) is instant
                               onToggle={() =>
                                 whole
                                   ? removeSession(s.id, s.name)

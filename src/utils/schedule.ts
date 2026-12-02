@@ -1,6 +1,5 @@
-// Turns quiz answers into a personal schedule: scores every session by how
-// well its talks match the chosen topics and keywords, then picks the best
-// sessions that don't clash in time.
+// Turns quiz answers into a schedule: scores sessions by how well their talks match, then
+// picks the best ones that don't clash
 import type { ID, ProgrammeData } from "../types/programmeData";
 import { authorNames, lookups, plural, roomName } from "./programme";
 import { getContentTypeColor } from "./contentTypeColor";
@@ -12,16 +11,16 @@ export type Pace = "relaxed" | "balanced" | "packed";
 
 export interface QuizAnswers {
   topicIds: string[];
-  /** empty = any type */
+  // Empty means any type
   typeIds: ID[];
-  /** "YYYY-MM-DD" in conference time */
+  // `YYYY-MM-DD` in conference time
   days: string[];
   pace: Pace;
-  /** free text, comma separated; typos are OK */
+  // Comma separated; typos are OK
   keywords: string;
 }
 
-/** Max sessions per day for each pace */
+// Most sessions per day for each pace
 export const PACE_LIMIT: Record<Pace, number> = { relaxed: 2, balanced: 4, packed: Infinity };
 
 export interface QuizOptions {
@@ -43,19 +42,16 @@ export interface PlannedSession {
   id: ID;
   name: string;
   room: string;
-  /** Floor the room is on, if the programme says */
   floor?: string;
   start: number;
   end: number;
   dayKey: string;
   timeLabel: string;
-  /** Why it was picked, e.g. "3 talks on Accessibility & disability" */
+  // e.g. "3 talks on Accessibility & disability"
   reasons: string[];
-  /** Matching talks, best first */
   matches: PlannedTalk[];
-  /** The rest of the talks in the session, in programme order */
+  // In programme order
   others: PlannedTalk[];
-  /** How many talks the whole session has */
   talkCount: number;
   score: number;
 }
@@ -66,13 +62,11 @@ export interface PlannedDay {
   sessions: PlannedSession[];
 }
 
-
 const dayKeyOf = (programme: ProgrammeData, ms: number) =>
   formatInConferenceTz(programme, ms, { year: "numeric", month: "2-digit", day: "2-digit" }, "en-CA");
 
 const dayLabelOf = (programme: ProgrammeData, ms: number) =>
   formatInConferenceTz(programme, ms, { weekday: "long", day: "numeric", month: "long" });
-
 
 export const parseKeywords = (text: string) =>
   text
@@ -80,7 +74,7 @@ export const parseKeywords = (text: string) =>
     .map((k) => k.trim())
     .filter((k) => k.length > 1);
 
-/* ---------- keyword search over talks (built once per programme) ---------- */
+// Built once per programme
 
 interface TalkIndex {
   ids: ID[];
@@ -108,9 +102,7 @@ export function getTalkIndex(programme: ProgrammeData): TalkIndex {
   return built;
 }
 
-/* ---------- quiz choices ---------- */
-
-/** The choices the quiz offers: only topics, types and days that actually have sessions. */
+// Only topics, types and days that have sessions
 export function getQuizOptions(programme: ProgrammeData): QuizOptions {
   const { contents, slots } = lookups(programme);
   const usedTypes = new Set<ID>();
@@ -140,8 +132,6 @@ export function getQuizOptions(programme: ProgrammeData): QuizOptions {
   };
 }
 
-/* ---------- building the schedule ---------- */
-
 export function buildSchedule(programme: ProgrammeData, answers: QuizAnswers): PlannedDay[] {
   const limit = PACE_LIMIT[answers.pace] ?? 4;
   const typeIds = new Set(answers.typeIds);
@@ -150,7 +140,7 @@ export function buildSchedule(programme: ProgrammeData, answers: QuizAnswers): P
   const topicLabels = new Map(topicIndex.available.map((t) => [t.id, t.label]));
   const chosenTopics = answers.topicIds.filter((id) => topicLabels.has(id));
 
-  // Each keyword -> content id -> score (fuzzy, so "visulisation" still works)
+  // Keyword to content id to score (fuzzy, so "visulisation" still works)
   const keywords = parseKeywords(answers.keywords);
   const talkIndex = keywords.length ? getTalkIndex(programme) : null;
   const keywordHits = keywords.map((k) => {
@@ -162,7 +152,6 @@ export function buildSchedule(programme: ProgrammeData, answers: QuizAnswers): P
   const L = lookups(programme);
   const { contents, slots, types, floorOf } = L;
 
-  // 1. Score every session
   const candidates: PlannedSession[] = [];
   for (const session of programme.sessions) {
     const slot = slots.get(session.timeSlotId);
@@ -209,7 +198,7 @@ export function buildSchedule(programme: ProgrammeData, answers: QuizAnswers): P
       keywordHits.forEach((hits, k) => {
         const ks = hits.get(c.id);
         if (ks) {
-          s += ks * 1.5; // something they typed themselves counts a bit more
+          s += ks * 1.5; // typed keywords count a bit more
           matchedWords.add(keywords[k]);
         }
       });
@@ -245,7 +234,7 @@ export function buildSchedule(programme: ProgrammeData, answers: QuizAnswers): P
     });
   }
 
-  // 2. Best first; take each one unless it clashes or the day is full
+  // Best first; skip clashes and full days
   candidates.sort((a, b) => b.score - a.score || a.start - b.start);
   const chosen: PlannedSession[] = [];
   const perDay = new Map<string, number>();
@@ -256,7 +245,7 @@ export function buildSchedule(programme: ProgrammeData, answers: QuizAnswers): P
     perDay.set(c.dayKey, (perDay.get(c.dayKey) ?? 0) + 1);
   }
 
-  // 3. Back into time order, grouped by day
+  // Back into time order, grouped by day
   chosen.sort((a, b) => a.start - b.start);
   const out: PlannedDay[] = [];
   for (const s of chosen) {
@@ -270,7 +259,7 @@ export function buildSchedule(programme: ProgrammeData, answers: QuizAnswers): P
   return out;
 }
 
-/** Plain text version for pasting into a notes app or sharing. */
+// Plain text for notes apps and sharing
 export function scheduleToText(programme: ProgrammeData, days: PlannedDay[]): string {
   const name = programme.conference.shortName || "conference";
   const lines = [`My ${name} schedule`];
@@ -295,13 +284,8 @@ export function scheduleToText(programme: ProgrammeData, days: PlannedDay[]): st
   return lines.join("\n");
 }
 
-/* ---------- the schedule you've saved ---------- */
-
-/**
- * Turns the saved talks and sessions (see savedSchedule.ts) into days of sessions, in time order,
- * so they can be shown, copied and saved as a PDF like a planned schedule.
- * A whole saved session lists all its talks; otherwise only the talks that were added.
- */
+// Saved items as days of sessions, so they can be shown and exported like a planned schedule.
+// A whole saved session lists all its talks; otherwise only the added talks.
 export function buildSavedSchedule(programme: ProgrammeData, saved: { sessions: ID[]; talks: { talkId: ID; sessionId: ID }[] }): PlannedDay[] {
   const L = lookups(programme);
   const { contents, sessions, slots, types, floorOf } = L;
@@ -317,7 +301,7 @@ export function buildSavedSchedule(programme: ProgrammeData, saved: { sessions: 
     };
   };
 
-  // session id -> talk ids to list (null = the whole session)
+  // Session id to talk ids (null means the whole session)
   const picked = new Map<ID, Set<ID> | null>();
   for (const id of saved.sessions) picked.set(id, null);
   for (const { talkId, sessionId } of saved.talks) {

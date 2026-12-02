@@ -1,6 +1,4 @@
-// The talks and sessions someone has added to their schedule.
-// Kept in localStorage so the list is still there next time, and shared with every
-// component through useSavedSchedule(). Adding or removing shows a toast with Undo.
+// Saved talks and sessions in localStorage, shared through useSavedSchedule()
 import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import type { ID } from "../types/programmeData";
@@ -10,14 +8,12 @@ const STORAGE_KEY = "chi-saved-schedule-v1";
 
 export interface SavedTalk {
   talkId: ID;
-  /** The session the talk was added from (a talk can be presented in more than one) */
+  // Session it was added from, since a talk can be in more than one
   sessionId: ID;
 }
 
 export interface SavedSchedule {
-  /** Whole sessions */
   sessions: ID[];
-  /** Single talks */
   talks: SavedTalk[];
 }
 
@@ -37,7 +33,7 @@ function set(next: SavedSchedule) {
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
-  // keep other open tabs in step
+  // Keep other open tabs in step
   const onStorage = (e: StorageEvent) => {
     if (e.key !== STORAGE_KEY) return;
     current = loadJSON<SavedSchedule>(STORAGE_KEY) ?? EMPTY;
@@ -58,10 +54,9 @@ export const isSessionSaved = (saved: SavedSchedule, sessionId: ID) => saved.ses
 export const isTalkSaved = (saved: SavedSchedule, talkId: ID, sessionId: ID) =>
   saved.talks.some((t) => t.talkId === talkId && t.sessionId === sessionId);
 
-/** Number of items in the list (a whole session counts once) */
+// A whole session counts once
 export const savedCount = (saved: SavedSchedule) => saved.sessions.length + saved.talks.length;
 
-/** Toast after a change, with Undo putting the list back how it was. */
 function notify(added: boolean, name: string, before: SavedSchedule) {
   toast(added ? "Added to your schedule" : "Removed from your schedule", {
     description: name,
@@ -74,7 +69,7 @@ export function toggleSession(sessionId: ID, name: string) {
   const added = !before.sessions.includes(sessionId);
   set({
     sessions: added ? [...before.sessions, sessionId] : before.sessions.filter((id) => id !== sessionId),
-    // the whole session now covers any single talks saved from it
+    // The whole session now covers any single talks saved from it
     talks: added ? before.talks.filter((t) => t.sessionId !== sessionId) : before.talks,
   });
   notify(added, name, before);
@@ -92,7 +87,7 @@ export function toggleTalk(talkId: ID, sessionId: ID, title: string) {
   notify(added, title, before);
 }
 
-/** Add several sessions at once (e.g. a whole planned schedule), with one toast. */
+// e.g. a whole planned schedule, with one toast
 export function addSessions(sessionIds: ID[]) {
   const before = current;
   const toAdd = sessionIds.filter((id) => !before.sessions.includes(id));

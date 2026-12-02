@@ -1,5 +1,4 @@
-// Full search for the search results page: people, tracks, rooms and talks matching a query.
-// The indexes are built once per programme and cached.
+// Search for the results page. Indexes are built once per programme and cached.
 import type { ID, ProgrammeData } from "../types/programmeData";
 import type { Track } from "../types/tracks";
 import { getContentTypeColor } from "./contentTypeColor";
@@ -16,7 +15,7 @@ export interface TrackResult {
 
 export interface RoomResult {
   trackIndex: number;
-  /** index of the room on that track's flower */
+  // Index of the room on that track's flower
   roomIndex: number;
   room: string;
   trackName: string;
@@ -29,18 +28,17 @@ export interface TalkResult {
   color: string;
   authors: string[];
   abstract?: string;
-  /** the first session it's presented in, for the Add button; undefined if it has none */
+  // First session it's in, for the Add button
   sessionId?: ID;
-  /** "Mon, Apr 13, 11:15–12:45, Room 118 (P1), Session name" */
+  // e.g. "Mon, Apr 13, 11:15–12:45, Room 118 (P1), Session name"
   where?: string;
 }
 
-/** A presenter: someone who's an author on at least one talk */
 export interface PersonResult {
   id: ID;
   name: string;
   affiliation: string;
-  /** their talks, in programme order */
+  // In programme order
   talkIds: ID[];
 }
 
@@ -95,7 +93,7 @@ function build(programme: ProgrammeData, tracks: Track[]): Indexes {
     };
   });
 
-  // everyone who presents, once each, with the affiliation from their first talk
+  // Each presenter once, with the affiliation from their first talk
   const byPerson = new Map<ID, PersonResult>();
   for (const c of contents) {
     for (const a of c.authors) {
@@ -139,7 +137,7 @@ function build(programme: ProgrammeData, tracks: Track[]): Indexes {
   return built;
 }
 
-/** Best matches first. An empty query returns nothing. */
+// Best first. An empty query returns nothing.
 export function searchProgramme(programme: ProgrammeData, tracks: Track[], query: string): SearchResults {
   if (!query.trim()) return { people: [], tracks: [], rooms: [], talks: [] };
   const ix = build(programme, tracks);

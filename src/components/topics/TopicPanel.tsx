@@ -1,5 +1,4 @@
-// The people in one research topic, shown when its flower is clicked.
-// Phones: its own page (the viz is hidden). Desktop: right half of the screen.
+// People in one research topic, shown when its flower is clicked
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ID } from "../../types/programmeData";
 import { FuzzyIndex } from "../../utils/fuzzy";
@@ -13,16 +12,15 @@ import type { TopicMap } from "../../utils/topicPeople";
 import { PersonCard } from "../saved/PersonCard";
 import { btnBack, btnSecondary, focusRing, iconBtn } from "../ui/styles";
 
-/** People shown at first (and added per "Show more"), so big topics stay short. */
+// People shown at first and per "Show more", so big topics stay short
 const PEOPLE_LIMIT = 20;
 
 export interface TopicPanelProps {
   topicMap: TopicMap;
   topicIndex: number;
-  /** Person picked in search; scrolled to and outlined */
+  // Scrolled to and outlined
   selectedPersonId: ID | null;
   onClose: () => void;
-  /** Opens "Find people like me" (offered under the description) */
   onOpenPeopleQuiz?: () => void;
   className?: string;
 }
@@ -42,9 +40,8 @@ export default function TopicPanel({
   const titleRef = useRef<HTMLHeadingElement>(null);
   const selectedRef = useRef<HTMLLIElement>(null);
 
-  // People you've added come first, then the topic's own order (most talks on it, then name).
-  // Who counts as "added" is taken when the topic opens, so tapping Add or Added doesn't make
-  // someone jump around the list while you're looking at them.
+  // Saved people first, then the topic's order. Saved status is read when the topic opens, so
+  // Add and Added don't make people jump around.
   const savedIds = () => new Set(savedPeople.map((p) => p.id));
   const [addedAtOpen, setAddedAtOpen] = useState(() => ({ topic: topic.id, ids: savedIds() }));
   if (addedAtOpen.topic !== topic.id) setAddedAtOpen({ topic: topic.id, ids: savedIds() });
@@ -57,7 +54,6 @@ export default function TopicPanel({
   );
   const addedFirst = topic.people.some((p) => addedAtOpen.ids.has(p.id));
 
-  // Search by name, affiliation or talk title
   const index = useMemo(
     () =>
       new FuzzyIndex(
@@ -82,7 +78,7 @@ export default function TopicPanel({
 
   useEffect(() => setLimit(PEOPLE_LIMIT), [topic, q]);
 
-  // A person picked on the flower is always listed, even past the limit
+  // A person picked on the flower always shows, even past the limit
   const selectedPosition = filtered.findIndex((p) => p.id === selectedPersonId);
   const visibleCount = Math.min(
     filtered.length,
@@ -90,19 +86,17 @@ export default function TopicPanel({
   );
   const visible = filtered.slice(0, visibleCount);
 
-  // Other topics each person is in ("Also in …")
   const otherTopics = (id: ID) =>
     (topicMap.topicsOf.get(id) ?? [])
       .filter((i) => i !== topicIndex)
       .map((i) => topicMap.topics[i].label);
 
-  // New topic: focus its title (for screen readers), reset the search
+  // Focus the title for screen readers
   useEffect(() => {
     setQuery("");
     titleRef.current?.focus({ preventScroll: true });
   }, [topicIndex]);
 
-  // Picked on the flower: scroll that person into view
   useEffect(() => {
     if (selectedPersonId == null) return;
     const reduced = window.matchMedia(
@@ -121,7 +115,7 @@ export default function TopicPanel({
     >
       <header className="sticky top-0 z-10 flex items-start gap-4 border-b border-ink bg-paper px-5 py-5 md:px-8 md:py-7">
         <div className="min-w-0 flex-1">
-          {/* Mobile: the panel is its own page, so it gets a back button instead of the X */}
+          {/* Phones: a back button instead of the close button */}
           <button
             type="button"
             onClick={onClose}

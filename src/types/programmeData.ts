@@ -1,6 +1,4 @@
-// Interfaces based off the programme data
-// Based off of https://chidigitalexperience.org/data/schema/v1.json
-// and 2026 conference data
+// Types for the programme feed, from https://chidigitalexperience.org/data/schema/v1.json
 
 export type ID = number;
 
@@ -23,29 +21,26 @@ export interface ProgrammeData {
   recognitions: Recognitions[];
 }
 
-// Conference Detail
 export interface Conference {
   id: ID;
   shortName: string;
   year: number;
-  /* in milliseconds */
+  // ms
   startDate: number;
-  /* in milliseconds */
+  // ms
   endDate: number;
   fullName: string;
   url: string;
   location: string;
-  /* time-zone offset in minutes */
+  // Time zone offset in minutes
   timeZoneOffset: number;
   timeZoneName: string;
   name: string;
-  /* Additional info */
   logoUrl: string;
   accessibilityFaqUrl: string;
-  addons: Record<string, unknown>; // For Zoom Links for example
+  addons: Record<string, unknown>; // e.g. Zoom links
 }
 
-// Publication Info
 export interface PublicationInfo {
   isDraft: boolean;
   isProgramEnabled: boolean;
@@ -54,7 +49,6 @@ export interface PublicationInfo {
   version: number;
 }
 
-// Sponsors & Levels
 export interface Sponsor {
   id: ID;
   name: string;
@@ -73,7 +67,6 @@ export interface SponsorLevel {
   isDefault: boolean;
 }
 
-// Floors
 export interface Floor {
   id: ID;
   name: string;
@@ -81,7 +74,6 @@ export interface Floor {
   roomIds: ID[];
 }
 
-// Rooms
 export interface Room {
   id: ID;
   name: string;
@@ -91,14 +83,12 @@ export interface Room {
   note?: string;
 }
 
-// Tracks
 export interface Track {
   id: ID;
   name?: string;
   typeId?: ID;
 }
 
-// Content Types & Time Slots
 export interface ContentType {
   id: ID;
   name: string;
@@ -110,13 +100,12 @@ export interface ContentType {
 export interface TimeSlot {
   id: ID;
   type: string;
-  /* in milliseconds */
+  // ms
   startDate: number;
-  /* in milliseconds */
+  // ms
   endDate: number;
 }
 
-// Sessions
 export interface Session {
   id: ID;
   name: string;
@@ -131,7 +120,6 @@ export interface Session {
   addons?: Record<string, Addon>;
 }
 
-// Event
 export interface Event {
   id: ID;
   name: string;
@@ -141,15 +129,14 @@ export interface Event {
   chairIds: ID[];
   contentIds: ID[];
   isParallelPresentation: boolean;
-  /* in milliseconds */
+  // ms
   startDate: number;
-  /* in milliseconds */
+  // ms
   endDate: number;
   presenterIds: ID[];
   source: string;
 }
 
-// Contents
 export interface Content {
   id: ID;
   typeId: ID;
@@ -170,7 +157,6 @@ export interface Content {
   durationOverride?: number;
 }
 
-// People
 export interface People {
   id: ID;
   firstName: string;
@@ -201,7 +187,6 @@ export interface Addon {
   url: string;
 }
 
-// Recognitions
 export interface Recognitions {
   type: string;
   description: string;

@@ -1,6 +1,4 @@
-// One person in "Find people like me" results, a topic's people, and My schedule's People tab:
-// name, affiliation, what you have in common, their talks, and an Add / Added button.
-// Only the first few talks show (they're listed best match first); the rest are one tap away.
+// A person in quiz results, a topic's people, or My schedule's People tab
 import { useState } from "react";
 import type { Ref } from "react";
 import type { PersonMatch } from "../../utils/people";
@@ -9,9 +7,7 @@ import { TalkDetails } from "../quiz/QuizFrame";
 import { SaveButton } from "../ui/SaveButton";
 import { btnQuiet } from "../ui/styles";
 
-/** Talks shown before "Show N more talks" */
 const TALKS_SHOWN = 2;
-/** Reasons listed before "+N" */
 const REASONS_SHOWN = 4;
 
 export function PersonCard({
@@ -25,7 +21,7 @@ export function PersonCard({
   person: PersonMatch | SavedPerson;
   saved: boolean;
   onToggle: () => void;
-  /** Words before the list of reasons, e.g. "Also in" for a topic's other topics */
+  // e.g. "Also in" for a topic's other topics
   reasonsLabel?: string;
   className?: string;
   ref?: Ref<HTMLLIElement>;

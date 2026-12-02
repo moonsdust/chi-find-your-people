@@ -1,25 +1,23 @@
-/* Default theme */
 .flower-map {
   --btn-pressed-bg: var(--color-ink);
   --text: var(--color-fg);
   --focus: var(--color-ink); /* keyboard focus ring */
   --btn-bg: color-mix(in srgb, var(--color-paper) 55%, transparent);
-  /* Edges. Buttons and panels get a light hairline: their fill, shadow and label already set them
-     apart, so the line only needs to hint at the edge. Forced-colors mode (Windows High Contrast)
-     redraws every border in the system colour, so they stay clear there too. */
+  /* Light hairline edges. Fill, shadow and label already set controls apart. Forced colors mode
+     redraws borders in the system colour, so they stay visible there. */
   --border: color-mix(in srgb, var(--color-ink) 22%, transparent);
   --border-width: 1px;
-  /* Text fields keep an outline: it's the only thing that shows where you can type, so it must
-     reach 3:1 (WCAG 1.4.11). #5470a3 is 4.8:1 on paper and 3.9:1 on the see-through button fill. */
+  /* Text fields keep a stronger outline since it marks where to type, so it must reach 3:1
+     (WCAG 1.4.11): 4.8:1 on paper, 3.9:1 on the translucent button fill */
   --field-border: #5470a3;
-  --divider: color-mix(in srgb, var(--color-ink) 14%, transparent); /* thin lines between rows */
+  --divider: color-mix(in srgb, var(--color-ink) 14%, transparent); /* lines between rows */
   --chip-bg: color-mix(in srgb, var(--color-ink) 8%, transparent); /* tags and sort buttons */
   --shadow-control: 0 1px 2px rgb(20 32 58 / 0.1), 0 4px 12px -6px rgb(20 32 58 / 0.25);
   --shadow-panel: 0 16px 40px -16px rgb(20 32 58 / 0.3);
   --edge-gap: 24px;
-  --search-width: 720px; /* width of the search bar and its suggestions */
-  /* The header: title, subtitle, "Find people like me", then the map switcher. What sits under it
-     (cards, card builder, List view, help) starts at --content-top. */
+  --search-width: 720px; /* search bar and suggestions */
+  /* Header: title, subtitle, "Find people like me", then the switcher. Content below it starts
+     at `--content-top`. */
   --start-top: calc(env(safe-area-inset-top, 0px) + 112px);
   --switcher-top: calc(env(safe-area-inset-top, 0px) + 168px);
   --content-top: calc(env(safe-area-inset-top, 0px) + 226px);
@@ -37,8 +35,7 @@
   -webkit-user-select: none;
 }
 
-/* Flower, river and bridge colours. flowerScene.ts reads these when the scene is built
-   (WebGL can't use CSS directly). Shades of the ink blue, light to dark: */
+/* Scene colours. flowerScene.ts reads these when it builds the scene, since WebGL can't use CSS. */
 .flower-map {
   --scene-ink: var(--color-ink);
   --scene-blue-deep: #3d5c96;
@@ -49,12 +46,10 @@
   --scene-blue-mist: #dbe6f7;
   --scene-blue-white: #f4f8ff;
   --scene-white: #fbfbfb;
-  --scene-bridge: #e39b00;            /* bridges + centre disc */
+  --scene-bridge: #e39b00; /* bridges and centre disc */
 }
-/* Loading screen */
 .loading-page {
-  display: flex; 
-  /* centering the text */
+  display: flex;
   justify-content: center;
   align-items: center;
 }
@@ -79,8 +74,7 @@
   left: var(--edge-gap);
   pointer-events: none;
 }
-/* The header's controls stay above whatever fills the map area (the people cards' full-width
-   stage, the card builder), so they can always be clicked */
+/* Header controls stay above the map area content so they can always be clicked */
 .map-views,
 .map-start,
 .map-controls,
@@ -99,7 +93,6 @@
   font-size: 13px;
   opacity: 0.7;
 }
-/* "About this map": a small link after the subtitle */
 .map-about-link {
   margin-left: 10px;
   padding: 2px 0;
@@ -111,7 +104,7 @@
   text-decoration: underline;
   text-underline-offset: 2px;
   cursor: pointer;
-  pointer-events: auto; /* the title area itself lets drags through to the map */
+  pointer-events: auto; /* the title area lets drags through to the map */
 }
 .map-about-link:focus-visible {
   outline: 3px solid var(--focus);
@@ -119,7 +112,6 @@
   border-radius: 2px;
 }
 
-/* Everyone / My people: one segmented control under the title */
 .map-views {
   position: absolute;
   top: var(--switcher-top);
@@ -135,7 +127,7 @@
     opacity 200ms var(--ease-out),
     filter 200ms var(--ease-out);
 }
-/* The highlight behind the picked map: one element that slides (and resizes) between the buttons */
+/* One highlight element slides and resizes between the buttons */
 .map-views-pill {
   position: absolute;
   top: 3px;
@@ -147,13 +139,14 @@
   background: var(--btn-pressed-bg);
   pointer-events: none;
 }
-/* moving on screen: ease-in-out with no overshoot, so the highlight never runs past the switcher's ends */
+/* No overshoot, so the highlight never runs past the switcher's ends */
 .map-views.is-ready .map-views-pill {
   transition:
     translate 280ms var(--ease-in-out),
     width 280ms var(--ease-in-out),
     background-color 200ms var(--ease-out);
-}.map-views.is-hidden {
+}
+.map-views.is-hidden {
   opacity: 0;
   filter: blur(4px);
   pointer-events: none;
@@ -181,7 +174,8 @@
 }
 .map-view-btn[aria-pressed="true"] {
   color: var(--color-paper);
-}@media (prefers-reduced-motion: reduce) {
+}
+@media (prefers-reduced-motion: reduce) {
   .map-views.is-ready .map-views-pill {
     transition: background-color 200ms var(--ease-out);
   }
@@ -196,8 +190,7 @@
   opacity: 0.7;
 }
 
-/* "My people" map: the saved people as a deck of cards, in the middle of the map area.
-   The fanned-out cards may run past the edges; the map clips them. */
+/* "My people": the fanned cards may run past the edges; the map clips them */
 .map-people {
   position: absolute;
   left: 0;
@@ -206,8 +199,7 @@
   translate: 0 -50%;
   z-index: 1;
 }
-/* "My card": the card builder in the map's place, as a scrolling card between the switcher and
-   the search bar */
+/* "My card": the builder scrolls between the switcher and the search bar */
 .map-card-builder {
   position: absolute;
   z-index: 2;
@@ -232,7 +224,7 @@
   bottom: calc(env(safe-area-inset-bottom, 0px) + 124px);
   padding: 18px 16px 0;
 }
-/* Show my card / Save as image stay in view at the bottom while the form scrolls */
+/* Builder buttons stay in view while the form scrolls */
 .mycard-builder-actions {
   position: sticky;
   bottom: 0;
@@ -244,7 +236,7 @@
 .mycard-builder-intro {
   margin-top: 4px;
 }
-/* phones: the subtitle already says "Make a card…", so the heading is for screen readers only */
+/* Phones: the subtitle already says "Make a card…", so the heading is for screen readers only */
 .is-compact .mycard-builder-title {
   position: absolute;
   width: 1px;
@@ -261,9 +253,8 @@
   padding: 10px 16px 2px;
 }
 
-/* Phones and narrow maps: the deck fills the space between the map switcher and the buttons at the
-   bottom (--dock-h is the buttons + search bar's height, measured in FlowerMap.tsx). The cards take
-   whatever height is left, so they're as tall as fits; the buttons stay pinned to the bottom. */
+/* Compact: the deck fills the space above the bottom buttons (`--dock-h`, measured in
+   FlowerMap.tsx), so cards are as tall as fits and the buttons stay pinned */
 .is-compact .map-people {
   top: var(--content-top);
   bottom: calc(env(safe-area-inset-bottom, 0px) + 12px + var(--dock-h, 112px) + 12px);
@@ -275,8 +266,7 @@
 }
 .is-compact .pdeck {
   --cw: min(272px, calc(100vw - 96px));
-  /* 100cqh: the space above. 104px: the progress bar, the gap under it, the room above and below
-     the card, and the arrows. */
+  /* 104px covers the progress bar, the gaps around the card and the arrows */
   --ch: clamp(200px, calc(100cqh - 104px), 440px);
 }
 .is-compact .pdeck-stage {
@@ -296,7 +286,6 @@
   margin-bottom: 12px;
 }
 
-/* Your own map, still empty */
 .flower-map.is-empty .map-canvas {
   visibility: hidden;
 }
@@ -329,19 +318,18 @@
   margin-top: 5vh;
   bottom: calc(env(safe-area-inset-bottom, 0px) + 22px);
   box-sizing: border-box;
-  /* ends 12px before the search bar, which starts at left: 280px */
+  /* Clears the search bar, which starts at 280px */
   max-width: calc(280px - var(--edge-gap) - 12px);
   padding: 12px 14px;
   font-size: 13px;
   line-height: 1.5;
-  /* a card, so it stands out from the flowers behind it */
   background: var(--btn-bg);
   border: 0;
   box-shadow: 0 6px 20px -8px rgb(20 32 58 / 0.25);
   border-radius: var(--radius-control);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
-  /* the map turns off text selection (so dragging doesn't select things); this text can be copied */
+  /* The map blocks text selection; this text can be copied */
   user-select: text;
   -webkit-user-select: text;
   cursor: text;
@@ -355,7 +343,6 @@
   opacity: 0.75;
 }
 
-/* "Find people like me": right under the title, the main thing to do */
 .map-start {
   position: absolute;
   top: var(--start-top);
@@ -364,7 +351,7 @@
 .is-compact .map-start {
   left: 16px;
 }
-/* the About link: after the subtitle on wide screens, beside this button on phones */
+/* About link: after the subtitle on wide screens, beside this button on phones */
 .map-start {
   display: flex;
   align-items: center;
@@ -384,7 +371,7 @@
   font-size: 14px;
 }
 
-/* Schedule tools: quieter than the main button (no outline, light fill) */
+/* Schedule tools: quieter than the main button */
 .map-quiet-btn {
   border-color: transparent;
   background: color-mix(in srgb, var(--color-paper) 45%, transparent);
@@ -395,7 +382,7 @@
   background: color-mix(in srgb, var(--color-paper) 85%, transparent);
 }
 
-/* The biggest topics' names on the map, placed by the scene each frame (see setFlowerLabels) */
+/* Topic name tags, placed by the scene each frame (see setFlowerLabels) */
 .topic-label {
   position: absolute;
   left: 0;
@@ -406,7 +393,7 @@
   max-width: 180px;
   padding: 3px 9px;
   overflow: hidden;
-  border-radius: 0; /* square name tags on the map */
+  border-radius: 0;
   background: color-mix(in srgb, var(--color-paper) 88%, transparent);
   box-shadow: 0 2px 8px -2px rgb(20 32 58 / 0.25);
   color: var(--color-fg);
@@ -423,7 +410,6 @@
   display: none;
 }
 
-/* First visit: a short welcome over the map */
 .map-welcome {
   position: absolute;
   z-index: 4;
@@ -516,7 +502,8 @@
 }
 .map-btn:hover {
   background: color-mix(in srgb, var(--color-paper) 85%, transparent);
-}.map-btn:focus-visible,
+}
+.map-btn:focus-visible,
 .search-input:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
@@ -524,11 +511,12 @@
 .map-btn.is-pressed {
   background: var(--btn-pressed-bg);
   color: var(--color-paper);
-}.map-btn[hidden] {
+}
+.map-btn[hidden] {
   display: none;
 }
-/* List view / My card: a row under the main buttons, so the search bar can sit
-   in the middle of the bottom edge */
+/* List view and My card toggles: a row under the main buttons, so search can centre on the
+   bottom edge */
 .map-controls {
   position: absolute;
   right: var(--edge-gap);
@@ -542,7 +530,6 @@
   right: var(--edge-gap);
 }
 
-/* About / My schedule & people / Plan my schedule / Find people like me */
 .map-actions {
   position: absolute;
   top: calc(env(safe-area-inset-top, 0px) + 24px);
@@ -550,7 +537,6 @@
   display: flex;
   gap: 8px;
 }
-/* the one main action ("Find people like me"): solid navy; the rest look like the other map buttons */
 .map-primary-btn {
   background: var(--color-ink);
   color: var(--color-paper);
@@ -560,13 +546,13 @@
 .map-primary-btn:hover {
   background: var(--color-ink-dark);
   border-color: var(--color-ink-dark);
-}/* number of saved talks/sessions on the "My schedule" button */
+}
 .saved-count {
   display: inline-block;
   min-width: 20px;
   margin-left: 8px;
   padding: 0;
-  border-radius: 999px; /* a circle for 1-9; stretches into a pill for 10+ so the digits fit */
+  border-radius: 999px; /* a circle for 1 to 9, a pill for 10 and up */
   background: var(--color-fg);
   color: var(--color-paper);
   font-size: 12px;
@@ -575,8 +561,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The overview buttons and "← All tracks" swap places by fading, not popping.
-   Hiding is quick; showing waits for a closing panel to finish fading first. */
+/* Overview buttons fade instead of popping. Hiding is quick; showing waits for a closing panel. */
 .map-actions,
 .map-start,
 .map-back-btn,
@@ -611,16 +596,15 @@
   }
 }
 
-/* search box + dropdown (opens upward) */
 .map-dock {
   display: contents;
 }
 .map-search {
   position: absolute;
-  z-index: 3; /* its suggestions open over the List view card */
+  z-index: 3; /* suggestions open over the List view card */
   left: 50%;
   translate: -50% 0;
-  /* centred, and narrow enough to clear the help card in the bottom-left corner */
+  /* Centred, and narrow enough to clear the help card */
   width: min(var(--search-width), calc(100% - 2 * 292px));
   bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
 }
@@ -642,7 +626,6 @@
   user-select: text;
   -webkit-user-select: text;
 }
-/* The box and its magnifier (as in the topic panel's search) */
 .search-field {
   position: relative;
   max-width: var(--search-width);
@@ -663,8 +646,7 @@
   color: var(--text);
   opacity: 0.65;
 }
-/* Suggestions open upward as groups of tags. Each group is capped (see SECTIONS
-   in FlowerMap.tsx) so the whole thing fits on a phone screen without scrolling. */
+/* Suggestions are capped per group (see SECTIONS in FlowerMap.tsx) so they fit a phone screen */
 .search-results {
   position: absolute;
   left: 0;
@@ -682,7 +664,7 @@
   border-radius: var(--radius-control);
   box-shadow: var(--shadow-panel);
 }
-/* Opens upward out of the search box, so it grows from the bottom edge */
+/* Grows from the bottom edge, since it opens upward */
 .search-results {
   transform-origin: bottom center;
   transition:
@@ -701,7 +683,6 @@
 .search-group + .search-group {
   margin-top: 10px;
 }
-/* "See all results for …": the top row of the dropdown, opens the results page */
 .search-all {
   display: flex;
   align-items: center;
@@ -792,7 +773,7 @@
   font-size: 12px;
   white-space: nowrap;
 }
-/* Sits below-right of the pointer, so it grows from its top-left corner */
+/* Sits below right of the pointer, so it grows from its top left corner */
 .flower-tooltip {
   transform-origin: top left;
   transition:
@@ -819,7 +800,7 @@
   clip: rect(0 0 0 0);
 }
 
-/* "Skip to the list of tracks": off screen until a keyboard user tabs to it */
+/* Off screen until focused */
 .skip-link {
   position: absolute;
   z-index: 20;
@@ -842,7 +823,6 @@
   outline-offset: 2px;
 }
 
-/* List view: the topics as a list over the map, which stops drawing */
 .flower-map.is-list .map-canvas,
 .is-list .flower-tooltip {
   visibility: hidden;
@@ -859,7 +839,7 @@
   overflow: auto;
   overscroll-behavior: contain;
   padding: 18px;
-  background: var(--color-paper); /* opaque, like the sidebar, so the map doesn't show through */
+  background: var(--color-paper); /* opaque so the map doesn't show through */
   border: var(--border-width) solid var(--border);
   border-radius: var(--radius-control);
   box-shadow: var(--shadow-panel);
@@ -867,9 +847,9 @@
   user-select: text;
   -webkit-user-select: text;
 }
-/* Always-visible scrollbar (macOS hides overlay scrollbars until you scroll). Chrome and Safari need
-   ::-webkit-scrollbar for this. The standard properties are for Firefox only, because in Chrome they
-   turn the ::-webkit-scrollbar styles off. */
+/* Always visible scrollbar, since macOS hides overlay scrollbars. Chrome and Safari need
+   `::-webkit-scrollbar`; the standard properties are only for Firefox because in Chrome they
+   turn the webkit styles off. */
 .map-list,
 .map-card-builder {
   overflow-y: scroll;
@@ -920,7 +900,6 @@
   padding: 0;
   list-style: none;
 }
-/* Rows separated by thin lines instead of boxes */
 .map-list li + li {
   border-top: 1px solid var(--divider);
 }
@@ -955,7 +934,8 @@
   background: var(--color-ink);
   border-color: var(--color-ink);
   color: var(--color-paper);
-}.map-list-name {
+}
+.map-list-name {
   font-weight: 500;
 }
 .map-list-meta {
@@ -964,8 +944,7 @@
   font-variant-numeric: tabular-nums;
   opacity: 0.7;
 }
-/* Relative size of each topic (its people / the biggest topic's), along the row's foot,
-   in the topic's own flower blue */
+/* Topic size relative to the biggest topic, in the topic's flower blue */
 .map-list-bar {
   position: absolute;
   left: 12px;
@@ -982,7 +961,6 @@
   font-weight: 400;
   opacity: 0.6;
 }
-/* filter box and sort, with a clear gap below the heading and its description */
 .map-list-tools {
   display: flex;
   flex-wrap: wrap;
@@ -1017,7 +995,7 @@
   font-size: 13px;
   white-space: nowrap;
 }
-/* The light fill is for the sort that isn't picked; the picked one stays solid navy (rule above) */
+/* The picked sort keeps its navy fill from the rule above */
 .map-list .map-list-sort button:not([aria-pressed="true"]) {
   background: var(--chip-bg);
 }
@@ -1038,7 +1016,6 @@
   font-weight: 600;
   opacity: 0.7;
 }
-/* a topic row: the topic itself, then a small button to preview it in place */
 .map-list-row {
   display: flex;
   align-items: stretch;
@@ -1063,7 +1040,8 @@
 .map-list .map-list-preview p {
   margin: 0 12px 8px;
   opacity: 0.85;
-}.is-compact .map-list {
+}
+.is-compact .map-list {
   top: var(--content-top); /* below the switcher row, so List view can be turned off */
   bottom: calc(env(safe-area-inset-bottom, 0px) + 124px);
 }
@@ -1071,9 +1049,8 @@
   display: none;
 }
 
-/* compact layout: applied by FlowerMap when the viz itself is <= 1000px wide
-   (or on touch screens). Based on the viz width, not the window, because the
-   sidebar can squeeze the viz to half the screen. */
+/* Compact layout: set by FlowerMap on touch screens or when the map is 1000px wide or less.
+   Based on the map width, not the window, since the sidebar can halve it. */
 .flower-map.is-compact {
   --edge-gap: 12px;
   --start-top: calc(env(safe-area-inset-top, 0px) + 116px);
@@ -1093,7 +1070,7 @@
 .is-compact .map-hint {
   left: 16px;
   right: 16px;
-  top: var(--content-top); /* just below the map switcher */
+  top: var(--content-top); /* below the switcher */
   bottom: auto;
   margin-top: 0;
   max-width: none;
@@ -1114,7 +1091,7 @@
 .is-compact .map-action-btn {
   flex: 1;
 }
-/* List view / My card: top right, at the end of the map switcher row, a little smaller to fit */
+/* List view and My card toggles: at the end of the switcher row, a little smaller to fit */
 .is-compact .map-controls {
   position: absolute;
   top: var(--switcher-top);
@@ -1132,7 +1109,7 @@
 .is-tiny .map-controls .map-btn {
   padding: 0 8px;
 }
-/* very narrow: the switcher's buttons a little tighter so both fit on one row */
+/* Very narrow: tighter switcher buttons so both fit on one row */
 .is-tiny .map-view-btn {
   padding-left: 10px;
   padding-right: 10px;
@@ -1149,7 +1126,7 @@
   top: calc(env(safe-area-inset-top, 0px) + 16px);
 }
 
-/* narrow viz (<= 560px): shorter button labels */
+/* Narrow map (560px or less): shorter button labels */
 .is-tiny .label-long {
   display: none;
 }
@@ -1160,7 +1137,7 @@
   padding: 9px 14px;
 }
 
-/* Reduced motion: popovers and tooltips still fade, but don't grow */
+/* Reduced motion: popovers and tooltips fade but don't grow */
 @media (prefers-reduced-motion: reduce) {
   @starting-style {
     .search-results,
@@ -1170,14 +1147,14 @@
   }
 }
 
-/* Users who ask for more contrast get the navy outlines back on every button and panel */
-/* Sharp (2x and up) screens: half-pixel hairlines, which read as thinner than 1px */
+/* Sharp screens (2x and up): half pixel hairlines read as thinner */
 @media (min-resolution: 2dppx) {
   .flower-map {
     --border-width: 0.5px;
   }
 }
 
+/* More contrast setting: full navy outlines */
 @media (prefers-contrast: more) {
   .flower-map {
     --border: var(--color-ink);

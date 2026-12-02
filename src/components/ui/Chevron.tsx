@@ -1,7 +1,5 @@
-// Down-pointing chevron for dropdowns. It's a fixed-size SVG drawn around its own
-// centre, so flipping it (down = closed, up = open) doesn't shift it on the page.
-// Pass the open-state class as a literal so Tailwind sees it, e.g.
-//   <Chevron className="group-open:rotate-180" />
+// Drawn around its own centre so flipping it doesn't shift it. Pass the open class as a
+// literal so Tailwind sees it, e.g. `<Chevron className="group-open:rotate-180" />`
 export function Chevron({ className = "" }: { className?: string }) {
   return (
     <svg

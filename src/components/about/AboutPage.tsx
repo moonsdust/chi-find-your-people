@@ -1,5 +1,3 @@
-// A short "About this map" page. Opens like the other panels: its own page on phones,
-// the right half of the screen on desktop.
 import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import type { ProgrammeData } from "../../types/programmeData";
@@ -29,7 +27,7 @@ export default function AboutPage({
 }: AboutPageProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
 
-  // Start at the top and put screen-reader focus on the page heading
+  // Start at the top and focus the heading for screen readers
   useEffect(() => {
     if (window.matchMedia("(max-width: 767px)").matches) window.scrollTo(0, 0);
     headingRef.current?.focus({ preventScroll: true });

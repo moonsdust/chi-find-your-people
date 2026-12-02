@@ -1,4 +1,3 @@
-// "Add" / "Added" toggle for putting a talk or session in your schedule.
 import { CheckIcon } from "./CheckIcon";
 import { focusRing } from "./styles";
 
@@ -11,9 +10,9 @@ export function SaveButton({
 }: {
   saved: boolean;
   onToggle: () => void;
-  /** What's being added, for screen readers, e.g. the talk title */
+  // For screen readers, e.g. the talk title
   name: string;
-  /** Which list it goes in, for screen readers ("my schedule", "my people") */
+  // For screen readers, e.g. "my schedule"
   list?: string;
   className?: string;
 }) {

@@ -1,13 +1,12 @@
-// "My people": the topics your saved people are in, each topic only holding your people.
-// Topics with nobody left in them are dropped.
+// "My people": the topics of saved people, each holding only saved people. Empty topics are dropped.
 import type { ID } from "../types/programmeData";
 import type { SavedPerson } from "./savedPeople";
 import type { TopicMap, TopicPerson } from "./topicPeople";
 
-/** "card" isn't a map: it shows the My card builder in the map's place */
+// "card" isn't a map; it shows the card builder instead
 export type MapView = "all" | "people" | "card";
 
-/** Keep only some people (and, optionally, only some of their talks) in each topic */
+// Keeps only some people, and optionally only some of their talks, in each topic
 function filterTopicMap(map: TopicMap, keep: (p: TopicPerson) => TopicPerson | null): TopicMap {
   const topics = map.topics
     .map((t) => {

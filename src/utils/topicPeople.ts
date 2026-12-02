@@ -1,8 +1,6 @@
-// The research topics drawn as flowers on the map, and the people in each.
-//
-// A topic (see topics.ts) holds the talks that name it in their title or session name. Everyone
-// who is an author on one of those talks is a person in that topic, and the flower's size follows
-// how many people it has. Someone can be in several topics.
+// Map topics and their people. A topic holds the talks naming it in their title or session.
+// Their authors are its people, and the flower size follows the count. People can be in
+// several topics.
 import type { ID, ProgrammeData } from "../types/programmeData";
 import { affiliationOf, toPersonTalk, type PersonTalk } from "./people";
 import { lookups, personName } from "./programme";
@@ -12,22 +10,20 @@ export interface TopicPerson {
   id: ID;
   name: string;
   affiliation: string;
-  /** Their talks on this topic */
   talks: PersonTalk[];
 }
 
 export interface TopicFlower {
   id: string;
   label: string;
-  /** Sorted by how many talks they give on the topic, then by name */
+  // By talks on the topic, then name
   people: TopicPerson[];
-  /** Talks on this topic */
   talkCount: number;
 }
 
 export interface TopicMap {
   topics: TopicFlower[];
-  /** person id -> the topics they're in (indexes into `topics`), biggest share of their talks first */
+  // Person id to topic indexes, biggest share of their talks first
   topicsOf: Map<ID, number[]>;
 }
 
@@ -48,7 +44,7 @@ export function getTopicMap(programme: ProgrammeData): TopicMap {
     let talk: PersonTalk | undefined;
     for (const [topicId, score] of scores) {
       const topic = byTopic.get(topicId);
-      if (!topic || score < STRONG) continue; // only talks that name the topic in their title or session
+      if (!topic || score < STRONG) continue; // only talks naming the topic in their title or session
       topic.talks += 1;
       talk ??= toPersonTalk(programme, c);
       for (const a of c.authors) {
@@ -80,7 +76,7 @@ export function getTopicMap(programme: ProgrammeData): TopicMap {
       else topicsOf.set(p.id, [i]);
     }),
   );
-  // a person's main topic first: the one with most of their talks
+  // Main topic first: the one with most of their talks
   const talkCounts = topics.map((t) => new Map(t.people.map((p) => [p.id, p.talks.length])));
   for (const [id, list] of topicsOf) {
     const talksIn = (i: number) => talkCounts[i].get(id) ?? 0;
