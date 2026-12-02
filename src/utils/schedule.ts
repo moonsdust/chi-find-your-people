@@ -47,7 +47,7 @@ export interface PlannedSession {
   end: number;
   dayKey: string;
   timeLabel: string;
-  // e.g. "3 talks on Accessibility & disability"
+  // e.g. "3 sessions on Accessibility & disability"
   reasons: string[];
   matches: PlannedTalk[];
   // In programme order
@@ -170,7 +170,7 @@ export function buildSchedule(programme: ProgrammeData, answers: QuizAnswers): P
       return {
         id: c.id,
         title: c.title,
-        typeName: type?.displayName ?? type?.name ?? "Talk",
+        typeName: type?.displayName ?? type?.name ?? "Session",
         color: getContentTypeColor(c.typeId, type?.color),
         authors: authorNames(L, c),
         abstract: c.abstract,
@@ -224,7 +224,7 @@ export function buildSchedule(programme: ProgrammeData, answers: QuizAnswers): P
       reasons: [
         ...[...perTopic]
           .sort((a, b) => b[1] - a[1])
-          .map(([id, n]) => `${plural(n, "talk")} on ${topicLabels.get(id)}`),
+          .map(([id, n]) => `${plural(n, "session")} on ${topicLabels.get(id)}`),
         ...[...matchedWords].map((w) => `Mentions “${w}”`),
       ],
       matches: matches.sort((a, b) => b.score - a.score).map(({ score: _s, ...t }) => t),
@@ -269,7 +269,7 @@ export function scheduleToText(programme: ProgrammeData, days: PlannedDay[]): st
       lines.push("", `${s.timeLabel}, ${s.room}${s.floor ? ` (${s.floor})` : ""}`, s.name);
       if (s.reasons.length) lines.push(`Why: ${s.reasons.join("; ")}`);
       if (s.matches.length) {
-        lines.push("Talks to catch:");
+        lines.push("Sessions to catch:");
         for (const t of s.matches.slice(0, 20)) { // top 20 per session
           const by = t.authors.length
             ? `, ${t.authors.slice(0, 3).join(", ")}${t.authors.length > 3 ? " et al." : ""}`
@@ -277,7 +277,7 @@ export function scheduleToText(programme: ProgrammeData, days: PlannedDay[]): st
           lines.push(`  • ${t.title} (${t.typeName})${by}`);
         }
         const others = s.talkCount - Math.min(s.matches.length, 20);
-        if (others > 0) lines.push(`  + ${plural(others, "more talk")} in this session`);
+        if (others > 0) lines.push(`  + ${plural(others, "more session")} in this time slot`);
       }
     }
   }
@@ -294,7 +294,7 @@ export function buildSavedSchedule(programme: ProgrammeData, saved: { sessions: 
     return {
       id: c.id,
       title: c.title,
-      typeName: type?.displayName ?? type?.name ?? "Talk",
+      typeName: type?.displayName ?? type?.name ?? "Session",
       color: getContentTypeColor(c.typeId, type?.color),
       authors: authorNames(L, c),
       abstract: c.abstract,

@@ -279,7 +279,7 @@ export default function Sidebar({
             {track.name}
           </h2>
           <p className="mt-2 text-sm text-mute">
-            {plural(totalSessions, "session")} |{" "}
+            {plural(totalSessions, "time slot")} |{" "}
             {plural(track.locations.length, "location")}
             {details && ` | ${plural(details.contentCount, "item")}`}
           </p>
@@ -399,9 +399,9 @@ export default function Sidebar({
             id="sidebar-sessions"
             className="mb-3 text-base font-semibold text-ink"
           >
-            {selectedRoom ? `Sessions in ${selectedRoom}` : "Sessions"}
+            {selectedRoom ? `Time slots in ${selectedRoom}` : "Time slots"}
             <span className="ml-2 font-normal text-mute">
-              ({sessions.length}/{totalTalks} talk{totalTalks === 1 ? "" : "s"})
+              ({sessions.length}/{totalTalks} session{totalTalks === 1 ? "" : "s"})
             </span>
           </h3>
 
@@ -413,7 +413,7 @@ export default function Sidebar({
             <p className="rounded-control bg-paper-dim p-6 text-center text-sm text-mute">
               {q
                 ? `Nothing in this track matches “${q}”.`
-                : "No sessions match these filters."}
+                : "No time slots match these filters."}
             </p>
           ) : (
             <ol ref={listRef} className="space-y-5">
@@ -522,7 +522,7 @@ export default function Sidebar({
                 className={`${btnSecondary} w-full`}
               >
                 Show {Math.min(TALK_LIMIT, totalTalks - visibleTalks)} more
-                talks
+                sessions
               </button>
             </div>
           )}

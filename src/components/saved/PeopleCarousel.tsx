@@ -237,7 +237,7 @@ export function PeopleCarousel({ people }: { people: SavedPerson[] }) {
                   <h3 className="pcard-a">{p.name}</h3>
                   {p.affiliation && <p className="pcard-aff">{p.affiliation}</p>}
                   <div className="pcard-foot">
-                    <span className="pcard-tone">{plural(p.talks.length, "talk")}</span>
+                    <span className="pcard-tone">{plural(p.talks.length, "session")}</span>
                     {isCurrent && (
                       <button ref={moreButton} type="button" className="pcard-flip" onClick={() => setFlipped(true)} aria-label={`More about ${p.name}`}>
                         <FlipIcon /> More
@@ -249,7 +249,7 @@ export function PeopleCarousel({ people }: { people: SavedPerson[] }) {
                 {/* Back: their talks */}
                 <div className="pface pface-back" inert={!showBack}>
                   <p ref={backHeading} tabIndex={-1} className="pcard-q">
-                    {plural(p.talks.length, "talk")} by {p.name}
+                    {plural(p.talks.length, "session")} by {p.name}
                   </p>
                   {p.reasons.length > 0 && <p className="pcard-common">In common: {p.reasons.slice(0, 4).join(", ")}</p>}
                   <ul className="pcard-back">

@@ -129,7 +129,7 @@ export default function SearchResults({
     results.people.length && peopleCount(results.people.length),
     results.tracks.length && plural(results.tracks.length, "track"),
     results.rooms.length && plural(results.rooms.length, "room"),
-    results.talks.length && plural(results.talks.length, "talk"),
+    results.talks.length && plural(results.talks.length, "session"),
   ]
     .filter(Boolean)
     .join(", ");
@@ -152,7 +152,7 @@ export default function SearchResults({
           type="search"
           autoComplete="off"
           enterKeyHint="search"
-          placeholder="Search people, talks, rooms…"
+          placeholder="Search people, sessions, rooms…"
           value={text}
           onChange={(e) => setText(e.target.value)}
           className={`min-h-12 w-full rounded-control border border-ink bg-paper px-4 text-base placeholder:text-ink/50 ${focusRing}`}
@@ -168,12 +168,12 @@ export default function SearchResults({
       </h3>
       <p className="mt-2 text-sm text-mute" aria-live="polite">
         {!deferred
-          ? "Type a person’s name, a talk title, a room or a topic."
+          ? "Type a person’s name, a session title, a room or a topic."
           : total === 0
             ? "No matches. Try another spelling or fewer words."
             : `${summary}. ${
                 results.talks.length
-                  ? "Tap a talk for its abstract, authors and room."
+                  ? "Tap a session for its abstract, authors and room."
                   : "Tap one to open it on the map."
               }`}
       </p>
@@ -221,7 +221,7 @@ export default function SearchResults({
                   >
                     {t.name}
                     <span className="text-xs opacity-60">
-                      {plural(t.sessions, "session")}
+                      {plural(t.sessions, "time slot")}
                     </span>
                   </button>
                 </li>
@@ -255,7 +255,7 @@ export default function SearchResults({
         )}
 
         {results.talks.length > 0 && (
-          <Section title="Talks" count={results.talks.length}>
+          <Section title="Sessions" count={results.talks.length}>
             <ul className="space-y-0.5">
               {results.talks.slice(0, limit).map((t) => (
                 <TalkDetails
@@ -277,7 +277,7 @@ export default function SearchResults({
                   className={`${btnSecondary} w-full text-sm`}
                 >
                   Show {Math.min(TALKS_PER_PAGE, results.talks.length - limit)}{" "}
-                  more talks
+                  more sessions
                 </button>
               </div>
             )}

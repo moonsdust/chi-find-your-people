@@ -110,7 +110,7 @@ const SEARCH_SECTIONS: {
   { kind: "topic", title: "Topics", max: 6 },
   { kind: "person", title: "People", max: 6 },
   { kind: "track", title: "Tracks", max: 4 },
-  { kind: "talk", title: "Talks", max: 4 },
+  { kind: "talk", title: "Sessions", max: 4 },
 ];
 
 const toFlowerData = (topics: TopicFlower[]): FlowerData[] =>
@@ -414,7 +414,7 @@ export default function FlowerMap({
         fields: [{ text: t.name, weight: 3 }],
         meta: plural(
           t.locations.reduce((n, l) => n + l.sessions, 0),
-          "session",
+          "time slot",
         ),
       }),
     );
@@ -649,9 +649,9 @@ export default function FlowerMap({
 
   const showWelcome = welcome && mapView === "all" && !focused && !activePanel && !listView;
   const showHint = !focused && !activePanel && !listView && !noScene && !showWelcome;
-  const meaningHint = `Each flower is a research topic. Bigger flowers have more people presenting. ${
-    isTouch ? "Tap" : "Click"
-  } one to see who they are.`;
+  const meaningHint = `Each flower is a research topic where larger flowers means more people presenting in that topic. ${
+    isTouch ? "Tap a flower" : "Click"
+  } one to see who the people are.`;
   const controlsHint = isTouch
     ? "Drag to move, pinch to zoom, twist two fingers to turn."
     : "Drag to turn, scroll to zoom.";
@@ -836,9 +836,9 @@ export default function FlowerMap({
         <div className="map-welcome" role="dialog" aria-labelledby="map-welcome-title">
           <h2 id="map-welcome-title">Find your people at CHI 2027</h2>
           <ol>
-            <li>Each flower is a research topic. Bigger flowers have more people presenting.</li>
-            <li>Answer three quick questions to find people whose work is like yours.</li>
-            <li>Save the ones you’d like to meet, and make a card to show them.</li>
+            <li>Each flower is a research topic where bigger flowers indicate there's more people presenting under that topic.</li>
+            <li>Answer three questions to find people who have similar interest as yours.</li>
+            <li>Save the people you would like to meet, and make your card (similar to a business card) in "My Card" to show them.</li>
           </ol>
           <div className="map-welcome-actions">
             {onOpenPeople && (
@@ -1028,8 +1028,8 @@ export default function FlowerMap({
               aria-activedescendant={
                 activeOption >= 0 ? optionId(activeOption) : undefined
               }
-              aria-label="Search topics, people, tracks or talks"
-              placeholder="Search topics, people, talks…"
+              aria-label="Search topics, people, tracks or sessions"
+              placeholder="Search topics, people, sessions…"
               autoComplete="off"
               value={query}
               onChange={(e) => {

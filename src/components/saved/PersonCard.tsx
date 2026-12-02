@@ -49,7 +49,7 @@ export function PersonCard({
         </p>
       )}
       <p className="mt-3 border-t border-ink/30 pt-3 text-xs text-mute">
-        {p.talks.length === 1 ? "Presenting" : `Presenting ${p.talks.length} talks`}. Tap a talk for details.
+        {p.talks.length === 1 ? "1 session. Tap it for details." : `${p.talks.length} sessions. Tap one for details.`}
       </p>
       <ul className="mt-1 space-y-0.5">
         {talks.map((t) => (
@@ -58,7 +58,7 @@ export function PersonCard({
       </ul>
       {(hidden > 0 || allTalks) && p.talks.length > TALKS_SHOWN && (
         <button type="button" className={`${btnQuiet} -ml-3 mt-1`} aria-expanded={allTalks} onClick={() => setAllTalks(!allTalks)}>
-          {allTalks ? "Show fewer talks" : `Show ${hidden} more talk${hidden === 1 ? "" : "s"}`}
+          {allTalks ? "Show fewer sessions" : `Show ${hidden} more session${hidden === 1 ? "" : "s"}`}
         </button>
       )}
     </li>

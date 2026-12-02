@@ -177,7 +177,7 @@ const scheduleContent =
           if (talks.length) gap(12);
           for (const t of talks) talk(t);
           const more = s.matches.length - talks.length + s.others.length;
-          if (more > 0) text(`+ ${more} more talk${more === 1 ? "" : "s"} in this session`, x + 28, 22, 400, C.mute, max - 28);
+          if (more > 0) text(`+ ${more} more session${more === 1 ? "" : "s"} in this time slot`, x + 28, 22, 400, C.mute, max - 28);
         });
       }
       gap(24);

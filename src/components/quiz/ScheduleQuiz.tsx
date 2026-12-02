@@ -34,8 +34,8 @@ const RESULTS = QUESTIONS; // step index of the results screen
 const SUMMARY_NAMES = 2;
 
 const PACES: { id: Pace; label: string; detail: string }[] = [
-  { id: "relaxed", label: "Relaxed", detail: "Up to 2 sessions a day, with time for hallway chats" },
-  { id: "balanced", label: "Balanced", detail: "Up to 4 sessions a day" },
+  { id: "relaxed", label: "Relaxed", detail: "Up to 2 time slots a day, with time for hallway chats" },
+  { id: "balanced", label: "Balanced", detail: "Up to 4 time slots a day" },
   { id: "packed", label: "Packed", detail: "As many as fit without clashes" },
 ];
 
@@ -50,7 +50,7 @@ const shortList = (names: string[]) =>
     ? names.join(", ")
     : `${names.slice(0, SUMMARY_NAMES).join(", ")} +${names.length - SUMMARY_NAMES}`;
 
-// Joins reasons, e.g. "3 talks on Accessibility, mentions “VR” and “haptics”"
+// Joins reasons, e.g. "3 sessions on Accessibility, mentions “VR” and “haptics”"
 const reasonText = (reasons: string[]) => {
   const MENTIONS = "Mentions ";
   const words = reasons.filter((r) => r.startsWith(MENTIONS)).map((r) => r.slice(MENTIONS.length));
@@ -115,7 +115,7 @@ export default function ScheduleQuiz({ programme, onClose, className = "" }: Sch
     [programme, step, answers, options],
   );
   const sessionCount = countSessions(schedule);
-  const summary = `${plural(sessionCount, "session")} over ${plural(schedule.length, "day")}.`;
+  const summary = `${plural(sessionCount, "time slot")} over ${plural(schedule.length, "day")}.`;
   const text = programme ? scheduleToText(programme, schedule) : "";
   const heading = text.split("\n")[0];
 
@@ -199,7 +199,7 @@ export default function ScheduleQuiz({ programme, onClose, className = "" }: Sch
     const a = { ...answers, ...f.patch };
     setAnswers(a);
     persist(a);
-    setStatus(`Updated: found ${plural(f.count, "session")}.`);
+    setStatus(`Updated: found ${plural(f.count, "time slot")}.`);
   };
 
   // Step 0 can be skipped since keywords also count; the last step needs a topic or a word
@@ -322,7 +322,7 @@ export default function ScheduleQuiz({ programme, onClose, className = "" }: Sch
     );
   } else if (step === 3) {
     content = (
-      <QuizQuestion headingRef={headingRef} title="How busy do you want to be?" help="We’ll never put two sessions at the same time.">
+      <QuizQuestion headingRef={headingRef} title="How busy do you want to be?" help="We’ll never book two things at the same time.">
         <div role="radiogroup" aria-label="Pace" className="grid gap-2" onKeyDown={onPaceKey}>
           {PACES.map((p) => {
             const on = answers.pace === p.id;
@@ -352,7 +352,7 @@ export default function ScheduleQuiz({ programme, onClose, className = "" }: Sch
       <QuizQuestion
         headingRef={headingRef}
         title="Anything specific?"
-        help={`${hasPick && !parseKeywords(answers.keywords).length ? "Optional. " : ""}Words to look for in talk titles, sessions and abstracts, separated by commas. Spelling doesn’t have to be perfect.`}
+        help={`${hasPick && !parseKeywords(answers.keywords).length ? "Optional. " : ""}Words to look for in session titles, time slot names and abstracts, separated by commas. Spelling doesn’t have to be perfect.`}
       >
         <label htmlFor="quiz-keywords" className="sr-only">
           Keywords
@@ -397,7 +397,7 @@ export default function ScheduleQuiz({ programme, onClose, className = "" }: Sch
           Your schedule
         </h3>
         <p className="mt-2 text-sm text-mute">
-          {sessionCount === 0 ? "Nothing matched your answers." : `${summary} Tap a talk for its abstract, authors and room.`}
+          {sessionCount === 0 ? "Nothing matched your answers." : `${summary} Tap a session for its abstract, authors and room.`}
           {plannedOn && ` ${plannedOn}`}
         </p>
 
@@ -429,13 +429,13 @@ export default function ScheduleQuiz({ programme, onClose, className = "" }: Sch
           <div className="mt-6 rounded-control bg-paper-dim p-6 text-center">
             <p className="text-sm text-mute">
               {fixes.length
-                ? "One change would find some sessions:"
-                : "Try more topics, or a few words to look for in talk titles."}
+                ? "One change would find some time slots:"
+                : "Try more topics, or a few words to look for in session titles."}
             </p>
             <div className="mt-4 grid gap-2">
               {fixes.map((f) => (
                 <button key={f.label} type="button" onClick={() => applyFix(f)} className={`${btnSecondary} text-sm`}>
-                  {f.label} ({plural(f.count, "session")})
+                  {f.label} ({plural(f.count, "time slot")})
                 </button>
               ))}
               {fixes.length === 0 && (
@@ -456,7 +456,7 @@ export default function ScheduleQuiz({ programme, onClose, className = "" }: Sch
                       {day.label}
                     </h4>
                     <p className="text-sm text-mute">
-                      {plural(day.sessions.length, "session")}, {formatTimeRange(programme, day.sessions[0].start, dayEnd)}
+                      {plural(day.sessions.length, "time slot")}, {formatTimeRange(programme, day.sessions[0].start, dayEnd)}
                     </p>
                   </div>
                   <ol className="space-y-5">

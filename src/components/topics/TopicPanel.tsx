@@ -133,7 +133,7 @@ export default function TopicPanel({
             {topic.label}
           </h2>
           <p className="mt-2 text-sm text-mute">
-            {peopleCount(people.length)} | {plural(topic.talkCount, "talk")}
+            {peopleCount(people.length)} | {plural(topic.talkCount, "session")}
           </p>
         </div>
         <button
@@ -160,8 +160,8 @@ export default function TopicPanel({
 
       <div className="flex-1 space-y-6 px-5 py-6 md:overflow-y-auto md:px-8">
         <p className="text-sm text-mute">
-          Everyone presenting a talk on this topic.
-          {addedFirst && " People you’ve added are listed first."}
+          The following is everyone who is presenting on this topic. Click
+          {addedFirst && " People you've added are listed first."}
           {onOpenPeopleQuiz && (
             <>
               {" "}
@@ -199,7 +199,7 @@ export default function TopicPanel({
             type="search"
             autoComplete="off"
             enterKeyHint="search"
-            placeholder="Search names, places, talks…"
+            placeholder="Search names, places, sessions…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             className={`min-h-12 w-full rounded-control border border-ink bg-paper pr-4 pl-12 text-base placeholder:text-ink/50 ${focusRing}`}

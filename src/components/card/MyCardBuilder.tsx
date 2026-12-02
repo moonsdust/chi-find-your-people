@@ -102,7 +102,7 @@ export default function MyCardBuilder({ programme, className = "" }: MyCardBuild
         Make your card
       </h2>
       <p className="mycard-builder-intro text-sm text-mute">
-        Show this digital card to others so they can get a glimpse into who you are. Scroll down to customize your card.
+        Show this digital card (similar to a business card but more casual!) to others so they can get a glimpse into who you are. Scroll down to customize your card.
       </p>
       {showing && (
         <CardShowcase
@@ -222,7 +222,7 @@ export default function MyCardBuilder({ programme, className = "" }: MyCardBuild
           <div>
             <p className={label}>Bridge</p>
             <p className="mt-1 text-xs text-mute" aria-live="polite">
-              A {bridgeName} style. Shuffle for a different one.
+              Name: {bridgeName}.
             </p>
             <button type="button" onClick={() => update({ bridge: randomBridge() })} className={`${btnSecondary} mt-3 min-h-11 text-sm`}>
               <ShuffleIcon /> Randomize bridge
@@ -234,7 +234,7 @@ export default function MyCardBuilder({ programme, className = "" }: MyCardBuild
               Link <span className="font-normal text-mute">(optional)</span>
             </label>
             <p id="card-link-help" className="mt-1 text-xs text-mute">
-              Where people can find you: your website, LinkedIn and so on.
+              Your website, LinkedIn and so on.
             </p>
             <input
               id="card-link"

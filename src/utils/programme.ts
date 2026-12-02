@@ -52,7 +52,7 @@ export function lookups(programme: ProgrammeData): Lookups {
 // Falls back to "Room 12" when the programme has no name
 export const roomName = (L: Lookups, roomId: ID) => L.roomNames.get(roomId) ?? `Room ${roomId}`;
 
-export const typeName = (L: Lookups, typeId: ID, fallback = "Talk") => {
+export const typeName = (L: Lookups, typeId: ID, fallback = "Session") => {
   const t = L.types.get(typeId);
   return t?.displayName ?? t?.name ?? fallback;
 };

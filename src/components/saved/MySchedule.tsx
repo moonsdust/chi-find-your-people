@@ -144,7 +144,7 @@ export default function MySchedule({
   }, [q, tab, people]);
   const shownPeople = peopleHits ? people.filter((p) => peopleHits.has(p.id)) : people;
   const talkCount = sessions.reduce((n, s) => n + s.matches.length, 0);
-  const summary = `${plural(sessions.length, "session")} over ${plural(days.length, "day")}.`;
+  const summary = `${plural(sessions.length, "time slot")} over ${plural(days.length, "day")}.`;
   const text = programme ? scheduleToText(programme, days) : "";
   const heading = text.split("\n")[0];
 
@@ -334,7 +334,7 @@ export default function MySchedule({
                 id="saved-people-search"
                 className="mt-4"
                 label="Search your people"
-                placeholder="Search names, places, talks…"
+                placeholder="Search names, places, sessions…"
                 value={query}
                 onChange={setQuery}
               />
@@ -377,21 +377,21 @@ export default function MySchedule({
         ) : (
           <>
             <p className="text-sm text-mute">
-              {summary} {plural(talkCount, "talk")}. Saved on this device.
+              {summary} {plural(talkCount, "session")}. Saved on this device.
             </p>
             <SearchBox
               id="saved-sessions-search"
               className="mt-4"
-              label="Search your sessions"
-              placeholder="Search sessions, talks or people…"
+              label="Search the schedule"
+              placeholder="Search time slots, sessions or people…"
               value={query}
               onChange={setQuery}
             />
             {sessionHits && (
               <p className="mt-3 text-sm text-mute" aria-live="polite">
                 {shownSessionCount === 0
-                  ? `No sessions match “${q}”.`
-                  : `Showing ${shownSessionCount} of ${plural(sessions.length, "session")}.`}
+                  ? `No time slots match “${q}”.`
+                  : `Showing ${shownSessionCount} of ${plural(sessions.length, "time slot")}.`}
               </p>
             )}
             <div className="mt-6 space-y-8">
@@ -436,7 +436,7 @@ export default function MySchedule({
                             <p className="mt-2 flex flex-wrap gap-2">
                               {!whole && (
                                 <Tag dim>
-                                  {plural(s.matches.length, "talk")} added
+                                  {plural(s.matches.length, "session")} added
                                 </Tag>
                               )}
                               {clashes.map((o) => (

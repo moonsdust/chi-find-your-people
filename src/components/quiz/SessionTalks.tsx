@@ -33,13 +33,13 @@ function MoreTalks({ session: s, where, saved }: { session: PlannedSession; wher
     <details className="group mt-2">
       <summary className={`flex min-h-11 cursor-pointer list-none [&::-webkit-details-marker]:hidden items-center gap-2 text-sm text-ink ${focusRing}`}>
         <Chevron className="group-open:rotate-180" />
-        <span className="group-open:hidden">Show {plural(restTotal, "more talk")}</span>
-        <span className="hidden group-open:inline">Hide talks</span>
+        <span className="group-open:hidden">Show {plural(restTotal, "more session")}</span>
+        <span className="hidden group-open:inline">Hide sessions</span>
       </summary>
       <ul className="space-y-0.5 pb-2">
         {rest.map(({ t }, i) => (
           <Fragment key={t.id}>
-            {i === firstOther && <li className="mt-2 mb-1 text-xs text-mute">Also in this session</li>}
+            {i === firstOther && <li className="mt-2 mb-1 text-xs text-mute">Also in this time slot</li>}
             <TalkDetails talk={t} where={where} action={talkAction(saved, s, t)} />
           </Fragment>
         ))}
@@ -47,10 +47,10 @@ function MoreTalks({ session: s, where, saved }: { session: PlannedSession; wher
       {hidden > 0 && (
         <div className="space-y-2 pb-1 text-center">
           <p className="text-xs text-mute">
-            Showing {limit} of {all.length} talks in this session.
+            Showing {limit} of {all.length} sessions in this time slot.
           </p>
           <button type="button" onClick={() => setLimit(limit + TALK_LIMIT)} className={`${btnSecondary} w-full text-sm`}>
-            Show {Math.min(TALK_LIMIT, hidden)} more talks
+            Show {Math.min(TALK_LIMIT, hidden)} more sessions
           </button>
         </div>
       )}

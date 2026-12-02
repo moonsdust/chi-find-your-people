@@ -55,7 +55,7 @@ export function toPersonTalk(programme: ProgrammeData, c: ProgrammeData["content
   return {
     id: c.id,
     title: c.title,
-    typeName: type?.displayName ?? type?.name ?? "Talk",
+    typeName: type?.displayName ?? type?.name ?? "Session",
     color: getContentTypeColor(c.typeId, type?.color),
     authors: authorNames(L, c),
     abstract: c.abstract,

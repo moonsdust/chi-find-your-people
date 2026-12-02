@@ -55,15 +55,14 @@ export default function AboutPage({
             About this map
           </h3>
           <p className="mt-3">
-            This is the CHI programme drawn as a map. Use it to find people whose
-            work is like yours, and to plan which talks to go to.
+            CHI Find Your People is a website where you can save and get recommendations of people you should meet based on your research interests and also create a schedule based on your interests so you can meet meet them and others. 
           </p>
         </div>
 
         <Section title="Reading the map">
           <ul className="list-disc space-y-1.5 pl-5">
             <li>Each flower is a research topic, such as Accessibility or Health.</li>
-            <li>Bigger flowers have more people giving talks on that topic.</li>
+            <li>Bigger flowers have more people presenting on that topic.</li>
             <li>
               Lines between flowers are Pittsburgh’s bridges. They join topics that
               share a lot of speakers.
@@ -87,7 +86,7 @@ export default function AboutPage({
               presenting.
             </li>
             <li>
-              Search for a person, topic, room or talk. Press Enter to see all
+              Search for a person, topic, room or session. Press Enter to see all
               results.
             </li>
             <li>
@@ -95,11 +94,11 @@ export default function AboutPage({
               people, best match first.
             </li>
             <li>
-              Plan my schedule: answer a few questions and get sessions that
+              Plan my schedule: answer a few questions and get time slots that
               don’t overlap.
             </li>
             <li>
-              Tap Add to save a person, talk or session. “My people” shows your
+              Tap Add to save a person, session or time slot. “My people” shows your
               saved people as cards. “My schedule &amp; people” lists everything
               you’ve saved, and can save it as a PDF.
             </li>
@@ -115,7 +114,7 @@ export default function AboutPage({
 
         <Section title="Where the data comes from">
           <p>
-            Talks, times, rooms and authors come from the{" "}
+            Sessions, times, rooms and authors come from the{" "}
             <a
               href="https://chidigitalexperience.org"
               target="_blank"
@@ -137,7 +136,7 @@ export default function AboutPage({
 
         <Section title="Your saved things">
           <p>
-            Your answers, your card, and the people, talks and sessions you save
+            Your answers, your card, and the people, sessions and time slots you save
             are kept in this browser only. They aren’t sent anywhere.
           </p>
         </Section>

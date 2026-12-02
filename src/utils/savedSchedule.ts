@@ -100,7 +100,7 @@ export function addSessions(sessionIds: ID[]) {
     talks: before.talks.filter((t) => !toAdd.includes(t.sessionId)),
   });
   toast("Added to your schedule", {
-    description: toAdd.length === 1 ? "1 session" : `${toAdd.length} sessions`,
+    description: toAdd.length === 1 ? "1 time slot" : `${toAdd.length} time slots`,
     action: { label: "Undo", onClick: () => set(before) },
   });
 }

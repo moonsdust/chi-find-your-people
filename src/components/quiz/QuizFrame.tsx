@@ -122,7 +122,7 @@ export function ChoiceChips<T extends string | number>({
             key={String(o.id)}
             type="button"
             aria-pressed={on}
-            aria-label={o.count !== undefined ? `${o.label}, ${o.count} talks` : undefined}
+            aria-label={o.count !== undefined ? `${o.label}, ${o.count} sessions` : undefined}
             onClick={() => onToggle(o.id)}
             className={`${chip} ${on ? chipOn : chipOff}`}
           >
@@ -130,7 +130,7 @@ export function ChoiceChips<T extends string | number>({
             {o.label}
             {o.count !== undefined && (
               <span className="text-xs opacity-60" aria-hidden="true">
-                {o.count} {o.count === 1 ? "talk" : "talks"}
+                {o.count} {o.count === 1 ? "session" : "sessions"}
               </span>
             )}
           </button>
