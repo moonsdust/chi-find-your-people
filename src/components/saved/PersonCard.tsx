@@ -32,7 +32,7 @@ export function PersonCard({
   const extraReasons = p.reasons.length - REASONS_SHOWN;
 
   return (
-    <li ref={ref} className={`border-t border-ink pt-5 first:border-t-0 first:pt-0 ${className}`}>
+    <li ref={ref} className={`border-t border-default-medium pt-5 first:border-t-0 first:pt-0 ${className}`}>
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-2 font-semibold leading-snug">
@@ -48,7 +48,7 @@ export function PersonCard({
           {extraReasons > 0 && ` +${extraReasons}`}
         </p>
       )}
-      <p className="mt-3 border-t border-ink/30 pt-3 text-xs text-mute">
+      <p className="mt-3 border-t border-default-subtle pt-3 text-xs text-mute">
         {p.talks.length === 1 ? "1 session. Tap it for details." : `${p.talks.length} sessions. Tap one for details.`}
       </p>
       <ul className="mt-1 space-y-0.5">

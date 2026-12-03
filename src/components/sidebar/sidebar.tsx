@@ -19,16 +19,7 @@ import {
   toggleTalk,
   useSavedSchedule,
 } from "../../utils/savedSchedule";
-import {
-  btnBack,
-  btnSecondary,
-  chip,
-  chipOff,
-  chipOn,
-  focusRing,
-  iconBtn,
-  tagSmall,
-} from "../ui/styles";
+import { btnBack, btnSecondary, chip, chipOff, chipOn, focusRing, iconBtn, tagSmall, input } from "../ui/styles";
 
 // Talks shown at first and per "Show more", so big tracks like Posters stay short
 const TALK_LIMIT = 20;
@@ -257,9 +248,9 @@ export default function Sidebar({
   return (
     <aside
       aria-labelledby="sidebar-title"
-      className={`flex flex-col bg-paper font-sans text-body md:border-l md:border-ink ${className}`}
+      className={`flex flex-col bg-paper font-sans text-body md:border-l md:border-default-medium ${className}`}
     >
-      <header className="sticky top-0 z-10 flex items-start gap-4 border-b border-ink bg-paper px-5 py-5 md:px-8 md:py-7">
+      <header className="sticky top-0 z-10 flex items-start gap-4 border-b border-default-medium bg-paper px-5 py-5 md:px-8 md:py-7">
         <div className="min-w-0 flex-1">
           {/* Phones get a back button in place of the close button */}
           <button
@@ -332,17 +323,17 @@ export default function Sidebar({
             placeholder="Search this track…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className={`min-h-12 w-full rounded-control border border-ink bg-paper pr-4 pl-12 text-base placeholder:text-ink/50 ${focusRing}`}
+            className={`${input} pl-12`}
           />
         </div>
 
         {/* Closed by default */}
         <details
           key={track.id}
-          className="accordion group overflow-hidden rounded-control border border-ink"
+          className="accordion group overflow-hidden rounded-base border border-default-medium"
         >
           <summary
-            className={`flex min-h-12 cursor-pointer list-none [&::-webkit-details-marker]:hidden items-center gap-3 px-4 hover:bg-paper-dim ${focusRing}`}
+            className={`flex min-h-12 cursor-pointer list-none [&::-webkit-details-marker]:hidden items-center gap-3 px-4 font-medium hover:bg-neutral-tertiary-medium ${focusRing}`}
           >
             <span className="font-semibold text-ink">Locations</span>
             <span className="text-sm text-mute">
@@ -355,7 +346,7 @@ export default function Sidebar({
             </span>
             <Chevron className="group-open:rotate-180" />
           </summary>
-          <div className="flex flex-wrap gap-2 border-t border-ink p-3">
+          <div className="flex flex-wrap gap-2 border-t border-default-medium p-3">
             <button
               type="button"
               aria-pressed={selectedIndex < 0}
@@ -380,7 +371,7 @@ export default function Sidebar({
         </details>
 
         {activeTypeName && (
-          <div className="flex items-center justify-between gap-3 border border-ink bg-paper-dim px-4 py-2 text-sm">
+          <div className="flex items-center justify-between gap-3 rounded-base border border-default-medium bg-paper-dim px-4 py-2 text-sm">
             <span>
               Showing only <strong>{activeTypeName}</strong>
             </span>

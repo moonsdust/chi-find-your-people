@@ -21,14 +21,7 @@ import { SaveButton } from "../ui/SaveButton";
 import { SearchBox } from "../ui/SearchBox";
 import { SessionBlock } from "../ui/SessionBlock";
 import { Tag } from "../ui/Tag";
-import {
-  btnPrimary,
-  btnSecondary,
-  chip,
-  chipOff,
-  chipOn,
-  tagSmall,
-} from "../ui/styles";
+import { btnPrimary, btnSecondary, tagSmall, focusRing } from "../ui/styles";
 
 // Matches the `.session-collapse` transition in index.css
 const SESSION_COLLAPSE_MS = 200;
@@ -281,7 +274,7 @@ export default function MySchedule({
       <div
         role="tablist"
         aria-label="Saved lists"
-        className="mb-6 flex gap-2"
+        className="mb-6 flex border-b border-default text-center text-sm font-medium text-body"
         onKeyDown={onTabKey}
       >
         {TABS.map((t) => (
@@ -294,7 +287,9 @@ export default function MySchedule({
             aria-controls="saved-panel"
             tabIndex={tab === t.id ? 0 : -1}
             onClick={() => selectTab(t.id)}
-            className={`${chip} ${tab === t.id ? chipOn : chipOff}`}
+            className={`-mb-px inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-t-base border-b-2 px-4 ${
+              tab === t.id ? "border-brand text-fg-brand" : "border-transparent hover:border-brand-subtle hover:text-heading"
+            } ${focusRing}`}
           >
             {t.label}
             <span className="text-xs opacity-70">
@@ -399,7 +394,7 @@ export default function MySchedule({
                 <section key={day.key} aria-labelledby={`saved-day-${day.key}`}>
                   <h4
                     id={`saved-day-${day.key}`}
-                    className="mb-3 border-b border-ink pb-1 text-base font-semibold text-ink"
+                    className="mb-3 border-b border-default-medium pb-1 text-base font-semibold text-ink"
                   >
                     {day.label}
                   </h4>

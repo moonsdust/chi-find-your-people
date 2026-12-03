@@ -18,7 +18,7 @@ import {
   shareText,
 } from "../../utils/share";
 import { getTopicIndex } from "../../utils/topics";
-import { btnPrimary, btnQuiet, btnSecondary, focusRing } from "../ui/styles";
+import { btnPrimary, btnQuiet, btnSecondary, focusRing, input } from "../ui/styles";
 import { RedoIcon } from "../ui/RedoIcon";
 import { peopleCount } from "../../utils/programme";
 import {
@@ -194,7 +194,7 @@ export default function PeopleQuiz({
             setAnswers((a) => ({ ...a, keywords: e.target.value }))
           }
           onKeyDown={(e) => e.key === "Enter" && canContinue && next()}
-          className={`min-h-12 w-full rounded-control border border-ink bg-paper px-4 text-base placeholder:text-ink/50 ${focusRing}`}
+          className={input}
         />
         {!canContinue && (
           <p className="mt-3 text-sm text-mute">

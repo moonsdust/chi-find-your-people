@@ -21,7 +21,7 @@ export interface SessionBlockProps {
 }
 
 export function SessionBlock({ date, time, room, roomId, title, action, children, divider = "strong", className = "" }: SessionBlockProps) {
-  const line = divider === "soft" ? "border-ink/30" : "border-ink";
+  const line = divider === "soft" ? "border-default-subtle" : "border-default-medium";
   return (
     <li data-room={roomId} className={`@container border-t ${line} pt-5 first:border-t-0 first:pt-0 ${className}`}>
       <div className="grid gap-x-6 gap-y-3 @lg:grid-cols-[10.5rem_minmax(0,1fr)]">

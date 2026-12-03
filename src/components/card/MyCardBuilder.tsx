@@ -20,7 +20,7 @@ import { getTopicIndex } from "../../utils/topics";
 import { BRIDGES, randomBridge } from "../saved/bridgeDots";
 import { CardShowcase } from "./CardShowcase";
 import { MyCardView } from "./MyCardView";
-import { btnPrimary, btnSecondary, chip, chipOff, chipOn, focusRing } from "../ui/styles";
+import { btnPrimary, btnSecondary, chip, chipOff, chipOn, input } from "../ui/styles";
 
 // Same colours as `.pcard.look-*` in index.css
 const SWATCHES = [
@@ -94,7 +94,7 @@ export default function MyCardBuilder({ programme, className = "" }: MyCardBuild
   );
 
   const label = "block text-sm font-semibold text-fg";
-  const field = `mt-2 w-full rounded-control border border-ink bg-paper px-3 text-base placeholder:text-ink/50 ${focusRing}`;
+  const field = `mt-2 ${input}`;
 
   return (
     <section className={`mycard-builder ${className}`} aria-labelledby="mycard-builder-title">

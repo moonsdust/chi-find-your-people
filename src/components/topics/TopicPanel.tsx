@@ -10,7 +10,7 @@ import {
 } from "../../utils/savedPeople";
 import type { TopicMap } from "../../utils/topicPeople";
 import { PersonCard } from "../saved/PersonCard";
-import { btnBack, btnSecondary, focusRing, iconBtn } from "../ui/styles";
+import { btnBack, btnSecondary, focusRing, iconBtn, input } from "../ui/styles";
 
 // People shown at first and per "Show more", so big topics stay short
 const PEOPLE_LIMIT = 20;
@@ -52,7 +52,6 @@ export default function TopicPanel({
     ],
     [topic, addedAtOpen],
   );
-  const addedFirst = topic.people.some((p) => addedAtOpen.ids.has(p.id));
 
   const index = useMemo(
     () =>
@@ -111,9 +110,9 @@ export default function TopicPanel({
   return (
     <aside
       aria-labelledby="topic-title"
-      className={`flex flex-col bg-paper font-sans text-body md:border-l md:border-ink ${className}`}
+      className={`flex flex-col bg-paper font-sans text-body md:border-l md:border-default-medium ${className}`}
     >
-      <header className="sticky top-0 z-10 flex items-start gap-4 border-b border-ink bg-paper px-5 py-5 md:px-8 md:py-7">
+      <header className="sticky top-0 z-10 flex items-start gap-4 border-b border-default-medium bg-paper px-5 py-5 md:px-8 md:py-7">
         <div className="min-w-0 flex-1">
           {/* Phones get a back button in place of the close button */}
           <button
@@ -160,8 +159,7 @@ export default function TopicPanel({
 
       <div className="flex-1 space-y-6 px-5 py-6 md:overflow-y-auto md:px-8">
         <p className="text-sm text-mute">
-          The following is everyone who is presenting on this topic.
-          {addedFirst && " People you've added are listed first. "}
+          The following is everyone who is presenting on this topic. 
            Click {onOpenPeopleQuiz && (
             <>
               {" "}
@@ -202,7 +200,7 @@ export default function TopicPanel({
             placeholder="Search names, places, sessions…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className={`min-h-12 w-full rounded-control border border-ink bg-paper pr-4 pl-12 text-base placeholder:text-ink/50 ${focusRing}`}
+            className={`${input} pl-12`}
           />
         </div>
 

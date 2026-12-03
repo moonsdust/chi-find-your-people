@@ -18,7 +18,7 @@ import {
 } from "../../utils/savedSchedule";
 import { QuizFrame, TalkDetails } from "../quiz/QuizFrame";
 import { SaveButton } from "../ui/SaveButton";
-import { btnSecondary, chip, chipOff, focusRing } from "../ui/styles";
+import { btnSecondary, chip, chipOff, input } from "../ui/styles";
 
 const TALKS_PER_PAGE = 30;
 const PEOPLE_PER_PAGE = 10;
@@ -44,7 +44,7 @@ function Section({
 }) {
   return (
     <section className="space-y-3">
-      <h4 className="border-b border-ink pb-1 text-base font-semibold text-ink">
+      <h4 className="border-b border-default-medium pb-1 text-base font-semibold text-ink">
         {title} <span className="font-normal text-mute">({count})</span>
       </h4>
       {children}
@@ -155,7 +155,7 @@ export default function SearchResults({
           placeholder="Search people, sessions, rooms…"
           value={text}
           onChange={(e) => setText(e.target.value)}
-          className={`min-h-12 w-full rounded-control border border-ink bg-paper px-4 text-base placeholder:text-ink/50 ${focusRing}`}
+          className={input}
         />
       </form>
 

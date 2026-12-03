@@ -24,7 +24,7 @@ import { Chevron } from "../ui/Chevron";
 import { addSessions, isSessionSaved, toggleSession, useSavedSchedule } from "../../utils/savedSchedule";
 import { SessionTalks } from "./SessionTalks";
 import { canShareText, copyText, loadJSON, removeJSON, saveFile, saveJSON, shareText } from "../../utils/share";
-import { btnPrimary, btnQuiet, btnSecondary, chip, chipOff, chipOn, focusRing } from "../ui/styles";
+import { btnPrimary, btnQuiet, btnSecondary, chip, chipOff, chipOn, input } from "../ui/styles";
 import { ChoiceChips, QuizFrame, QuizQuestion, toggleIn } from "./QuizFrame";
 
 const STORAGE_KEY = "chi-schedule-quiz-v2"; // v2: topics replaced tracks
@@ -81,9 +81,6 @@ export default function ScheduleQuiz({ programme, onClose, className = "" }: Sch
     }
     return { topicIds: [], typeIds: [], days: allDays, pace: "balanced", keywords: "" };
   });
-  const [plannedAt, setPlannedAt] = useState(stored?.savedAt);
-  // True while showing saved results from a previous visit, until the answers change
-  const [fromLastVisit, setFromLastVisit] = useState(!!stored);
   const [step, setStep] = useState(stored ? RESULTS : 0);
   // Answers to restore on "Back to schedule" while one answer is being changed
   const [beforeEdit, setBeforeEdit] = useState<QuizAnswers | null>(null);
@@ -162,10 +159,7 @@ export default function ScheduleQuiz({ programme, onClose, className = "" }: Sch
   }, [step]);
 
   const persist = (a: QuizAnswers) => {
-    const at = Date.now();
-    saveJSON(STORAGE_KEY, { ...a, savedAt: at } satisfies StoredAnswers);
-    setPlannedAt(at);
-    setFromLastVisit(false);
+    saveJSON(STORAGE_KEY, { ...a, savedAt: Date.now() } satisfies StoredAnswers);
   };
 
   const finish = () => {
@@ -183,8 +177,6 @@ export default function ScheduleQuiz({ programme, onClose, className = "" }: Sch
   const startOver = () => {
     removeJSON(STORAGE_KEY);
     setAnswers({ topicIds: [], typeIds: [], days: allDays, pace: "balanced", keywords: "" });
-    setPlannedAt(undefined);
-    setFromLastVisit(false);
     setBeforeEdit(null);
     setStep(0);
   };
@@ -366,7 +358,7 @@ export default function ScheduleQuiz({ programme, onClose, className = "" }: Sch
           value={answers.keywords}
           onChange={(e) => setAnswers((a) => ({ ...a, keywords: e.target.value }))}
           onKeyDown={(e) => e.key === "Enter" && next()}
-          className={`min-h-12 w-full rounded-control border border-ink bg-paper px-4 text-base placeholder:text-ink/50 ${focusRing}`}
+          className={input}
         />
       </QuizQuestion>
     );
@@ -445,7 +437,7 @@ export default function ScheduleQuiz({ programme, onClose, className = "" }: Sch
               const dayEnd = Math.max(...day.sessions.map((s) => s.end));
               return (
                 <section key={day.key} aria-labelledby={`day-${day.key}`} className="quiz-reveal">
-                  <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-ink pb-2">
+                  <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-default-medium pb-2">
                     <h4 id={`day-${day.key}`} className="text-lg font-semibold tracking-tight text-ink">
                       {day.label}
                     </h4>

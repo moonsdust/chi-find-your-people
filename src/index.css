@@ -37,6 +37,34 @@
   --radius-control: 10px; /* anything clickable (Tailwind: `rounded-control`) */
   --radius-tag: 0px; /* tags that can't be clicked (Tailwind: `rounded-tag`) */
 
+  /* Flowbite tokens, mapped to the app palette. Flowbite's component classes (`bg-brand`,
+     `border-default`, `rounded-base`…) read these. This block loads after Flowbite's theme, so it wins. */
+  --color-brand: var(--color-ink);
+  --color-brand-strong: var(--color-ink-dark);
+  --color-brand-medium: color-mix(in srgb, var(--color-ink) 30%, transparent);
+  --color-brand-soft: var(--color-paper-dim);
+  --color-brand-softer: #f1f7fd;
+  --color-brand-subtle: color-mix(in srgb, var(--color-ink) 22%, transparent);
+  --color-fg-brand: var(--color-ink);
+  --color-fg-brand-strong: var(--color-ink-dark);
+  --color-heading: var(--color-fg);
+  --color-body-subtle: var(--color-mute);
+  --color-neutral-primary-soft: var(--color-paper);
+  --color-neutral-primary: var(--color-paper);
+  --color-neutral-primary-medium: var(--color-paper);
+  --color-neutral-primary-strong: var(--color-paper);
+  --color-neutral-secondary-soft: var(--color-paper);
+  --color-neutral-secondary: var(--color-paper);
+  --color-neutral-secondary-medium: var(--color-paper);
+  --color-neutral-secondary-strong: var(--color-paper-dim);
+  --color-neutral-tertiary-soft: var(--color-paper-dim);
+  --color-neutral-tertiary: var(--color-paper-dim);
+  --color-neutral-tertiary-medium: var(--color-paper-dim);
+  --color-default-subtle: color-mix(in srgb, var(--color-ink) 14%, transparent);
+  --color-default: color-mix(in srgb, var(--color-ink) 22%, transparent);
+  --color-default-medium: color-mix(in srgb, var(--color-ink) 22%, transparent);
+  --radius-base: var(--radius-control);
+
   /* Stronger than Tailwind's default curves */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1); /* entering and leaving */
   --ease-in-out: cubic-bezier(

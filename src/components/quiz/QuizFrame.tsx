@@ -29,9 +29,9 @@ export function QuizFrame({ id, title, step, total, onClose, footer, status = ""
   }
 
   return (
-    <aside aria-labelledby={`${id}-title`} className={`flex flex-col bg-paper font-sans text-body md:border-l md:border-ink ${className}`}>
+    <aside aria-labelledby={`${id}-title`} className={`flex flex-col bg-paper font-sans text-body md:border-l md:border-default-medium ${className}`}>
       {/* Short because it's sticky on phones */}
-      <header className="sticky top-0 z-10 border-b border-ink bg-paper px-5 py-3 md:px-8 md:py-5">
+      <header className="sticky top-0 z-10 border-b border-default-medium bg-paper px-5 py-3 md:px-8 md:py-5">
         <div className="flex items-center gap-3 md:gap-4">
           <h2 id={`${id}-title`} className="flex-1 text-base font-semibold tracking-tight md:text-xl">
             {title}
@@ -65,7 +65,7 @@ export function QuizFrame({ id, title, step, total, onClose, footer, status = ""
       </div>
 
       {(footer || status) && (
-        <footer className="sticky bottom-0 border-t border-ink bg-paper px-5 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] md:px-8">
+        <footer className="sticky bottom-0 border-t border-default-medium bg-paper px-5 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] md:px-8">
           {footer}
           <p role="status" className="min-h-5 pt-1 text-center text-sm text-ink empty:min-h-0 empty:pt-0">
             {status}
@@ -172,7 +172,7 @@ export function TalkDetails({
           </span>
           <Chevron className="mt-0.5 group-open/talk:rotate-180" />
         </summary>
-        <div className="mt-1 mb-3 ml-1 space-y-2 border-l-2 border-ink/30 pl-3 text-sm">
+        <div className="mt-1 mb-3 ml-1 space-y-2 border-l-2 border-default-subtle pl-3 text-sm">
           {where && (
             <p className="text-xs">
               <span className="font-semibold">Where: </span>

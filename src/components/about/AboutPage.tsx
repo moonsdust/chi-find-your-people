@@ -12,7 +12,7 @@ export interface AboutPageProps {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-2">
-      <h3 className="border-b border-ink pb-1 text-base font-semibold text-ink">
+      <h3 className="border-b border-default-medium pb-1 text-base font-semibold text-ink">
         {title}
       </h3>
       {children}

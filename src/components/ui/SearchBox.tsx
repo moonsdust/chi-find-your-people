@@ -1,4 +1,4 @@
-import { focusRing } from "./styles";
+import { input } from "./styles";
 
 export function SearchBox({
   id,
@@ -37,7 +37,7 @@ export function SearchBox({
         placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className={`min-h-12 w-full rounded-control border border-ink bg-paper pr-4 pl-12 text-base placeholder:text-ink/50 ${focusRing}`}
+        className={`${input} pl-12`}
       />
     </div>
   );

@@ -1,15 +1,15 @@
 .flower-map {
-  --btn-pressed-bg: var(--color-ink);
+  --btn-pressed-bg: var(--color-brand);
   --text: var(--color-fg);
-  --focus: var(--color-ink); /* keyboard focus ring */
+  --focus: var(--color-brand); /* keyboard focus ring */
   --btn-bg: color-mix(in srgb, var(--color-paper) 55%, transparent);
   /* Light hairline edges. Fill, shadow and label already set controls apart. Forced colors mode
      redraws borders in the system colour, so they stay visible there. */
-  --border: color-mix(in srgb, var(--color-ink) 22%, transparent);
+  --border: var(--color-default);
   --border-width: 1px;
   /* Text fields keep a stronger outline since it marks where to type, so it must reach 3:1
      (WCAG 1.4.11): 4.8:1 on paper, 3.9:1 on the translucent button fill */
-  --field-border: #5470a3;
+  --field-border: var(--color-default-medium);
   --divider: color-mix(in srgb, var(--color-ink) 14%, transparent); /* lines between rows */
   --chip-bg: color-mix(in srgb, var(--color-ink) 8%, transparent); /* tags and sort buttons */
   --shadow-control: 0 1px 2px rgb(20 32 58 / 0.1), 0 4px 12px -6px rgb(20 32 58 / 0.25);

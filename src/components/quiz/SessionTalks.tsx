@@ -62,7 +62,7 @@ export function SessionTalks({ session: s, where, saved }: { session: PlannedSes
   return (
     <>
       {s.matches.length > 0 && (
-        <ul className="mt-3 space-y-0.5 border-t border-ink/30 pt-2">
+        <ul className="mt-3 space-y-0.5 border-t border-default-subtle pt-2">
           {s.matches.slice(0, SHOWN_ON_CARD).map((t) => (
             <TalkDetails key={t.id} talk={t} where={where} action={talkAction(saved, s, t)} />
           ))}
