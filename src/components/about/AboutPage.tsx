@@ -93,7 +93,7 @@ export default function AboutPage({
             </li>
             <li>
               My people: Tap "Add" on anyone you'd like to meet and they show up as cards you can
-              flip through. Open them with “My people” at the top of the map.
+              flip through. Open them with “My people” at the top of the map. If you have met that person, click on "Met".
               <DemoImage
                 className="mt-3"
                 src={peopleCardsImage}

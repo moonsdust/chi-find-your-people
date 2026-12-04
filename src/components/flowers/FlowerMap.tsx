@@ -1,5 +1,6 @@
 "use client";
 
+import { TextMorph } from "torph/react";
 import {
   useEffect,
   useId,
@@ -728,13 +729,14 @@ export default function FlowerMap({
           {title}
           <img className="map-logo" src={logo} alt="" />
         </h1>
-        <span>
-          {focused
+        {/* The subtitle morphs between views and topics (torph) */}
+        <TextMorph as="span">
+          {(focused
             ? `${focused.name}: ${peopleCount(focused.size)}`
             : mapView === "all"
               ? subtitle
-              : MAP_VIEWS.find((v) => v.view === mapView)?.subtitle}
-        </span>
+              : MAP_VIEWS.find((v) => v.view === mapView)?.subtitle) ?? ""}
+        </TextMorph>
         {onOpenAbout && !focused && activePanel !== "about" && (
           <button type="button" className="map-about-link map-about-link-title" onClick={onOpenAbout}>
             About this website & help

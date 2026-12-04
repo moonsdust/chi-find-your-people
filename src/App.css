@@ -101,13 +101,13 @@
   font-size: 1.75em;
 }
 
-.map-title span {
+.map-title > span {
   font-size: 13px;
   opacity: 0.7;
 }
 /* The map blocks text selection; the title and subtitle can be copied */
 .map-title h1,
-.map-title span {
+.map-title > span {
   pointer-events: auto;
   user-select: text;
   -webkit-user-select: text;
