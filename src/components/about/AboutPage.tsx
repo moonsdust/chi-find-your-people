@@ -142,6 +142,14 @@ export default function AboutPage({
             </p>
           </Section>
         )}
+        <Section title="Who to contact about the website">
+          If you have any questions or problems with the website, please contact             <a
+              href="https://www.linkedin.com/in/emilyzsu/"
+              target="_blank"
+              rel="noreferrer"
+              className="text-ink underline underline-offset-2"
+            >Emily Su</a>.  
+        </Section>
       </div>
     </QuizFrame>
   );
