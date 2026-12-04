@@ -33,6 +33,7 @@ import { useSavedPeople } from "../../utils/savedPeople";
 import { PeopleCarousel } from "../saved/PeopleCarousel";
 import { MapList } from "./MapList";
 import MyCardBuilder from "../card/MyCardBuilder";
+import logo from "../../assets/logo.svg";
 
 // Remembers whether List view was on, so it opens that way next time
 const VIEW_KEY = "chi-map-view";
@@ -713,7 +714,10 @@ export default function FlowerMap({
       <div className="map-canvas" ref={hostRef} aria-hidden={listView} />
 
       <header className="map-title">
-        <h1>{title}</h1>
+        <h1>
+          {title}
+          <img className="map-logo" src={logo} alt="" />
+        </h1>
         <span>
           {focused
             ? `${focused.name}: ${peopleCount(focused.size)}`

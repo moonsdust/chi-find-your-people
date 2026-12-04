@@ -45,7 +45,7 @@ export function loadCard(): MyCard {
 
 export const saveCard = (card: MyCard) => saveJSON(STORAGE_KEY, card);
 
-// e.g. "https://www.linkedin.com/in/ana/" to "linkedin.com/in/ana"
+// e.g. "https://www.linkedin.com/in/emilyzsu/" to "linkedin.com/in/emilyzsu"
 export const linkLabel = (link: string) =>
   link
     .trim()

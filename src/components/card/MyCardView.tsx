@@ -31,7 +31,7 @@ function LinkIcon() {
   );
 }
 
-// e.g. "linkedin.com/in/ana" to "https://linkedin.com/in/ana"
+// e.g. "linkedin.com/in/emilyzsu" to "https://linkedin.com/in/emilyzsu"
 const linkHref = (link: string) => (/^https?:\/\//i.test(link.trim()) ? link.trim() : `https://${linkLabel(link)}`);
 
 export function MyCardView({
@@ -44,7 +44,7 @@ export function MyCardView({
 }: {
   card: MyCard;
   topics: string[];
-  // Display form, e.g. "linkedin.com/in/ana", or "" for none
+  // Display form, e.g. "linkedin.com/in/emilyzsu", or "" for none
   link: string;
   flipped?: boolean;
   className?: string;
