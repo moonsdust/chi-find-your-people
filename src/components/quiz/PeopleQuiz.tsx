@@ -144,7 +144,7 @@ export default function PeopleQuiz({
       <QuizQuestion
         headingRef={headingRef}
         title="What do you work on?"
-        help={`Pick the topics closest to your own work.${validTopics.length ? ` ${validTopics.length} picked.` : ""}`}
+        help={`Pick the topics closest to your own work and/or your research interests.${validTopics.length ? ` ${validTopics.length} picked.` : ""}`}
       >
         <ChoiceChips
           label="Topics"
