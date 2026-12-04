@@ -102,7 +102,7 @@ export default function MyCardBuilder({ programme, className = "" }: MyCardBuild
         Make your card
       </h2>
       <p className="mycard-builder-intro text-sm text-mute">
-        Show this digital card, like a casual business card/trading card, to others so they can get a glimpse into who you are. Scroll down to customize your card.
+        Show this card (similar to a trading card), to others so they can get a glimpse into who you are. Scroll down to customize your card.
       </p>
       {showing && (
         <CardShowcase

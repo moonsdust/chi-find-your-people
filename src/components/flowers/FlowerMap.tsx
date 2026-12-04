@@ -661,9 +661,9 @@ export default function FlowerMap({
 
   const showWelcome = welcome && mapView === "all" && !focused && !activePanel && !listView;
   const showHint = !focused && !activePanel && !listView && !noScene && !showWelcome;
-  const meaningHint = `Each flower is a research topic. Bigger flowers have more people presenting on that topic. ${
+  const meaningHint = `Each flower is a research topic. ${
     isTouch ? "Tap" : "Click"
-  } one to see who the people are.`;
+  } one to see the people in the topic.`;
   const controlsHint = isTouch
     ? "Drag to move, pinch to zoom, twist two fingers to turn."
     : "Drag to turn, scroll to zoom.";
@@ -860,12 +860,12 @@ export default function FlowerMap({
             width={1068}
             height={676}
             alt="A stack of four saved people cards, the front one showing a name, affiliation, topic, session count and a More button, with a progress bar above and a Next button below"
-            caption="People you save show up as cards in “My people”. Tap “Next” to go through them and “More” to flip one over and see their sessions." />
+            caption="People you save show up as cards in “My people”." />
           <ol>
-            <li>Each flower is a research topic. Bigger flowers have more people presenting on that topic.</li>
             <li>Answer three questions to find people who have similar interests to yours.</li>
             <li>Save the people you would like to meet. They show up as cards in "My people".</li>
-            <li>Make your card (a hybrid of a business card and trading card) in "My card" to show the people you meet.</li>
+            <li>Make your card in "My card" to show the people you meet.</li>
+            <li>Explore the field of Mountain laurels where each flower is a research topic.</li>
           </ol>
           <div className="map-welcome-actions">
             {onOpenPeople && (
@@ -881,9 +881,6 @@ export default function FlowerMap({
                 Find people like me
               </button>
             )}
-            <button type="button" className="map-btn" onClick={closeWelcome}>
-              Explore the map
-            </button>
           </div>
         </div>
       )}
