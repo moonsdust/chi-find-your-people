@@ -1,5 +1,5 @@
 # CHI Find Your People
-
+<img src = "src/assets/visualization_for_website.png">
 
 ## About 
 CHI Find Your People is a website for attendees (first-time and returning) who want to connect with others who have similar research interests as them but are overwhelmed as to where to start.

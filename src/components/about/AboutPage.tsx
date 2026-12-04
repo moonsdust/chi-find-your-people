@@ -163,6 +163,12 @@ export default function AboutPage({
             </a>
             .
           </p>
+          <p>
+            This website is under the <a href = "https://github.com/moonsdust/chi-find-your-people/blob/main/LICENSE" target="_blank"
+              rel="noreferrer"
+              className="text-ink underline underline-offset-2"
+            >MIT license</a>.
+          </p>
         </Section>
 
         <Section title="Your saved things">
