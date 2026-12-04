@@ -34,9 +34,8 @@ import { PeopleCarousel } from "../saved/PeopleCarousel";
 import { MapList } from "./MapList";
 import MyCardBuilder from "../card/MyCardBuilder";
 import logo from "../../assets/logo.svg";
-import { DemoVideo } from "../ui/DemoVideo";
-import peopleCardsVideo from "../../assets/people-cards.mp4";
-import peopleCardsPoster from "../../assets/people-cards.jpg";
+import { DemoImage } from "../ui/DemoImage";
+import peopleCardsImage from "../../assets/people-cards.png";
 
 // Remembers whether List view was on, so it opens that way next time
 const VIEW_KEY = "chi-map-view";
@@ -856,12 +855,12 @@ export default function FlowerMap({
       {showWelcome && (
         <div className="map-welcome" role="dialog" aria-labelledby="map-welcome-title">
           <h2 id="map-welcome-title">Find your people at CHI 2027</h2>
-          <DemoVideo
-            src={peopleCardsVideo}
-            poster={peopleCardsPoster}
-            width={880}
-            height={568}
-            caption="People you save show up as cards in “My people”. Flip one over to see their sessions." />
+          <DemoImage
+            src={peopleCardsImage}
+            width={1068}
+            height={676}
+            alt="A stack of four saved people cards, the front one showing a name, affiliation, topic, session count and a More button, with a progress bar above and a Next button below"
+            caption="People you save show up as cards in “My people”. Tap “Next” to go through them and “More” to flip one over and see their sessions." />
           <ol>
             <li>Each flower is a research topic. Bigger flowers have more people presenting on that topic.</li>
             <li>Answer three questions to find people who have similar interests to yours.</li>

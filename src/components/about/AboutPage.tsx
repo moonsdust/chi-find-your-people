@@ -2,11 +2,9 @@ import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import type { ProgrammeData } from "../../types/programmeData";
 import { QuizFrame } from "../quiz/QuizFrame";
-import { DemoVideo } from "../ui/DemoVideo";
-import peopleCardsVideo from "../../assets/people-cards.mp4";
-import peopleCardsPoster from "../../assets/people-cards.jpg";
-import myCardVideo from "../../assets/my-card.mp4";
-import myCardPoster from "../../assets/my-card.jpg";
+import { DemoImage } from "../ui/DemoImage";
+import peopleCardsImage from "../../assets/people-cards.png";
+import myCardImage from "../../assets/my-card.png";
 
 export interface AboutPageProps {
   programme: ProgrammeData | null;
@@ -96,13 +94,13 @@ export default function AboutPage({
             <li>
               My people: Tap "Add" on anyone you'd like to meet and they show up as cards you can
               flip through. Open them with “My people” at the top of the map.
-              <DemoVideo
+              <DemoImage
                 className="mt-3"
-                src={peopleCardsVideo}
-                poster={peopleCardsPoster}
-                width={880}
-                height={568}
-                caption="Go through saved people with 'Next' or swiping. Tap 'More' to flip a card and see their sessions."
+                src={peopleCardsImage}
+                width={1068}
+                height={676}
+                alt="A stack of four saved people cards, the front one showing a name, affiliation, topic, session count and a More button, with a progress bar above and a Next button below"
+                caption="Saved people are stacked as cards. Tap 'Next' or swipe to go through them, and tap 'More' to flip a card and see their sessions."
               />
             </li>
             <li>
@@ -115,13 +113,13 @@ export default function AboutPage({
             <li>
               My card: Make a card about yourself that you can show to others you meet.
               The card is only stored in your local browser and you can also save it as an image on your device. 
-              <DemoVideo
+              <DemoImage
                 className="mt-3"
-                src={myCardVideo}
-                poster={myCardPoster}
-                width={1120}
-                height={630}
-                caption="Tap 'Show my card' to show your card full screen to someone you meet. Tap the card or 'Flip' to see the back."
+                src={myCardImage}
+                width={1146}
+                height={703}
+                alt="A card shown full screen with a name, university, research interests and topic tags, above Flip, Edit card and Close buttons"
+                caption="Tap 'Show my card' to show your card full screen to someone you meet. Tap the card or 'Flip' to see the back, and 'Edit card' to change it."
               />
             </li>
             <li>List view shows the map as a list.</li>
