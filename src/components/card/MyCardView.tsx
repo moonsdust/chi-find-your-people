@@ -62,7 +62,7 @@ export function MyCardView({
             <BridgeArt design={card.bridge} />
             <span className="pcard-num">CHI 2027</span>
           </div>
-          <p className="pcard-q">Hi, I’m</p>
+          <p className="pcard-q">Hi, I'm</p>
           <h3 className={`pcard-a${name ? "" : " pcard-placeholder"}`}>{name || "Your name"}</h3>
           {affiliation && <p className="mycard-affiliation">{affiliation}</p>}
           {interest && <p className="pcard-aff pcard-interest">{interest}</p>}

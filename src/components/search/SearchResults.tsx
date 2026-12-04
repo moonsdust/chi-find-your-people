@@ -168,7 +168,7 @@ export default function SearchResults({
       </h3>
       <p className="mt-2 text-sm text-mute" aria-live="polite">
         {!deferred
-          ? "Type a person’s name, a session title, a room or a topic."
+          ? "Type a person's name, a session title, a room or a topic."
           : total === 0
             ? "No matches. Try another spelling or fewer words."
             : `${summary}. ${

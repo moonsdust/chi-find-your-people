@@ -75,7 +75,7 @@ export default function MyCardBuilder({ programme, className = "" }: MyCardBuild
       const how = await saveFile(blob, "my-chi-card.png", "My CHI card");
       setStatus(how === "downloaded" ? "Image saved." : how === "shared" ? "Done! Choose “Save Image” to keep it." : "");
     } catch {
-      setStatus("Couldn’t make the image. Please try again.");
+      setStatus("Couldn't make the image. Please try again.");
     } finally {
       setMaking(false);
     }
@@ -157,7 +157,7 @@ export default function MyCardBuilder({ programme, className = "" }: MyCardBuild
 
           <div>
             <label htmlFor="card-interest" className={label}>
-              What you’re interested in
+              What you're interested in
             </label>
             <p id="card-interest-help" className="mt-1 text-xs text-mute">
               A short line in your own words, e.g. “Designing maps for blind travellers”.
@@ -250,7 +250,7 @@ export default function MyCardBuilder({ programme, className = "" }: MyCardBuild
             />
             {!linkOk && (
               <p id="card-link-error" className="mt-1 text-xs font-semibold text-fg">
-                That doesn’t look like a web address. Try something like “yoursite.com”.
+                That doesn't look like a web address. Try something like “yoursite.com”.
               </p>
             )}
           </div>

@@ -170,7 +170,7 @@ export default function TopicPanel({
               >
                 Find people like me
               </button>{" "}
-              to see who’s closest to your interests.
+              to see who's closest to your interests.
             </>
           )}
         </p>

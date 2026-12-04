@@ -195,7 +195,7 @@ export function MapList({
       <p>
         {topicPanelOpen && open
           ? `${open.label} is open in the panel, with everyone presenting on it.`
-          : "Longer bars have more people. Choose a topic to see who’s presenting."}
+          : "Longer bars have more people. Choose a topic to see who's presenting."}
       </p>
 
       <div className="map-list-tools">

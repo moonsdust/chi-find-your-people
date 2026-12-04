@@ -398,7 +398,7 @@ export default function Sidebar({
 
           {!details ? (
             <p className="text-sm text-mute">
-              Programme details aren’t available right now.
+              Programme details aren't available right now.
             </p>
           ) : sessions.length === 0 ? (
             <p className="rounded-control bg-paper-dim p-6 text-center text-sm text-mute">

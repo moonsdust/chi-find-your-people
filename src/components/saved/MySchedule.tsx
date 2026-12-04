@@ -145,7 +145,7 @@ export default function MySchedule({
     setStatus(
       (await copyText(text))
         ? "Copied! Paste it into your notes app."
-        : "Couldn’t copy. Try Share instead.",
+        : "Couldn't copy. Try Share instead.",
     );
   const onShare = () => shareText(heading, text);
   const onSavePdf = async () => {
@@ -162,7 +162,7 @@ export default function MySchedule({
             : "",
       );
     } catch {
-      setStatus("Couldn’t make the PDF. Try Copy text instead.");
+      setStatus("Couldn't make the PDF. Try Copy text instead.");
     } finally {
       setMaking(false);
     }
@@ -174,7 +174,7 @@ export default function MySchedule({
     setStatus(
       (await copyText(peopleText))
         ? "Copied! Paste it into your notes app."
-        : "Couldn’t copy. Try Share instead.",
+        : "Couldn't copy. Try Share instead.",
     );
   const onSavePeoplePdf = async () => {
     setMaking(true);
@@ -195,7 +195,7 @@ export default function MySchedule({
             : "",
       );
     } catch {
-      setStatus("Couldn’t make the PDF. Try Copy list instead.");
+      setStatus("Couldn't make the PDF. Try Copy list instead.");
     } finally {
       setMaking(false);
     }
@@ -307,7 +307,7 @@ export default function MySchedule({
           people.length === 0 ? (
             <div className="rounded-control bg-paper-dim p-6 text-center text-sm text-mute">
               <p>
-                No people yet. In “Find people like me”, tap Add on anyone you’d
+                No people yet. In “Find people like me”, tap Add on anyone you'd
                 like to meet.
               </p>
               {onOpenPeopleQuiz && (
@@ -353,7 +353,7 @@ export default function MySchedule({
             </>
           )
         ) : !programme ? (
-          <p className="text-sm text-mute">The programme hasn’t loaded yet.</p>
+          <p className="text-sm text-mute">The programme hasn't loaded yet.</p>
         ) : sessions.length === 0 ? (
           <div className="rounded-control bg-paper-dim p-6 text-center text-sm text-mute">
             <p>

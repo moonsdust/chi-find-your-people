@@ -784,7 +784,7 @@ export default function FlowerMap({
         <div className="map-empty">
           <p>
             No people saved yet. Save people from “Find people like me”, a
-            topic or search, and they’ll show here as cards.
+            topic or search, and they'll show here as cards.
           </p>
           {onOpenPeople && (
             <button

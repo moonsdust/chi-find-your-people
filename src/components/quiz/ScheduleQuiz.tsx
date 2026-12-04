@@ -216,13 +216,13 @@ export default function ScheduleQuiz({ programme, onClose, className = "" }: Sch
         ? `${plural(validTopics.length, "topic")} picked`
         : editing
           ? ""
-          : "None picked? That’s fine, you can type your own words at the end.";
+          : "None picked? That's fine, you can type your own words at the end.";
     }
     return "";
   })();
 
   const onCopy = async () =>
-    setStatus((await copyText(text)) ? "Copied! Paste it into your notes app." : "Couldn’t copy. Try Share instead.");
+    setStatus((await copyText(text)) ? "Copied! Paste it into your notes app." : "Couldn't copy. Try Share instead.");
   const onShare = () => shareText(heading, text);
   const onSavePdf = async () => {
     setSaving(true);
@@ -232,7 +232,7 @@ export default function ScheduleQuiz({ programme, onClose, className = "" }: Sch
       const how = await saveFile(blob, "my-chi-schedule.pdf", heading);
       setStatus(how === "downloaded" ? "PDF downloaded." : how === "shared" ? "Done! Choose “Save to Files” to keep it." : "");
     } catch {
-      setStatus("Couldn’t make the PDF. Try Copy text instead.");
+      setStatus("Couldn't make the PDF. Try Copy text instead.");
     } finally {
       setSaving(false);
     }
@@ -251,7 +251,7 @@ export default function ScheduleQuiz({ programme, onClose, className = "" }: Sch
 
   let content: ReactNode = null;
   if (!programme || !options) {
-    content = <p className="text-sm text-mute">The programme hasn’t loaded yet.</p>;
+    content = <p className="text-sm text-mute">The programme hasn't loaded yet.</p>;
   } else if (step === 0) {
     content = (
       <QuizQuestion
@@ -270,7 +270,7 @@ export default function ScheduleQuiz({ programme, onClose, className = "" }: Sch
   } else if (step === 1) {
     const any = answers.typeIds.length === 0;
     content = (
-      <QuizQuestion headingRef={headingRef} title="What kinds of sessions?" help="Leave it on “Anything” if you don’t mind.">
+      <QuizQuestion headingRef={headingRef} title="What kinds of sessions?" help="Leave it on “Anything” if you don't mind.">
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
@@ -292,7 +292,7 @@ export default function ScheduleQuiz({ programme, onClose, className = "" }: Sch
     );
   } else if (step === 2) {
     content = (
-      <QuizQuestion headingRef={headingRef} title="Which days are you there?" help="Untick any days you’re not attending.">
+      <QuizQuestion headingRef={headingRef} title="Which days are you there?" help="Untick any days you're not attending.">
         <div role="group" aria-label="Days" className="grid gap-2">
           {options.days.map((d) => {
             const on = answers.days.includes(d.key);
@@ -314,7 +314,7 @@ export default function ScheduleQuiz({ programme, onClose, className = "" }: Sch
     );
   } else if (step === 3) {
     content = (
-      <QuizQuestion headingRef={headingRef} title="How busy do you want to be?" help="We’ll never book two things at the same time.">
+      <QuizQuestion headingRef={headingRef} title="How busy do you want to be?" help="We'll never book two things at the same time.">
         <div role="radiogroup" aria-label="Pace" className="grid gap-2" onKeyDown={onPaceKey}>
           {PACES.map((p) => {
             const on = answers.pace === p.id;
@@ -344,7 +344,7 @@ export default function ScheduleQuiz({ programme, onClose, className = "" }: Sch
       <QuizQuestion
         headingRef={headingRef}
         title="Anything specific?"
-        help={`${hasPick && !parseKeywords(answers.keywords).length ? "Optional. " : ""}Words to look for in session titles, time slot names and abstracts, separated by commas. Spelling doesn’t have to be perfect.`}
+        help={`${hasPick && !parseKeywords(answers.keywords).length ? "Optional. " : ""}Words to look for in session titles, time slot names and abstracts, separated by commas. Spelling doesn't have to be perfect.`}
       >
         <label htmlFor="quiz-keywords" className="sr-only">
           Keywords

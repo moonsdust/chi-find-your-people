@@ -81,7 +81,7 @@ export async function cardToPng(preview: HTMLElement, card: MyCard, topics: stri
   text(badge, CARD.padX + inner - bw, CARD.padTop + 22, 11, 600);
 
   let y = CARD.padTop + ART_H + 16;
-  text("Hi, I’m", CARD.padX, y + 12, 13, 600, 0.75);
+  text("Hi, I'm", CARD.padX, y + 12, 13, 600, 0.75);
   y += 20;
   ctx.font = `600 22px ${font}`;
   for (const l of wrap(ctx, card.name || "Your name", inner, 2)) {
@@ -138,6 +138,6 @@ export async function cardToPng(preview: HTMLElement, card: MyCard, topics: stri
   }
 
   return new Promise((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Couldn’t make the image"))), "image/png"),
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Couldn't make the image"))), "image/png"),
   );
 }

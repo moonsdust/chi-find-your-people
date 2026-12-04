@@ -131,13 +131,13 @@ export default function PeopleQuiz({
     setStatus(
       (await copyText(text))
         ? "Copied! Paste it into your notes app."
-        : "Couldn’t copy. Try Share instead.",
+        : "Couldn't copy. Try Share instead.",
     );
 
   let content: ReactNode = null;
   if (!programme) {
     content = (
-      <p className="text-sm text-mute">The programme hasn’t loaded yet.</p>
+      <p className="text-sm text-mute">The programme hasn't loaded yet.</p>
     );
   } else if (step === 0) {
     content = (
@@ -178,7 +178,7 @@ export default function PeopleQuiz({
       <QuizQuestion
         headingRef={headingRef}
         title="Describe your work in a few words"
-        help="Optional. Separate ideas with commas, e.g. the things your thesis or project is about. Spelling doesn’t have to be perfect."
+        help="Optional. Separate ideas with commas, e.g. the things your thesis or project is about. Spelling doesn't have to be perfect."
       >
         <label htmlFor="people-keywords" className="sr-only">
           Your work
@@ -249,7 +249,7 @@ export default function PeopleQuiz({
             </p>
             <p className="mt-2 text-sm text-mute" aria-live="polite">
               {savedPeople.length === 0
-                ? "Tap Add on anyone you’d like to meet to keep them in your list."
+                ? "Tap Add on anyone you'd like to meet to keep them in your list."
                 : `${peopleCount(savedPeople.length)} in your list.`}{" "}
               {savedPeople.length > 0 && onOpenSavedPeople && (
                 <button
