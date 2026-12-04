@@ -54,7 +54,7 @@ export default function AboutPage({
             tabIndex={-1}
             className="text-2xl font-semibold leading-tight tracking-tight outline-none"
           >
-            About this website & Help
+            About this website & help
           </h3>
           <p className="mt-3">
             CHI Find Your People is a web app for YOU, a CHI Conference attendee who want to connect with others who have similar research interests as you but you are overwhelmed with where to start. 

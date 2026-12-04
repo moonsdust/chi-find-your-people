@@ -737,7 +737,7 @@ export default function FlowerMap({
         </span>
         {onOpenAbout && !focused && activePanel !== "about" && (
           <button type="button" className="map-about-link map-about-link-title" onClick={onOpenAbout}>
-            About this website & Help
+            About this website & help
           </button>
         )}
       </header>
@@ -754,7 +754,7 @@ export default function FlowerMap({
           {/* On phones the About link sits here, since the subtitle can fill its line */}
           {onOpenAbout && activePanel !== "about" && (
             <button type="button" className="map-about-link map-about-link-start" onClick={onOpenAbout}>
-              About this website & Help
+              About this website & help
             </button>
           )}
         </div>
