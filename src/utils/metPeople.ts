@@ -40,7 +40,6 @@ export function useMetPeople(): ID[] {
 
 export const isMet = (met: ID[], id: ID) => met.includes(id);
 
-// How many of `people` are met
 export const metCount = (met: ID[], people: { id: ID }[]) => people.filter((p) => met.includes(p.id)).length;
 
 // `people` is the saved list, for the "3 of 10 met" count in the toast

@@ -507,7 +507,6 @@ aside .pface :is(h2, h3, h4) {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-/* "Met" checkbox in the card's foot, styled like the More button. Checking it pops the tick. */
 /* Met and More share the row with the session pill, so they're a little narrower than usual */
 .pcard-actions {
   display: flex;
@@ -546,7 +545,6 @@ span.pcard-met {
     scale: 0.3;
   }
 }
-/* "3 of 10 met" under the progress bar */
 .pdeck-met {
   display: inline-flex;
   align-items: center;

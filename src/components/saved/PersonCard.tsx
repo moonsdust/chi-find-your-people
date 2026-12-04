@@ -26,7 +26,6 @@ export function PersonCard({
   onToggle: () => void;
   // e.g. "Also in" for a topic's other topics
   reasonsLabel?: string;
-  // Given in the saved People list, to check people off once met
   met?: boolean;
   onToggleMet?: () => void;
   className?: string;

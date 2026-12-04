@@ -729,7 +729,6 @@ export default function FlowerMap({
           {title}
           <img className="map-logo" src={logo} alt="" />
         </h1>
-        {/* The subtitle morphs between views and topics (torph) */}
         <TextMorph as="span">
           {(focused
             ? `${focused.name}: ${peopleCount(focused.size)}`
