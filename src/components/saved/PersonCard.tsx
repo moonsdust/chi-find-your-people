@@ -1,4 +1,4 @@
-// A person in quiz results, a topic's people, or My schedule's People tab
+// A person in quiz results, a topic's people, or the People list tab in Saved
 import { useState } from "react";
 import type { Ref } from "react";
 import type { PersonMatch } from "../../utils/people";

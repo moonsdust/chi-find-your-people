@@ -2,6 +2,11 @@ import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import type { ProgrammeData } from "../../types/programmeData";
 import { QuizFrame } from "../quiz/QuizFrame";
+import { DemoVideo } from "../ui/DemoVideo";
+import peopleCardsVideo from "../../assets/people-cards.mp4";
+import peopleCardsPoster from "../../assets/people-cards.jpg";
+import myCardVideo from "../../assets/my-card.mp4";
+import myCardPoster from "../../assets/my-card.jpg";
 
 export interface AboutPageProps {
   programme: ProgrammeData | null;
@@ -89,16 +94,35 @@ export default function AboutPage({
               people that are ranked based on who best matches you.
             </li>
             <li>
+              My people: Tap "Add" on anyone you'd like to meet and they show up as cards you can
+              flip through. Open them with “My people” at the top of the map.
+              <DemoVideo
+                className="mt-3"
+                src={peopleCardsVideo}
+                poster={peopleCardsPoster}
+                width={880}
+                height={568}
+                caption="Go through saved people with 'Next' or swiping. Tap 'More' to flip a card and see their sessions."
+              />
+            </li>
+            <li>
               Plan my schedule: Answer a few questions and get time slots for sessions around your interests and preferences.
             </li>
             <li>
-              Tap "Add" to save a person, session or time slot. “My people” shows your
-              saved people as cards. “My schedule &amp; people” lists everything
+              Tap "Add" to save a person, session or time slot. “Saved” lists everything
               you've saved, and you can save it as a PDF or as plain text.
             </li>
             <li>
               My card: Make a card about yourself that you can show to others you meet.
               The card is only stored in your local browser and you can also save it as an image on your device. 
+              <DemoVideo
+                className="mt-3"
+                src={myCardVideo}
+                poster={myCardPoster}
+                width={1120}
+                height={630}
+                caption="Tap 'Show my card' to show your card full screen to someone you meet. Tap the card or 'Flip' to see the back."
+              />
             </li>
             <li>List view shows the map as a list.</li>
           </ul>
@@ -116,6 +140,30 @@ export default function AboutPage({
               CHI Digital Experience
             </a>{" "}
             programme data. Note that the times are in the conference's local time and the web app checks for updates every minute. 
+          </p>
+        </Section>
+
+        <Section title="Licence">
+          <p>
+            Programme data © ACM CHI 2027, licensed under{" "}
+            <a
+              href="https://creativecommons.org/licenses/by-nc-sa/4.0/"
+              target="_blank"
+              rel="noreferrer"
+              className="text-ink underline underline-offset-2"
+            >
+              CC BY-NC-SA 4.0
+            </a>
+            . See the{" "}
+            <a
+              href="https://chidigitalexperience.org/data/LICENCE"
+              target="_blank"
+              rel="noreferrer"
+              className="text-ink underline underline-offset-2"
+            >
+              full data licence
+            </a>
+            .
           </p>
         </Section>
 

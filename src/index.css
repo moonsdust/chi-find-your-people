@@ -1092,3 +1092,28 @@ aside .pface :is(h2, h3, h4) {
   background: var(--color-ink);
   color: var(--color-paper);
 }
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-cancel] {
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-ink);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 22%, transparent);
+}
+
+/* Screen recordings on the welcome card and the About page (DemoVideo.tsx) */
+.demo-video {
+  margin: 0;
+}
+.demo-video video {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-control);
+  background: var(--color-paper-dim);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-ink) 12%, transparent);
+}
+.demo-video figcaption {
+  margin-top: 8px;
+  color: var(--color-mute);
+  font-size: 13px;
+  line-height: 1.45;
+}

@@ -33,7 +33,8 @@ export const chipOff = secondary;
 // Flowbite input
 export const input =
   "block min-h-12 w-full rounded-base border border-default-medium bg-neutral-primary px-4 text-base text-heading shadow-xs " +
-  "placeholder:text-body-subtle focus:border-brand " +
+  // Lighter than secondary text so hints don't read as typed in; matches the map search
+  "placeholder:text-mute/65 focus:border-brand " +
   focusRing;
 
 // Flowbite badge. Tags are one size everywhere; search suggestion tags (`.search-tag` in App.css)

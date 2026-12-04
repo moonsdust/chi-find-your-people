@@ -31,15 +31,14 @@ export interface MyScheduleProps {
   onClose: () => void;
   onOpenQuiz?: () => void;
   onOpenPeopleQuiz?: () => void;
-  // e.g. "people" from the people quiz
-  initialTab?: SavedTab;
+  onShowCards?: () => void;
   className?: string;
 }
 
-export type SavedTab = "sessions" | "people";
+type SavedTab = "sessions" | "people";
 const TABS: { id: SavedTab; label: string }[] = [
-  { id: "sessions", label: "Sessions" },
-  { id: "people", label: "People" },
+  { id: "sessions", label: "Schedule" },
+  { id: "people", label: "People list" },
 ];
 
 export default function MySchedule({
@@ -47,12 +46,12 @@ export default function MySchedule({
   onClose,
   onOpenQuiz,
   onOpenPeopleQuiz,
-  initialTab = "sessions",
+  onShowCards,
   className = "",
 }: MyScheduleProps) {
   const saved = useSavedSchedule();
   const people = useSavedPeople();
-  const [tab, setTab] = useState<SavedTab>(initialTab);
+  const [tab, setTab] = useState<SavedTab>("sessions");
   const [status, setStatus] = useState("");
   const [making, setMaking] = useState(false);
   const [query, setQuery] = useState("");
@@ -263,7 +262,7 @@ export default function MySchedule({
   return (
     <QuizFrame
       id="my-schedule"
-      title="My schedule & people"
+      title="Saved"
       step={1}
       total={0}
       onClose={onClose}
@@ -323,7 +322,16 @@ export default function MySchedule({
           ) : (
             <>
               <p className="text-sm text-mute">
-                {peopleCount(people.length)} to meet. Saved on this device.
+                {peopleCount(people.length)} to meet. Saved on this device. They're also on the “My people” map as cards.{" "}
+                {onShowCards && (
+                  <button
+                    type="button"
+                    onClick={onShowCards}
+                    className={`cursor-pointer text-ink underline underline-offset-2 ${focusRing}`}
+                  >
+                    See as cards
+                  </button>
+                )}
               </p>
               <SearchBox
                 id="saved-people-search"

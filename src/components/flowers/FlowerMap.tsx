@@ -34,6 +34,9 @@ import { PeopleCarousel } from "../saved/PeopleCarousel";
 import { MapList } from "./MapList";
 import MyCardBuilder from "../card/MyCardBuilder";
 import logo from "../../assets/logo.svg";
+import { DemoVideo } from "../ui/DemoVideo";
+import peopleCardsVideo from "../../assets/people-cards.mp4";
+import peopleCardsPoster from "../../assets/people-cards.jpg";
 
 // Remembers whether List view was on, so it opens that way next time
 const VIEW_KEY = "chi-map-view";
@@ -131,7 +134,7 @@ const MAP_VIEWS: { view: MapView; label: string; subtitle: string }[] = [
   {
     view: "people",
     label: "My people",
-    subtitle: "Your saved people",
+    subtitle: "Your saved people as cards",
   },
   { view: "card", label: "My card", subtitle: "Make a card to show people you meet" },
 ];
@@ -193,6 +196,14 @@ export default function FlowerMap({
   const showCards = mapView === "people" && savedPeople.length > 0;
   const isEmpty = mapView === "people" ? !showCards : mapView === "card" ? false : mapView !== "all" && topics.length === 0;
   const showBuilder = mapView === "card";
+  // Bumped each time the "My people" count goes up, so its badge remounts and pulses
+  const peopleTotal = myCounts?.people ?? 0;
+  const [lastPeopleTotal, setLastPeopleTotal] = useState(peopleTotal);
+  const [countBump, setCountBump] = useState(0);
+  if (peopleTotal !== lastPeopleTotal) {
+    if (peopleTotal > lastPeopleTotal) setCountBump((n) => n + 1);
+    setLastPeopleTotal(peopleTotal);
+  }
   const noScene = isEmpty || showCards || showBuilder;
   const isEmptyRef = useRef(noScene);
   isEmptyRef.current = noScene;
@@ -337,7 +348,7 @@ export default function FlowerMap({
     [topics, matchedIds],
   );
 
-  // Built once per map and kept, so switching between Everyone, My people and My schedule is instant.
+  // Built once per map and kept, so switching between Everyone, My people and My card is instant.
   // The fuzzy index (about 250ms) is built on the first keystroke, not on the map switch click.
   const searchCacheRef = useRef<{
     programme: typeof programme;
@@ -772,7 +783,12 @@ export default function FlowerMap({
               >
                 {label}
                 {count !== undefined && (
-                  <span className="map-view-count">{count}</span>
+                  <span
+                    key={countBump}
+                    className={`map-view-count${countBump ? " is-bumped" : ""}`}
+                  >
+                    {count}
+                  </span>
                 )}
               </button>
             );
@@ -840,10 +856,17 @@ export default function FlowerMap({
       {showWelcome && (
         <div className="map-welcome" role="dialog" aria-labelledby="map-welcome-title">
           <h2 id="map-welcome-title">Find your people at CHI 2027</h2>
+          <DemoVideo
+            src={peopleCardsVideo}
+            poster={peopleCardsPoster}
+            width={880}
+            height={568}
+            caption="People you save show up as cards in “My people”. Flip one over to see their sessions." />
           <ol>
             <li>Each flower is a research topic. Bigger flowers have more people presenting on that topic.</li>
             <li>Answer three questions to find people who have similar interests to yours.</li>
-            <li>Save the people you would like to meet, and make your card (a hybrid of a business card and trading card) in "My card" to show them.</li>
+            <li>Save the people you would like to meet. They show up as cards in "My people".</li>
+            <li>Make your card (a hybrid of a business card and trading card) in "My card" to show the people you meet.</li>
           </ol>
           <div className="map-welcome-actions">
             {onOpenPeople && (
@@ -914,11 +937,10 @@ export default function FlowerMap({
               <button
                 type="button"
                 className="map-btn map-action-btn map-quiet-btn map-saved-btn"
-                aria-label={`My schedule, ${savedCount} saved`}
+                aria-label={`Saved, ${plural(savedCount, "item")}`}
                 onClick={onOpenSaved}
               >
-                <span className="label-long">My schedule & people</span>
-                <span className="label-short">Saved</span>
+                <span>Saved</span>
                 <span className="saved-count" aria-hidden="true">
                   {savedCount}
                 </span>

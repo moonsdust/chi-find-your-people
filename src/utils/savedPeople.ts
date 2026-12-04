@@ -69,8 +69,15 @@ export function togglePerson(person: PersonMatch | SavedPerson) {
   } else {
     set(before.filter((p) => p.id !== person.id));
   }
+  const undo = { label: "Undo", onClick: () => set(before) };
   toast(added ? "Added to your people" : "Removed from your people", {
     description: person.name,
-    action: { label: "Undo", onClick: () => set(before) },
+    ...(added && showCards ? { cancel: undo, action: { label: "See cards", onClick: showCards } } : { action: undo }),
   });
+}
+
+// Set by App, since only it can switch the map to "My people"
+let showCards: (() => void) | null = null;
+export function setShowCards(fn: (() => void) | null) {
+  showCards = fn;
 }

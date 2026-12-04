@@ -7,9 +7,9 @@ import PeopleQuiz from "./components/quiz/PeopleQuiz";
 import AboutPage from "./components/about/AboutPage";
 import SearchResults from "./components/search/SearchResults";
 import TopicPanel from "./components/topics/TopicPanel";
-import MySchedule, { type SavedTab } from "./components/saved/MySchedule";
+import MySchedule from "./components/saved/MySchedule";
 import { savedCount, useSavedSchedule } from "./utils/savedSchedule";
-import { useSavedPeople } from "./utils/savedPeople";
+import { setShowCards, useSavedPeople } from "./utils/savedPeople";
 import { Toaster } from "sonner";
 import { buildTracks } from "./types/tracks";
 import { getTopicMap } from "./utils/topicPeople";
@@ -60,8 +60,6 @@ export default function App() {
   }, []);
   let saved = useSavedSchedule();
   let savedPeople = useSavedPeople();
-  // Starting tab for "My schedule": Sessions from the map, People from "Find people like me"
-  let [savedTab, setSavedTab] = useState<SavedTab>("sessions");
 
   // Memoised so the scene only rebuilds when the programme changes
   let tracks = useMemo(() => (programme ? buildTracks(programme) : []), [programme]);
@@ -75,6 +73,15 @@ export default function App() {
     saveJSON(MAP_VIEW_KEY, v);
     setPanel((p) => (p === "track" || p === "search" ? p : null));
   }, []);
+  // Panels cover the map on phones, so close any that is open
+  let showCards = useCallback(() => {
+    changeMapView("people");
+    setPanel(null);
+  }, [changeMapView]);
+  useEffect(() => {
+    setShowCards(showCards);
+    return () => setShowCards(null);
+  }, [showCards]);
   let viewMap = useMemo(
     () => (mapView === "people" ? myPeopleMap(topicMap, savedPeople) : topicMap),
     [mapView, topicMap, savedPeople],
@@ -215,10 +222,7 @@ export default function App() {
           matchedIds={matchedIds}
           onSearchSubmit={openSearch}
           onOpenQuiz={() => setPanel("schedule")}
-          onOpenSaved={() => {
-            setSavedTab("sessions");
-            setPanel("saved");
-          }}
+          onOpenSaved={() => setPanel("saved")}
           savedCount={savedCount(saved) + savedPeople.length}
           onOpenPeople={() => setPanel("people")}
           onOpenAbout={() => setPanel("about")}
@@ -247,7 +251,7 @@ export default function App() {
               onClose={() => setPanel(null)}
               onOpenQuiz={() => setPanel("schedule")}
               onOpenPeopleQuiz={() => setPanel("people")}
-              initialTab={savedTab}
+              onShowCards={showCards}
             />
           ) : visiblePanelKey === "people" ? (
             <PeopleQuiz
@@ -255,10 +259,7 @@ export default function App() {
               programme={programme}
               onClose={() => setPanel(null)}
               onMatchesChange={handleMatches}
-              onOpenSavedPeople={() => {
-                setSavedTab("people");
-                setPanel("saved");
-              }}
+              onOpenSavedPeople={showCards}
             />
           ) : visiblePanelKey === "about" ? (
             <AboutPage className={panelClass} programme={programme} onClose={() => setPanel(null)} />

@@ -204,9 +204,25 @@
   outline-offset: 2px;
 }
 .map-view-count {
+  display: inline-block;
   font-size: 11px;
   font-variant-numeric: tabular-nums;
   opacity: 0.7;
+}
+/* Pulses when someone is saved, to point at where the cards are */
+.map-view-count.is-bumped {
+  animation: count-bump 600ms var(--ease-out);
+}
+@keyframes count-bump {
+  30% {
+    scale: 1.6;
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .map-view-count.is-bumped {
+    animation: none;
+  }
 }
 
 /* The map clips fanned cards that run past the edges */
@@ -445,6 +461,10 @@
     0 0 0 1px color-mix(in srgb, var(--color-ink) 12%, transparent);
   color: var(--color-fg);
   animation: map-welcome-in 320ms var(--ease-out);
+  /* Scrolls on short screens */
+  max-height: calc(100svh - 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 @keyframes map-welcome-in {
   from {
@@ -457,6 +477,17 @@
   font-size: 20px;
   font-weight: 600;
   letter-spacing: -0.01em;
+}
+.map-welcome .demo-video {
+  margin-top: 16px;
+}
+@media (max-width: 480px) {
+  .map-welcome {
+    padding: 20px;
+  }
+  .map-welcome h2 {
+    font-size: 18px;
+  }
 }
 .map-welcome ol {
   display: grid;
