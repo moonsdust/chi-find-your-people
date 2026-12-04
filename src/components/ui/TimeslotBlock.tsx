@@ -4,12 +4,12 @@ import { tagSmall } from "./styles";
 
 const info = `${tagSmall} bg-paper-dim text-fg`;
 
-export interface SessionBlockProps {
+export interface TimeslotBlockProps {
   // e.g. "Mon, Apr 13". Leave out when a day heading already says it.
   date?: string;
   time?: string;
   room: string;
-  // Highlights this room's flower label while the session is in view
+  // Highlights this room's flower label while the time slot is in view
   roomId?: number;
   title: string;
   // e.g. an "Add" button
@@ -20,7 +20,7 @@ export interface SessionBlockProps {
   className?: string;
 }
 
-export function SessionBlock({ date, time, room, roomId, title, action, children, divider = "strong", className = "" }: SessionBlockProps) {
+export function TimeslotBlock({ date, time, room, roomId, title, action, children, divider = "strong", className = "" }: TimeslotBlockProps) {
   const line = divider === "soft" ? "border-default-subtle" : "border-default-medium";
   return (
     <li data-room={roomId} className={`@container border-t ${line} pt-5 first:border-t-0 first:pt-0 ${className}`}>

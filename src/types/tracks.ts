@@ -4,7 +4,7 @@ import { lookups, roomName, trackLabel } from "../utils/programme";
 export interface TrackLocation {
   roomId: number;
   room: string;
-  sessions: number;
+  timeslots: number;
 }
 
 // Tracks aren't drawn on the map; search uses them to open the track details panel
@@ -29,21 +29,21 @@ export function buildTracks(programme: ProgrammeData): Track[] {
   let L = lookups(programme);
   let contentById = L.contents;
 
-  for (let session of programme.sessions) {
-    for (let contentId of session.contentIds) {
+  for (let timeslot of programme.sessions) {
+    for (let contentId of timeslot.contentIds) {
       let content = contentById.get(contentId);
       if (!content) continue;
 
       let track = tracks.get(content.trackId);
       if (!track) continue;
 
-      let room = roomName(L, session.roomId);
+      let room = roomName(L, timeslot.roomId);
       let location = track.locations.find((item) => item.room === room);
 
       if (location) {
-        location.sessions += 1;
+        location.timeslots += 1;
       } else {
-        track.locations.push({ roomId: session.roomId, room, sessions: 1 });
+        track.locations.push({ roomId: timeslot.roomId, room, timeslots: 1 });
       }
     }
   }

@@ -1,26 +1,26 @@
-// The first few talks of a session show on the card, the rest in a "Show more" dropdown
+// The first few sessions of a time slot show on the card, the rest in a "Show more" dropdown
 import { Fragment, useState } from "react";
 import { plural } from "../../utils/programme";
-import type { PlannedSession } from "../../utils/schedule";
-import { isSessionSaved, isTalkSaved, toggleTalk, type SavedSchedule } from "../../utils/savedSchedule";
+import type { PlannedTimeslot } from "../../utils/schedule";
+import { isTimeslotSaved, isSessionSaved, toggleSession, type SavedSchedule } from "../../utils/savedSchedule";
 import { Chevron } from "../ui/Chevron";
 import { SaveButton } from "../ui/SaveButton";
 import { btnSecondary, focusRing } from "../ui/styles";
-import { TalkDetails } from "./QuizFrame";
+import { SessionDetails } from "./QuizFrame";
 
-// Big poster sessions can have 90+ talks
-const TALK_LIMIT = 20;
+// Big poster time slots can have 90+ sessions
+const SESSION_LIMIT = 20;
 const SHOWN_ON_CARD = 3;
 
-// Hidden when the whole session is already saved
-function talkAction(saved: SavedSchedule, s: PlannedSession, t: { id: number; title: string }) {
-  if (isSessionSaved(saved, s.id)) return undefined;
-  return <SaveButton saved={isTalkSaved(saved, t.id, s.id)} name={t.title} onToggle={() => toggleTalk(t.id, s.id, t.title)} />;
+// Hidden when the whole time slot is already saved
+function sessionAction(saved: SavedSchedule, s: PlannedTimeslot, t: { id: number; title: string }) {
+  if (isTimeslotSaved(saved, s.id)) return undefined;
+  return <SaveButton saved={isSessionSaved(saved, t.id, s.id)} name={t.title} onToggle={() => toggleSession(t.id, s.id, t.title)} />;
 }
 
-// Matching talks first (best first), then the rest of the session
-function MoreTalks({ session: s, where, saved }: { session: PlannedSession; where: string; saved: SavedSchedule }) {
-  const [limit, setLimit] = useState(TALK_LIMIT);
+// Matching sessions first (best first), then the rest of the time slot
+function MoreSessions({ timeslot: s, where, saved }: { timeslot: PlannedTimeslot; where: string; saved: SavedSchedule }) {
+  const [limit, setLimit] = useState(SESSION_LIMIT);
   const all = [...s.matches.map((t) => ({ t, match: true })), ...s.others.map((t) => ({ t, match: false }))];
   // The card already shows up to SHOWN_ON_CARD matches; the dropdown starts after those
   const onCard = Math.min(SHOWN_ON_CARD, s.matches.length);
@@ -40,7 +40,7 @@ function MoreTalks({ session: s, where, saved }: { session: PlannedSession; wher
         {rest.map(({ t }, i) => (
           <Fragment key={t.id}>
             {i === firstOther && <li className="mt-2 mb-1 text-xs text-mute">Also in this time slot</li>}
-            <TalkDetails talk={t} where={where} action={talkAction(saved, s, t)} />
+            <SessionDetails session={t} where={where} action={sessionAction(saved, s, t)} />
           </Fragment>
         ))}
       </ul>
@@ -49,8 +49,8 @@ function MoreTalks({ session: s, where, saved }: { session: PlannedSession; wher
           <p className="text-xs text-mute">
             Showing {limit} of {all.length} sessions in this time slot.
           </p>
-          <button type="button" onClick={() => setLimit(limit + TALK_LIMIT)} className={`${btnSecondary} w-full text-sm`}>
-            Show {Math.min(TALK_LIMIT, hidden)} more sessions
+          <button type="button" onClick={() => setLimit(limit + SESSION_LIMIT)} className={`${btnSecondary} w-full text-sm`}>
+            Show {Math.min(SESSION_LIMIT, hidden)} more sessions
           </button>
         </div>
       )}
@@ -58,18 +58,18 @@ function MoreTalks({ session: s, where, saved }: { session: PlannedSession; wher
   );
 }
 
-export function SessionTalks({ session: s, where, saved }: { session: PlannedSession; where: string; saved: SavedSchedule }) {
+export function TimeslotSessions({ timeslot: s, where, saved }: { timeslot: PlannedTimeslot; where: string; saved: SavedSchedule }) {
   return (
     <>
       {s.matches.length > 0 && (
-        <ul className="mt-3 space-y-0.5 border-t border-default-subtle pt-2">
+        <ul className="mt-4 space-y-0.5">
           {s.matches.slice(0, SHOWN_ON_CARD).map((t) => (
-            <TalkDetails key={t.id} talk={t} where={where} action={talkAction(saved, s, t)} />
+            <SessionDetails key={t.id} session={t} where={where} action={sessionAction(saved, s, t)} />
           ))}
         </ul>
       )}
-      {/* Closed by default, capped at TALK_LIMIT */}
-      <MoreTalks session={s} where={where} saved={saved} />
+      {/* Closed by default, capped at SESSION_LIMIT */}
+      <MoreSessions timeslot={s} where={where} saved={saved} />
     </>
   );
 }

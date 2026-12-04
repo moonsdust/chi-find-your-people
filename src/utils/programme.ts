@@ -12,15 +12,15 @@ export const personName = (p: People) => [p.firstName, p.middleInitial, p.lastNa
 
 export interface Lookups {
   contents: Map<ID, Content>;
-  sessions: Map<ID, Session>;
+  timeslots: Map<ID, Session>;
   slots: Map<ID, TimeSlot>;
   types: Map<ID, ContentType>;
   people: Map<ID, People>;
   roomNames: Map<ID, string>;
   // Only when the programme lists floors
   floorOf: Map<ID, string>;
-  // Content id to the names of its sessions
-  sessionNames: Map<ID, string>;
+  // Content id to the names of its time slots
+  timeslotNames: Map<ID, string>;
 }
 
 const cache = new WeakMap<ProgrammeData, Lookups>();
@@ -31,19 +31,19 @@ export function lookups(programme: ProgrammeData): Lookups {
   if (hit) return hit;
   const floorOf = new Map<ID, string>();
   for (const f of programme.floors ?? []) for (const r of f.roomIds) floorOf.set(r, f.name);
-  const sessionNames = new Map<ID, string>();
+  const timeslotNames = new Map<ID, string>();
   for (const s of programme.sessions) {
-    for (const id of s.contentIds) sessionNames.set(id, `${sessionNames.get(id) ?? ""} ${s.name}`.trim());
+    for (const id of s.contentIds) timeslotNames.set(id, `${timeslotNames.get(id) ?? ""} ${s.name}`.trim());
   }
   const built: Lookups = {
     contents: new Map(programme.contents.map((c) => [c.id, c])),
-    sessions: new Map(programme.sessions.map((s) => [s.id, s])),
+    timeslots: new Map(programme.sessions.map((s) => [s.id, s])),
     slots: new Map(programme.timeSlots.map((t) => [t.id, t])),
     types: new Map(programme.contentTypes.map((t) => [t.id, t])),
     people: new Map(programme.people.map((p) => [p.id, p])),
     roomNames: new Map(programme.rooms.map((r) => [r.id, r.name])),
     floorOf,
-    sessionNames,
+    timeslotNames,
   };
   cache.set(programme, built);
   return built;

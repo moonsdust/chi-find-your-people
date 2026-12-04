@@ -1,4 +1,4 @@
-// Saved sessions by day and time, and saved people
+// Saved time slots by day and time, and saved people
 import { useMemo, useState } from "react";
 import type { KeyboardEvent } from "react";
 import type { ProgrammeData } from "../../types/programmeData";
@@ -10,21 +10,21 @@ import { peopleCount, plural } from "../../utils/programme";
 import { buildSavedSchedule, scheduleToText } from "../../utils/schedule";
 import { renderPeoplePdf, renderSchedulePdf } from "../../utils/schedulePdf";
 import {
-  isSessionSaved,
-  toggleSession,
+  isTimeslotSaved,
+  toggleTimeslot,
   useSavedSchedule,
 } from "../../utils/savedSchedule";
 import { canShareText, copyText, saveFile, shareText } from "../../utils/share";
 import { QuizFrame } from "../quiz/QuizFrame";
-import { SessionTalks } from "../quiz/SessionTalks";
+import { TimeslotSessions } from "../quiz/TimeslotSessions";
 import { SaveButton } from "../ui/SaveButton";
 import { SearchBox } from "../ui/SearchBox";
-import { SessionBlock } from "../ui/SessionBlock";
+import { TimeslotBlock } from "../ui/TimeslotBlock";
 import { Tag } from "../ui/Tag";
 import { btnPrimary, btnSecondary, tagSmall, focusRing } from "../ui/styles";
 
-// Matches the `.session-collapse` transition in index.css
-const SESSION_COLLAPSE_MS = 200;
+// Matches the `.timeslot-collapse` transition in index.css
+const TIMESLOT_COLLAPSE_MS = 200;
 
 export interface MyScheduleProps {
   programme: ProgrammeData | null;
@@ -73,55 +73,55 @@ export default function MySchedule({
     document.getElementById(`saved-tab-${next}`)?.focus();
   };
 
-  // Removed sessions collapse first (`.session-collapse` in index.css), so the ones below slide up
+  // Removed time slots collapse first (`.timeslot-collapse` in index.css), so the ones below slide up
   const [leaving, setLeaving] = useState<ReadonlySet<number>>(new Set());
-  const removeSession = (id: number, name: string) => {
+  const removeTimeslot = (id: number, name: string) => {
     if (leaving.has(id)) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      toggleSession(id, name);
+      toggleTimeslot(id, name);
       return;
     }
     setLeaving((l) => new Set(l).add(id));
     window.setTimeout(() => {
-      toggleSession(id, name);
+      toggleTimeslot(id, name);
       setLeaving((l) => {
         const next = new Set(l);
         next.delete(id);
         return next;
       });
-    }, SESSION_COLLAPSE_MS);
+    }, TIMESLOT_COLLAPSE_MS);
   };
 
   const days = useMemo(
     () => (programme ? buildSavedSchedule(programme, saved) : []),
     [programme, saved],
   );
-  const sessions = days.flatMap((d) => d.sessions);
+  const timeslots = days.flatMap((d) => d.timeslots);
 
   // Fuzzy, so typos and partial words match
   const q = query.trim();
-  const sessionHits = useMemo(() => {
+  const timeslotHits = useMemo(() => {
     if (!q || tab !== "sessions") return null;
-    const list = days.flatMap((d) => d.sessions);
+    const list = days.flatMap((d) => d.timeslots);
     const index = new FuzzyIndex(
       list.map((s) => {
-        const talks = [...s.matches, ...s.others];
+        const sessions = [...s.matches, ...s.others];
         return [
           { text: s.name, weight: 3 },
-          { text: talks.map((t) => t.title).join(" "), weight: 3 },
-          { text: talks.flatMap((t) => t.authors).join(" "), weight: 2 },
+          { text: sessions.map((t) => t.title).join(" "), weight: 3 },
+          { text: sessions.flatMap((t) => t.authors).join(" "), weight: 2 },
           { text: `${s.room} ${s.floor ?? ""}`, weight: 2 },
         ];
       }),
     );
     return new Set([...index.search(q, { typing: true }).keys()].map((i) => list[i].id));
   }, [q, tab, days]);
-  const shownDays = sessionHits
+  const shownDays = timeslotHits
     ? days
-        .map((d) => ({ ...d, sessions: d.sessions.filter((s) => sessionHits.has(s.id)) }))
-        .filter((d) => d.sessions.length > 0)
+        .map((d) => ({ ...d, timeslots: d.timeslots.filter((s) => timeslotHits.has(s.id)) }))
+        .filter((d) => d.timeslots.length > 0)
     : days;
-  const shownSessionCount = shownDays.reduce((n, d) => n + d.sessions.length, 0);
+  const shownTimeslotCount = shownDays.reduce((n, d) => n + d.timeslots.length, 0);
 
   const peopleHits = useMemo(() => {
     if (!q || tab !== "people") return null;
@@ -130,14 +130,14 @@ export default function MySchedule({
         { text: p.name, weight: 3 },
         { text: p.affiliation, weight: 2 },
         { text: p.reasons.join(" "), weight: 2 },
-        { text: p.talks.map((t) => t.title).join(" "), weight: 2 },
+        { text: p.sessions.map((t) => t.title).join(" "), weight: 2 },
       ]),
     );
     return new Set([...index.search(q, { typing: true }).keys()].map((i) => people[i].id));
   }, [q, tab, people]);
   const shownPeople = peopleHits ? people.filter((p) => peopleHits.has(p.id)) : people;
-  const talkCount = sessions.reduce((n, s) => n + s.matches.length, 0);
-  const summary = `${plural(sessions.length, "time slot")} over ${plural(days.length, "day")}.`;
+  const sessionCount = timeslots.reduce((n, s) => n + s.matches.length, 0);
+  const summary = `${plural(timeslots.length, "time slot")} over ${plural(days.length, "day")}.`;
   const text = programme ? scheduleToText(programme, days) : "";
   const heading = text.split("\n")[0];
 
@@ -231,7 +231,7 @@ export default function MySchedule({
           )}
         </div>
       ) : null
-    ) : sessions.length > 0 ? (
+    ) : timeslots.length > 0 ? (
       <div className="flex gap-2">
         <button
           type="button"
@@ -293,7 +293,7 @@ export default function MySchedule({
           >
             {t.label}
             <span className="text-xs opacity-70">
-              {t.id === "people" ? people.length : sessions.length}
+              {t.id === "people" ? people.length : timeslots.length}
             </span>
           </button>
         ))}
@@ -354,7 +354,7 @@ export default function MySchedule({
           )
         ) : !programme ? (
           <p className="text-sm text-mute">The programme hasn't loaded yet.</p>
-        ) : sessions.length === 0 ? (
+        ) : timeslots.length === 0 ? (
           <div className="rounded-control bg-paper-dim p-6 text-center text-sm text-mute">
             <p>
               Nothing here yet. Open a topic or search for a talk, then tap Add.
@@ -372,7 +372,7 @@ export default function MySchedule({
         ) : (
           <>
             <p className="text-sm text-mute">
-              {summary} {plural(talkCount, "session")}. Saved on this device.
+              {summary} {plural(sessionCount, "session")}. Saved on this device.
             </p>
             <SearchBox
               id="saved-sessions-search"
@@ -382,11 +382,11 @@ export default function MySchedule({
               value={query}
               onChange={setQuery}
             />
-            {sessionHits && (
+            {timeslotHits && (
               <p className="mt-3 text-sm text-mute" aria-live="polite">
-                {shownSessionCount === 0
+                {shownTimeslotCount === 0
                   ? `No time slots match “${q}”.`
-                  : `Showing ${shownSessionCount} of ${plural(sessions.length, "time slot")}.`}
+                  : `Showing ${shownTimeslotCount} of ${plural(timeslots.length, "time slot")}.`}
               </p>
             )}
             <div className="mt-6 space-y-8">
@@ -394,35 +394,35 @@ export default function MySchedule({
                 <section key={day.key} aria-labelledby={`saved-day-${day.key}`}>
                   <h4
                     id={`saved-day-${day.key}`}
-                    className="mb-3 border-b border-default-medium pb-1 text-base font-semibold text-ink"
+                    className="mb-3 text-base font-semibold text-ink"
                   >
                     {day.label}
                   </h4>
                   <ol className="space-y-5">
-                    {day.sessions.map((s) => {
+                    {day.timeslots.map((s) => {
                       const room = `${s.room}${s.floor ? ` (${s.floor})` : ""}`;
                       const where = `${day.label}, ${s.timeLabel}, ${room}, ${s.name}`;
-                      const whole = isSessionSaved(saved, s.id);
-                      const clashes = sessions.filter(
+                      const whole = isTimeslotSaved(saved, s.id);
+                      const clashes = timeslots.filter(
                         (o) =>
                           o.id !== s.id && s.start < o.end && o.start < s.end,
                       );
                       return (
-                        <SessionBlock
+                        <TimeslotBlock
                           key={s.id}
                           time={s.timeLabel}
                           room={room}
                           title={s.name}
-                          className={`session-collapse ${leaving.has(s.id) ? "is-leaving" : ""}`}
+                          className={`timeslot-collapse ${leaving.has(s.id) ? "is-leaving" : ""}`}
                           action={
                             <SaveButton
                               saved={whole}
                               name={s.name}
-                              // Removing collapses the session; adding (when only some talks were saved) is instant
+                              // Removing collapses the time slot; adding (when only some sessions were saved) is instant
                               onToggle={() =>
                                 whole
-                                  ? removeSession(s.id, s.name)
-                                  : toggleSession(s.id, s.name)
+                                  ? removeTimeslot(s.id, s.name)
+                                  : toggleTimeslot(s.id, s.name)
                               }
                             />
                           }
@@ -444,12 +444,12 @@ export default function MySchedule({
                               ))}
                             </p>
                           )}
-                          <SessionTalks
-                            session={s}
+                          <TimeslotSessions
+                            timeslot={s}
                             where={where}
                             saved={saved}
                           />
-                        </SessionBlock>
+                        </TimeslotBlock>
                       );
                     })}
                   </ol>

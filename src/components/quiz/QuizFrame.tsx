@@ -140,7 +140,7 @@ export function ChoiceChips<T extends string | number>({
   );
 }
 
-export function TalkLine({ title, typeName, extra }: { title: string; typeName: string; color?: string; extra?: ReactNode }) {
+export function SessionLine({ title, typeName, extra }: { title: string; typeName: string; color?: string; extra?: ReactNode }) {
   return (
     <li className="text-sm leading-snug">
       <span>
@@ -153,24 +153,24 @@ export function TalkLine({ title, typeName, extra }: { title: string; typeName: 
 
 export const toggleIn = <T,>(list: T[], id: T) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
 
-export function TalkDetails({
-  talk,
+export function SessionDetails({
+  session,
   where,
   action,
 }: {
-  talk: { title: string; typeName: string; color: string; authors: string[]; abstract?: string };
+  session: { title: string; typeName: string; color: string; authors: string[]; abstract?: string };
   where?: ReactNode;
   // e.g. an "Add" button
   action?: ReactNode;
 }) {
   return (
     <li className="flex items-start gap-2">
-      <details className="group/talk min-w-0 flex-1">
+      <details className="group/session min-w-0 flex-1">
         <summary className={`-mx-2 flex cursor-pointer list-none [&::-webkit-details-marker]:hidden gap-2 rounded-control px-2 py-1.5 text-sm leading-snug hover:bg-paper-dim ${focusRing}`}>
           <span className="flex-1">
-            <span className="text-fg">{talk.title}</span> <span className="text-xs text-mute">({talk.typeName})</span>
+            <span className="text-fg">{session.title}</span> <span className="text-xs text-mute">({session.typeName})</span>
           </span>
-          <Chevron className="mt-0.5 group-open/talk:rotate-180" />
+          <Chevron className="mt-0.5 group-open/session:rotate-180" />
         </summary>
         <div className="mt-1 mb-3 ml-1 space-y-2 border-l-2 border-default-subtle pl-3 text-sm">
           {where && (
@@ -179,14 +179,14 @@ export function TalkDetails({
               {where}
             </p>
           )}
-          {talk.authors.length > 0 && (
+          {session.authors.length > 0 && (
             <p className="text-xs">
               <span className="font-semibold">Authors: </span>
-              {talk.authors.join(", ")}
+              {session.authors.join(", ")}
             </p>
           )}
-          {talk.abstract ? (
-            <p className="leading-relaxed">{talk.abstract}</p>
+          {session.abstract ? (
+            <p className="leading-relaxed">{session.abstract}</p>
           ) : (
             <p className="text-xs text-mute">No abstract available.</p>
           )}

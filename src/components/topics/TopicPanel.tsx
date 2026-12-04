@@ -59,7 +59,7 @@ export default function TopicPanel({
         people.map((p) => [
           { text: p.name, weight: 3 },
           { text: p.affiliation, weight: 1 },
-          { text: p.talks.map((t) => t.title).join(" "), weight: 1 },
+          { text: p.sessions.map((t) => t.title).join(" "), weight: 1 },
         ]),
       ),
     [people],
@@ -132,7 +132,7 @@ export default function TopicPanel({
             {topic.label}
           </h2>
           <p className="mt-2 text-sm text-mute">
-            {peopleCount(people.length)} | {plural(topic.talkCount, "session")}
+            {peopleCount(people.length)} | {plural(topic.sessionCount, "session")}
           </p>
         </div>
         <button

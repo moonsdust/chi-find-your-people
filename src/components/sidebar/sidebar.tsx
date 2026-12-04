@@ -10,19 +10,19 @@ import {
   formatTimeRange,
   getTrackDetails,
 } from "../../utils/trackDetails";
-import { SessionBlock } from "../ui/SessionBlock";
+import { TimeslotBlock } from "../ui/TimeslotBlock";
 import { SaveButton } from "../ui/SaveButton";
 import {
+  isTimeslotSaved,
   isSessionSaved,
-  isTalkSaved,
+  toggleTimeslot,
   toggleSession,
-  toggleTalk,
   useSavedSchedule,
 } from "../../utils/savedSchedule";
 import { btnBack, btnSecondary, chip, chipOff, chipOn, focusRing, iconBtn, tagSmall, input } from "../ui/styles";
 
-// Talks shown at first and per "Show more", so big tracks like Posters stay short
-const TALK_LIMIT = 20;
+// Sessions shown at first and per "Show more", so big tracks like Posters stay short
+const SESSION_LIMIT = 20;
 
 export interface SearchFilter {
   contentId: number | null;
@@ -40,7 +40,7 @@ export interface SidebarProps {
   // -1 clears it
   onSelectLocation: (index: number) => void;
   onClearFilter: () => void;
-  // Room of the session most in view while scrolling, or null
+  // Room of the time slot most in view while scrolling, or null
   onViewRoom?: (roomId: number | null) => void;
   className?: string;
 }
@@ -113,14 +113,14 @@ export default function Sidebar({
     }
   }, [filter.contentId, track.id]);
 
-  const totalSessions = track.locations.reduce((sum, l) => sum + l.sessions, 0);
+  const totalTimeslots = track.locations.reduce((sum, l) => sum + l.timeslots, 0);
   const selectedIndex = track.locations.findIndex(
     (l) => l.roomId === selectedRoomId,
   );
   const selectedRoom =
     selectedIndex >= 0 ? track.locations[selectedIndex].room : null;
 
-  const allContents = details?.sessions.flatMap((s) => s.contents) ?? [];
+  const allContents = details?.timeslots.flatMap((s) => s.contents) ?? [];
   const activeTypeName =
     filter.contentTypeId != null
       ? allContents.find((c) => c.typeId === filter.contentTypeId)?.typeName
@@ -129,7 +129,7 @@ export default function Sidebar({
   // Fuzzy, so typos and partial words match
   const search = useMemo(() => {
     const keys: string[] = [];
-    const docs = (details?.sessions ?? []).flatMap((s) =>
+    const docs = (details?.timeslots ?? []).flatMap((s) =>
       s.contents.map((c) => {
         keys.push(`${s.id}:${c.id}`);
         return [
@@ -154,7 +154,7 @@ export default function Sidebar({
     );
   }, [q, search]);
 
-  const sessions = (details?.sessions ?? [])
+  const timeslots = (details?.timeslots ?? [])
     .filter((s) => selectedRoomId == null || s.roomId === selectedRoomId)
     .map((s) => ({
       ...s,
@@ -166,18 +166,18 @@ export default function Sidebar({
     }))
     .filter((s) => s.contents.length > 0);
 
-  // Search and the room filter still cover every talk, not just the shown ones
-  const [limit, setLimit] = useState(TALK_LIMIT);
+  // Search and the room filter still cover every session, not just the shown ones
+  const [limit, setLimit] = useState(SESSION_LIMIT);
   useEffect(
-    () => setLimit(TALK_LIMIT),
+    () => setLimit(SESSION_LIMIT),
     [track.id, q, selectedRoomId, filter.contentTypeId],
   );
-  const totalTalks = sessions.reduce((n, s) => n + s.contents.length, 0);
-  // A talk picked in the main search always shows, even past the limit
+  const totalSessions = timeslots.reduce((n, s) => n + s.contents.length, 0);
+  // A session picked in the main search always shows, even past the limit
   let hitPosition = -1;
   if (filter.contentId != null) {
     let i = 0;
-    for (const s of sessions) {
+    for (const s of timeslots) {
       const j = s.contents.findIndex((c) => c.id === filter.contentId);
       if (j >= 0) {
         hitPosition = i + j;
@@ -186,20 +186,20 @@ export default function Sidebar({
       i += s.contents.length;
     }
   }
-  const visibleTalks = Math.min(totalTalks, Math.max(limit, hitPosition + 1));
-  const shownSessions: typeof sessions = [];
-  let left = visibleTalks;
-  for (const s of sessions) {
+  const visibleSessions = Math.min(totalSessions, Math.max(limit, hitPosition + 1));
+  const shownTimeslots: typeof timeslots = [];
+  let left = visibleSessions;
+  for (const s of timeslots) {
     if (left <= 0) break;
     const contents = s.contents.slice(0, left);
     left -= contents.length;
-    shownSessions.push({ ...s, contents });
+    shownTimeslots.push({ ...s, contents });
   }
 
-  // Finds the session filling most of the visible area (below the sticky header) and reports its
+  // Finds the time slot filling most of the visible area (below the sticky header) and reports its
   // room, so its flower label highlights. At most once per frame.
   const listRef = useRef<HTMLOListElement>(null);
-  const shownIds = shownSessions.map((s) => s.id).join(",");
+  const shownIds = shownTimeslots.map((s) => s.id).join(",");
   useEffect(() => {
     const list = listRef.current;
     if (!list || !onViewRoom) return;
@@ -270,7 +270,7 @@ export default function Sidebar({
             {track.name}
           </h2>
           <p className="mt-2 text-sm text-mute">
-            {plural(totalSessions, "time slot")} |{" "}
+            {plural(totalTimeslots, "time slot")} |{" "}
             {plural(track.locations.length, "location")}
             {details && ` | ${plural(details.contentCount, "item")}`}
           </p>
@@ -364,7 +364,7 @@ export default function Sidebar({
                 className={`${chip} ${j === selectedIndex ? chipOn : chipOff}`}
               >
                 {l.room}
-                <span className="text-xs opacity-70">{l.sessions}</span>
+                <span className="text-xs opacity-70">{l.timeslots}</span>
               </button>
             ))}
           </div>
@@ -385,14 +385,14 @@ export default function Sidebar({
           </div>
         )}
 
-        <section aria-labelledby="sidebar-sessions">
+        <section aria-labelledby="sidebar-timeslots">
           <h3
-            id="sidebar-sessions"
+            id="sidebar-timeslots"
             className="mb-3 text-base font-semibold text-ink"
           >
             {selectedRoom ? `Time slots in ${selectedRoom}` : "Time slots"}
             <span className="ml-2 font-normal text-mute">
-              ({sessions.length}/{totalTalks} session{totalTalks === 1 ? "" : "s"})
+              ({timeslots.length}/{totalSessions} session{totalSessions === 1 ? "" : "s"})
             </span>
           </h3>
 
@@ -400,7 +400,7 @@ export default function Sidebar({
             <p className="text-sm text-mute">
               Programme details aren't available right now.
             </p>
-          ) : sessions.length === 0 ? (
+          ) : timeslots.length === 0 ? (
             <p className="rounded-control bg-paper-dim p-6 text-center text-sm text-mute">
               {q
                 ? `Nothing in this track matches “${q}”.`
@@ -408,11 +408,11 @@ export default function Sidebar({
             </p>
           ) : (
             <ol ref={listRef} className="space-y-5">
-              {shownSessions.map((s) => {
+              {shownTimeslots.map((s) => {
                 const timed = programme && s.startDate != null;
-                const sessionSaved = isSessionSaved(saved, s.id);
+                const timeslotSaved = isTimeslotSaved(saved, s.id);
                 return (
-                  <SessionBlock
+                  <TimeslotBlock
                     key={s.id}
                     date={
                       timed
@@ -429,9 +429,9 @@ export default function Sidebar({
                     title={s.name}
                     action={
                       <SaveButton
-                        saved={sessionSaved}
+                        saved={timeslotSaved}
                         name={s.name}
-                        onToggle={() => toggleSession(s.id, s.name)}
+                        onToggle={() => toggleTimeslot(s.id, s.name)}
                       />
                     }
                   >
@@ -458,14 +458,14 @@ export default function Sidebar({
                                   {c.award}
                                 </span>
                               )}
-                              {/* A saved session already covers its talks */}
-                              {!sessionSaved && (
+                              {/* A saved time slot already covers its sessions */}
+                              {!timeslotSaved && (
                                 <SaveButton
                                   className="ml-auto"
-                                  saved={isTalkSaved(saved, c.id, s.id)}
+                                  saved={isSessionSaved(saved, c.id, s.id)}
                                   name={c.title}
                                   onToggle={() =>
-                                    toggleTalk(c.id, s.id, c.title)
+                                    toggleSession(c.id, s.id, c.title)
                                   }
                                 />
                               )}
@@ -495,24 +495,24 @@ export default function Sidebar({
                         );
                       })}
                     </ul>
-                  </SessionBlock>
+                  </TimeslotBlock>
                 );
               })}
             </ol>
           )}
 
-          {visibleTalks < totalTalks && (
+          {visibleSessions < totalSessions && (
             <div className="mt-4 space-y-2 text-center">
               <p className="text-sm text-mute">
-                Showing {visibleTalks} of {totalTalks} talks. Search above to
+                Showing {visibleSessions} of {totalSessions} talks. Search above to
                 find a specific one.
               </p>
               <button
                 type="button"
-                onClick={() => setLimit(visibleTalks + TALK_LIMIT)}
+                onClick={() => setLimit(visibleSessions + SESSION_LIMIT)}
                 className={`${btnSecondary} w-full`}
               >
-                Show {Math.min(TALK_LIMIT, totalTalks - visibleTalks)} more
+                Show {Math.min(SESSION_LIMIT, totalSessions - visibleSessions)} more
                 sessions
               </button>
             </div>

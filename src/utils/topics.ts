@@ -1,5 +1,5 @@
 // Topics for the schedule quiz. The feed has no keywords, so topics come from terms in each
-// talk's title, session name and abstract.
+// session's title, time slot name and abstract.
 // A term matches the start of a word: "accessib" finds "accessibility".
 // A term starting with "=" must be the whole word: "=art" skips "artifact".
 // Terms with several words must appear together: "older adult".
@@ -54,9 +54,9 @@ export const TOPICS: Topic[] = [
   { id: "everyday", label: "Food, sleep & home life", terms: ["=sleep", "=food", "=eating", "cooking", "domestic", "household"] },
 ];
 
-const MIN_TALKS = 5;
+const MIN_SESSIONS = 5;
 
-// Score in the title or session name; the abstract alone scores 1
+// Score in the title or time slot name; the abstract alone scores 1
 export const STRONG = 3;
 
 export interface TermIndex {
@@ -94,14 +94,14 @@ export function getTermIndex(programme: ProgrammeData, list: Topic[]): TermIndex
   if (hit) return hit;
 
   const patterns = list.map((t) => [t, topicPattern(t)] as const);
-  const { sessionNames } = lookups(programme);
+  const { timeslotNames } = lookups(programme);
 
   const scores = new Map<ID, Map<string, number>>();
   const counts = new Map<string, number>();
   const anyCounts = new Map<string, number>();
   for (const c of programme.contents) {
     if (c.isBreak) continue;
-    const strong = ` ${normalize(`${c.title} ${sessionNames.get(c.id) ?? ""}`)} `;
+    const strong = ` ${normalize(`${c.title} ${timeslotNames.get(c.id) ?? ""}`)} `;
     const weak = ` ${normalize(c.abstract ?? "")} `;
     const m = new Map<string, number>();
     for (const [t, re] of patterns) {
@@ -131,7 +131,7 @@ export function getTopicIndex(programme: ProgrammeData): TopicIndex {
   const terms = getTermIndex(programme, TOPICS);
   const counts = terms.strongCounts;
 
-  let available = TOPICS.map((t) => ({ ...t, count: counts.get(t.id) ?? 0 })).filter((t) => t.count >= MIN_TALKS);
+  let available = TOPICS.map((t) => ({ ...t, count: counts.get(t.id) ?? 0 })).filter((t) => t.count >= MIN_SESSIONS);
   // Small or test programmes allow any topic with one strong match
   if (available.length < 6) available = TOPICS.map((t) => ({ ...t, count: counts.get(t.id) ?? 0 })).filter((t) => t.count > 0);
   available.sort((a, b) => a.label.localeCompare(b.label));

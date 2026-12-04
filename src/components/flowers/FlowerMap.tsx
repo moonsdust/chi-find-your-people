@@ -86,7 +86,7 @@ export interface FlowerMapProps {
 }
 
 interface SearchOption {
-  kind: "topic" | "person" | "track" | "talk";
+  kind: "topic" | "person" | "track" | "session";
   topicIndex: number;
   tipIndex: number;
   trackIndex: number;
@@ -111,7 +111,7 @@ const SEARCH_SECTIONS: {
   { kind: "topic", title: "Topics", max: 6 },
   { kind: "person", title: "People", max: 6 },
   { kind: "track", title: "Tracks", max: 4 },
-  { kind: "talk", title: "Sessions", max: 4 },
+  { kind: "session", title: "Sessions", max: 4 },
 ];
 
 const toFlowerData = (topics: TopicFlower[]): FlowerData[] =>
@@ -368,7 +368,7 @@ export default function FlowerMap({
         meta: peopleCount(t.people.length),
       }),
     );
-    // Each person once, on the flower of their main topic (the one with most of their talks)
+    // Each person once, on the flower of their main topic (the one with most of their sessions)
     const tipOf = topics.map((t) => new Map(t.people.map((p, j) => [p.id, j])));
     const seen = new Set<ID>();
     topics.forEach((t, i) =>
@@ -376,17 +376,17 @@ export default function FlowerMap({
         if (seen.has(p.id)) return;
         let best = i,
           bestJ = j,
-          bestTalks = p.talks.length;
+          bestSessions = p.sessions.length;
         tipOf.forEach((m, k) => {
           const q = m.get(p.id);
           if (
             k !== i &&
             q !== undefined &&
-            topics[k].people[q].talks.length > bestTalks
+            topics[k].people[q].sessions.length > bestSessions
           ) {
             best = k;
             bestJ = q;
-            bestTalks = topics[k].people[q].talks.length;
+            bestSessions = topics[k].people[q].sessions.length;
           }
         });
         seen.add(p.id);
@@ -414,7 +414,7 @@ export default function FlowerMap({
         label: shortTrack(t.name),
         fields: [{ text: t.name, weight: 3 }],
         meta: plural(
-          t.locations.reduce((n, l) => n + l.sessions, 0),
+          t.locations.reduce((n, l) => n + l.timeslots, 0),
           "time slot",
         ),
       }),
@@ -433,7 +433,7 @@ export default function FlowerMap({
         const type = types.get(content.typeId);
         const typeName = type?.displayName ?? type?.name ?? "Content";
         allOptions.push({
-          kind: "talk",
+          kind: "session",
           topicIndex: -1,
           tipIndex: -1,
           trackIndex: i,
@@ -521,10 +521,10 @@ export default function FlowerMap({
       const person = o.tipIndex >= 0 ? topics[o.topicIndex]?.people[o.tipIndex] : undefined;
       if (person) onPersonSelect?.(person.id);
     } else {
-      // Tracks and talks aren't on the map, so open the track details
+      // Tracks and sessions aren't on the map, so open the track details
       onOpenTrack?.(
         o.trackIndex,
-        o.kind === "talk"
+        o.kind === "session"
           ? {
               contentId: o.contentId ?? null,
               contentTypeId: o.contentTypeId ?? null,
@@ -727,7 +727,7 @@ export default function FlowerMap({
         </span>
         {onOpenAbout && !focused && activePanel !== "about" && (
           <button type="button" className="map-about-link map-about-link-title" onClick={onOpenAbout}>
-            About this map
+            About this website
           </button>
         )}
       </header>
@@ -744,7 +744,7 @@ export default function FlowerMap({
           {/* On phones the About link sits here, since the subtitle can fill its line */}
           {onOpenAbout && activePanel !== "about" && (
             <button type="button" className="map-about-link map-about-link-start" onClick={onOpenAbout}>
-              About this map
+              About this website
             </button>
           )}
         </div>

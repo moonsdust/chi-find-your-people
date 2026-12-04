@@ -1,8 +1,8 @@
-// Finds presenters whose talks match someone's interests, for "Find people like me"
+// Finds presenters whose sessions match someone's interests, for "Find people like me"
 import type { ID, ProgrammeData } from "../types/programmeData";
 import { authorNames, lookups, personName, roomName } from "./programme";
 import { getContentTypeColor } from "./contentTypeColor";
-import { getTalkIndex, parseKeywords } from "./schedule";
+import { getSessionIndex, parseKeywords } from "./schedule";
 import { getTermIndex, getTopicIndex, STRONG, type Topic } from "./topics";
 import { formatInConferenceTz } from "./trackDetails";
 
@@ -24,14 +24,14 @@ export interface PeopleAnswers {
   keywords: string;
 }
 
-export interface PersonTalk {
+export interface PersonSession {
   id: ID;
   title: string;
   typeName: string;
   color: string;
   authors: string[];
   abstract?: string;
-  session?: string;
+  timeslot?: string;
   when?: string;
   room?: string;
 }
@@ -41,16 +41,16 @@ export interface PersonMatch {
   name: string;
   affiliation: string;
   reasons: string[];
-  talks: PersonTalk[];
+  sessions: PersonSession[];
   score: number;
 }
 
-// Presented at its first session
-export function toPersonTalk(programme: ProgrammeData, c: ProgrammeData["contents"][number]): PersonTalk {
+// Presented at its first time slot
+export function toPersonSession(programme: ProgrammeData, c: ProgrammeData["contents"][number]): PersonSession {
   const L = lookups(programme);
-  const { types, sessions, slots, floorOf } = L;
-  const session = c.sessionIds.map((id) => sessions.get(id)).find(Boolean);
-  const slot = session ? slots.get(session.timeSlotId) : undefined;
+  const { types, timeslots, slots, floorOf } = L;
+  const timeslot = c.sessionIds.map((id) => timeslots.get(id)).find(Boolean);
+  const slot = timeslot ? slots.get(timeslot.timeSlotId) : undefined;
   const type = types.get(c.typeId);
   return {
     id: c.id,
@@ -59,9 +59,9 @@ export function toPersonTalk(programme: ProgrammeData, c: ProgrammeData["content
     color: getContentTypeColor(c.typeId, type?.color),
     authors: authorNames(L, c),
     abstract: c.abstract,
-    session: session?.name,
-    room: session
-      ? `${roomName(L, session.roomId)}${floorOf.has(session.roomId) ? ` (${floorOf.get(session.roomId)})` : ""}`
+    timeslot: timeslot?.name,
+    room: timeslot
+      ? `${roomName(L, timeslot.roomId)}${floorOf.has(timeslot.roomId) ? ` (${floorOf.get(timeslot.roomId)})` : ""}`
       : undefined,
     when: slot
       ? formatInConferenceTz(programme, slot.startDate, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
@@ -69,7 +69,7 @@ export function toPersonTalk(programme: ProgrammeData, c: ProgrammeData["content
   };
 }
 
-// Uses the affiliation listed on this talk, else the author's first
+// Uses the affiliation listed on this session, else the author's first
 export function affiliationOf(
   author: ProgrammeData["contents"][number]["authors"][number],
   person: ProgrammeData["people"][number],
@@ -87,12 +87,14 @@ export const MAX_PEOPLE = 30;
 
 // Topics and typed words say what someone works on; methods say how, so they count less
 const WEIGHT = { topic: 1, keyword: 1, method: 0.5 };
-// Small bonus for more matching talks, so it mostly breaks ties
-const DEPTH_BONUS = 0.15;
+// Bonus for the share of a person's sessions that match, so someone whose work centres on these
+// interests beats someone with one match among many sessions
+const FOCUS_WEIGHT = 0.5;
 
-// Best fits first. A talk matches a topic fully in its title or session name, partly in the
+// Best fits first. A session matches a topic fully in its title or time slot name, partly in the
 // abstract. A person's score adds up their best match per chosen item, so covering more
-// interests ranks higher and many weak matches don't beat one strong one.
+// interests ranks higher and many weak matches don't beat one strong one. The share of their
+// sessions that match counts, not how many sessions they have.
 export function findPeople(programme: ProgrammeData, answers: PeopleAnswers): PersonMatch[] {
   const topics = getTopicIndex(programme);
   const methods = getTermIndex(programme, METHODS);
@@ -102,20 +104,31 @@ export function findPeople(programme: ProgrammeData, answers: PeopleAnswers): Pe
   const chosenMethods = answers.methodIds.filter((id) => methodLabels.has(id));
 
   const keywords = parseKeywords(answers.keywords);
-  const talkIndex = keywords.length ? getTalkIndex(programme) : null;
+  const sessionIndex = keywords.length ? getSessionIndex(programme) : null;
   const keywordHits = keywords.map((k) => {
     const byId = new Map<ID, number>();
-    if (talkIndex) for (const [doc, s] of talkIndex.index.search(k)) byId.set(talkIndex.ids[doc], s);
+    if (sessionIndex) for (const [doc, s] of sessionIndex.index.search(k)) byId.set(sessionIndex.ids[doc], s);
     return byId;
   });
   const hasWhat = chosenTopics.length > 0 || keywords.length > 0;
 
   const { people } = lookups(programme);
 
-  type Found = Omit<PersonMatch, "score" | "talks"> & {
+  // Every session each person is an author on, matching or not
+  const allSessions = new Map<ID, Set<ID>>();
+  for (const c of programme.contents) {
+    if (c.isBreak) continue;
+    for (const a of c.authors) {
+      let ids = allSessions.get(a.personId);
+      if (!ids) allSessions.set(a.personId, (ids = new Set()));
+      ids.add(c.id);
+    }
+  }
+
+  type Found = Omit<PersonMatch, "score" | "sessions"> & {
     // Best match (0 to 1) per chosen item, keyed by label
     best: Map<string, { strength: number; weight: number }>;
-    talks: { talk: PersonTalk; fit: number }[];
+    sessions: { session: PersonSession; fit: number }[];
   };
   const found = new Map<ID, Found>();
 
@@ -140,18 +153,18 @@ export function findPeople(programme: ProgrammeData, answers: PeopleAnswers): Pe
     // With topics or words chosen, a method alone isn't enough
     if (hasWhat ? matched.length === howCount : howCount === 0) continue;
     const fit = matched.reduce((n, m) => n + m.strength * m.weight, 0);
-    const talk = toPersonTalk(programme, c);
+    const session = toPersonSession(programme, c);
 
     for (const a of c.authors) {
       const p = people.get(a.personId);
       if (!p) continue;
       let f = found.get(p.id);
       if (!f) {
-        f = { id: p.id, name: personName(p), affiliation: affiliationOf(a, p), reasons: [], talks: [], best: new Map() };
+        f = { id: p.id, name: personName(p), affiliation: affiliationOf(a, p), reasons: [], sessions: [], best: new Map() };
         found.set(p.id, f);
       }
-      if (f.talks.some((t) => t.talk.id === talk.id)) continue; // listed twice as an author
-      f.talks.push({ talk, fit });
+      if (f.sessions.some((t) => t.session.id === session.id)) continue; // listed twice as an author
+      f.sessions.push({ session, fit });
       for (const m of matched) {
         const was = f.best.get(m.label);
         if (!was || was.strength < m.strength) f.best.set(m.label, { strength: m.strength, weight: m.weight });
@@ -160,17 +173,20 @@ export function findPeople(programme: ProgrammeData, answers: PeopleAnswers): Pe
   }
 
   return [...found.values()]
-    .map(({ best, talks, ...f }) => {
+    .map(({ best, sessions, ...f }) => {
       const coverage = [...best.values()].reduce((n, b) => n + b.strength * b.weight, 0);
+      const share = sessions.length / (allSessions.get(f.id)?.size || sessions.length);
       return {
         ...f,
-        score: coverage + DEPTH_BONUS * Math.log2(talks.length),
+        share,
+        score: coverage + FOCUS_WEIGHT * share,
         reasons: [...best].sort((a, b) => b[1].strength * b[1].weight - a[1].strength * a[1].weight).map(([label]) => label),
-        talks: talks.sort((a, b) => b.fit - a.fit || a.talk.title.localeCompare(b.talk.title)).map((t) => t.talk),
+        sessions: sessions.sort((a, b) => b.fit - a.fit || a.session.title.localeCompare(b.session.title)).map((t) => t.session),
       };
     })
-    .sort((a, b) => b.score - a.score || b.talks.length - a.talks.length || a.name.localeCompare(b.name))
-    .slice(0, MAX_PEOPLE);
+    .sort((a, b) => b.score - a.score || b.share - a.share || a.name.localeCompare(b.name))
+    .slice(0, MAX_PEOPLE)
+    .map(({ share: _share, ...p }) => p);
 }
 
 export function peopleToText(programme: ProgrammeData, list: Omit<PersonMatch, "score">[]): string {
@@ -179,7 +195,7 @@ export function peopleToText(programme: ProgrammeData, list: Omit<PersonMatch, "
   for (const p of list) {
     lines.push("", p.affiliation ? `${p.name}, ${p.affiliation}` : p.name);
     if (p.reasons.length) lines.push(`In common: ${p.reasons.slice(0, 3).join("; ")}`);
-    for (const t of p.talks) {
+    for (const t of p.sessions) {
       const where = [t.when, t.room].filter(Boolean).join(", ");
       lines.push(`  • ${t.title} (${t.typeName})${where ? `, ${where}` : ""}`);
     }

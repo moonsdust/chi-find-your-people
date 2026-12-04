@@ -4,23 +4,23 @@ import type { ReactNode } from "react";
 import type { ProgrammeData } from "../../types/programmeData";
 import type { Track } from "../../types/tracks";
 import { lookups, peopleCount, plural } from "../../utils/programme";
-import { toPersonTalk } from "../../utils/people";
+import { toPersonSession } from "../../utils/people";
 import { isPersonSaved, togglePerson, useSavedPeople, type SavedPerson } from "../../utils/savedPeople";
 import { getTopicMap } from "../../utils/topicPeople";
 import { PersonCard } from "../saved/PersonCard";
-import { searchProgramme, type TalkResult } from "../../utils/search";
+import { searchProgramme, type SessionResult } from "../../utils/search";
 import {
+  isTimeslotSaved,
   isSessionSaved,
-  isTalkSaved,
-  toggleTalk,
+  toggleSession,
   useSavedSchedule,
   type SavedSchedule,
 } from "../../utils/savedSchedule";
-import { QuizFrame, TalkDetails } from "../quiz/QuizFrame";
+import { QuizFrame, SessionDetails } from "../quiz/QuizFrame";
 import { SaveButton } from "../ui/SaveButton";
 import { btnSecondary, chip, chipOff, input } from "../ui/styles";
 
-const TALKS_PER_PAGE = 30;
+const SESSIONS_PER_PAGE = 30;
 const PEOPLE_PER_PAGE = 10;
 
 export interface SearchResultsProps {
@@ -44,7 +44,7 @@ function Section({
 }) {
   return (
     <section className="space-y-3">
-      <h4 className="border-b border-default-medium pb-1 text-base font-semibold text-ink">
+      <h4 className="text-base font-semibold text-ink">
         {title} <span className="font-normal text-mute">({count})</span>
       </h4>
       {children}
@@ -52,16 +52,16 @@ function Section({
   );
 }
 
-// Hidden when the whole session is already saved, as in "Plan my schedule"
-function talkAction(saved: SavedSchedule, t: TalkResult) {
-  if (t.sessionId === undefined || isSessionSaved(saved, t.sessionId))
+// Hidden when the whole time slot is already saved, as in "Plan my schedule"
+function sessionAction(saved: SavedSchedule, t: SessionResult) {
+  if (t.timeslotId === undefined || isTimeslotSaved(saved, t.timeslotId))
     return undefined;
-  const sessionId = t.sessionId;
+  const timeslotId = t.timeslotId;
   return (
     <SaveButton
-      saved={isTalkSaved(saved, t.id, sessionId)}
+      saved={isSessionSaved(saved, t.id, timeslotId)}
       name={t.title}
-      onToggle={() => toggleTalk(t.id, sessionId, t.title)}
+      onToggle={() => toggleSession(t.id, timeslotId, t.title)}
     />
   );
 }
@@ -75,7 +75,7 @@ export default function SearchResults({
   className = "",
 }: SearchResultsProps) {
   const [text, setText] = useState(query);
-  const [limit, setLimit] = useState(TALKS_PER_PAGE);
+  const [limit, setLimit] = useState(SESSIONS_PER_PAGE);
   const [peopleLimit, setPeopleLimit] = useState(PEOPLE_PER_PAGE);
   const saved = useSavedSchedule();
   const savedPeople = useSavedPeople();
@@ -84,7 +84,7 @@ export default function SearchResults({
   // A new search from the map replaces what's here
   useEffect(() => {
     setText(query);
-    setLimit(TALKS_PER_PAGE);
+    setLimit(SESSIONS_PER_PAGE);
   }, [query]);
 
   // Start at the top and focus the heading for screen readers
@@ -99,15 +99,15 @@ export default function SearchResults({
     () =>
       programme
         ? searchProgramme(programme, tracks, deferred)
-        : { people: [], tracks: [], rooms: [], talks: [] },
+        : { people: [], tracks: [], rooms: [], sessions: [] },
     [programme, tracks, deferred],
   );
   useEffect(() => {
-    setLimit(TALKS_PER_PAGE);
+    setLimit(SESSIONS_PER_PAGE);
     setPeopleLimit(PEOPLE_PER_PAGE);
   }, [deferred]);
   const total =
-    results.people.length + results.tracks.length + results.rooms.length + results.talks.length;
+    results.people.length + results.tracks.length + results.rooms.length + results.sessions.length;
 
   const shownPeople = useMemo((): SavedPerson[] => {
     if (!programme) return [];
@@ -118,9 +118,9 @@ export default function SearchResults({
       name: p.name,
       affiliation: p.affiliation,
       reasons: (topicMap.topicsOf.get(p.id) ?? []).map((i) => topicMap.topics[i].label),
-      talks: p.talkIds.flatMap((id) => {
+      sessions: p.sessionIds.flatMap((id) => {
         const c = contents.get(id);
-        return c ? [toPersonTalk(programme, c)] : [];
+        return c ? [toPersonSession(programme, c)] : [];
       }),
     }));
   }, [programme, results.people, peopleLimit]);
@@ -129,7 +129,7 @@ export default function SearchResults({
     results.people.length && peopleCount(results.people.length),
     results.tracks.length && plural(results.tracks.length, "track"),
     results.rooms.length && plural(results.rooms.length, "room"),
-    results.talks.length && plural(results.talks.length, "session"),
+    results.sessions.length && plural(results.sessions.length, "session"),
   ]
     .filter(Boolean)
     .join(", ");
@@ -172,7 +172,7 @@ export default function SearchResults({
           : total === 0
             ? "No matches. Try another spelling or fewer words."
             : `${summary}. ${
-                results.talks.length
+                results.sessions.length
                   ? "Tap a session for its abstract, authors and room."
                   : "Tap one to open it on the map."
               }`}
@@ -221,7 +221,7 @@ export default function SearchResults({
                   >
                     {t.name}
                     <span className="text-xs opacity-60">
-                      {plural(t.sessions, "time slot")}
+                      {plural(t.timeslots, "time slot")}
                     </span>
                   </button>
                 </li>
@@ -254,29 +254,29 @@ export default function SearchResults({
           </Section>
         )}
 
-        {results.talks.length > 0 && (
-          <Section title="Sessions" count={results.talks.length}>
+        {results.sessions.length > 0 && (
+          <Section title="Sessions" count={results.sessions.length}>
             <ul className="space-y-0.5">
-              {results.talks.slice(0, limit).map((t) => (
-                <TalkDetails
+              {results.sessions.slice(0, limit).map((t) => (
+                <SessionDetails
                   key={t.id}
-                  talk={t}
+                  session={t}
                   where={t.where}
-                  action={talkAction(saved, t)}
+                  action={sessionAction(saved, t)}
                 />
               ))}
             </ul>
-            {results.talks.length > limit && (
+            {results.sessions.length > limit && (
               <div className="space-y-2 pt-2 text-center">
                 <p className="text-xs text-mute">
-                  Showing {limit} of {results.talks.length} talks.
+                  Showing {limit} of {results.sessions.length} talks.
                 </p>
                 <button
                   type="button"
-                  onClick={() => setLimit(limit + TALKS_PER_PAGE)}
+                  onClick={() => setLimit(limit + SESSIONS_PER_PAGE)}
                   className={`${btnSecondary} w-full text-sm`}
                 >
-                  Show {Math.min(TALKS_PER_PAGE, results.talks.length - limit)}{" "}
+                  Show {Math.min(SESSIONS_PER_PAGE, results.sessions.length - limit)}{" "}
                   more sessions
                 </button>
               </div>

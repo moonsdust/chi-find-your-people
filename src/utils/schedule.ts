@@ -1,4 +1,4 @@
-// Turns quiz answers into a schedule. Sessions are scored by how well their talks match, and
+// Turns quiz answers into a schedule. Time slots are scored by how well their sessions match, and
 // the best ones that don't clash are picked.
 import type { ID, ProgrammeData } from "../types/programmeData";
 import { authorNames, lookups, plural, roomName } from "./programme";
@@ -20,7 +20,7 @@ export interface QuizAnswers {
   keywords: string;
 }
 
-// Most sessions per day for each pace
+// Most time slots per day for each pace
 export const PACE_LIMIT: Record<Pace, number> = { relaxed: 2, balanced: 4, packed: Infinity };
 
 export interface QuizOptions {
@@ -29,7 +29,7 @@ export interface QuizOptions {
   days: { key: string; label: string }[];
 }
 
-export interface PlannedTalk {
+export interface PlannedSession {
   id: ID;
   title: string;
   typeName: string;
@@ -38,7 +38,7 @@ export interface PlannedTalk {
   abstract?: string;
 }
 
-export interface PlannedSession {
+export interface PlannedTimeslot {
   id: ID;
   name: string;
   room: string;
@@ -49,17 +49,17 @@ export interface PlannedSession {
   timeLabel: string;
   // e.g. "3 sessions on Accessibility & disability"
   reasons: string[];
-  matches: PlannedTalk[];
+  matches: PlannedSession[];
   // In programme order
-  others: PlannedTalk[];
-  talkCount: number;
+  others: PlannedSession[];
+  sessionCount: number;
   score: number;
 }
 
 export interface PlannedDay {
   key: string;
   label: string;
-  sessions: PlannedSession[];
+  timeslots: PlannedTimeslot[];
 }
 
 const dayKeyOf = (programme: ProgrammeData, ms: number) =>
@@ -76,47 +76,47 @@ export const parseKeywords = (text: string) =>
 
 // Built once per programme
 
-interface TalkIndex {
+interface SessionIndex {
   ids: ID[];
   index: FuzzyIndex;
 }
-const talkIndexCache = new WeakMap<ProgrammeData, TalkIndex>();
+const sessionIndexCache = new WeakMap<ProgrammeData, SessionIndex>();
 
-export function getTalkIndex(programme: ProgrammeData): TalkIndex {
-  const hit = talkIndexCache.get(programme);
+export function getSessionIndex(programme: ProgrammeData): SessionIndex {
+  const hit = sessionIndexCache.get(programme);
   if (hit) return hit;
-  const { sessionNames } = lookups(programme);
-  const talks = programme.contents.filter((c) => !c.isBreak);
+  const { timeslotNames } = lookups(programme);
+  const sessions = programme.contents.filter((c) => !c.isBreak);
   const built = {
-    ids: talks.map((c) => c.id),
+    ids: sessions.map((c) => c.id),
     index: new FuzzyIndex(
-      talks.map((c) => [
+      sessions.map((c) => [
         { text: c.title, weight: 3 },
-        { text: sessionNames.get(c.id) ?? "", weight: 3 },
+        { text: timeslotNames.get(c.id) ?? "", weight: 3 },
         { text: [...(c.keywords ?? []), ...(c.tags ?? [])].join(" "), weight: 2 },
         { text: c.abstract ?? "", weight: 0.5 },
       ]),
     ),
   };
-  talkIndexCache.set(programme, built);
+  sessionIndexCache.set(programme, built);
   return built;
 }
 
-// Only topics, types and days that have sessions
+// Only topics, types and days that have time slots
 export function getQuizOptions(programme: ProgrammeData): QuizOptions {
   const { contents, slots } = lookups(programme);
   const usedTypes = new Set<ID>();
   const days = new Map<string, { key: string; label: string; start: number }>();
 
-  for (const session of programme.sessions) {
+  for (const timeslot of programme.sessions) {
     let hasContent = false;
-    for (const id of session.contentIds) {
+    for (const id of timeslot.contentIds) {
       const c = contents.get(id);
       if (!c || c.isBreak) continue;
       hasContent = true;
       usedTypes.add(c.typeId);
     }
-    const slot = slots.get(session.timeSlotId);
+    const slot = slots.get(timeslot.timeSlotId);
     if (hasContent && slot) {
       const key = dayKeyOf(programme, slot.startDate);
       if (!days.has(key)) days.set(key, { key, label: dayLabelOf(programme, slot.startDate), start: slot.startDate });
@@ -142,30 +142,30 @@ export function buildSchedule(programme: ProgrammeData, answers: QuizAnswers): P
 
   // Keyword to content id to score (fuzzy, so "visulisation" still works)
   const keywords = parseKeywords(answers.keywords);
-  const talkIndex = keywords.length ? getTalkIndex(programme) : null;
+  const sessionIndex = keywords.length ? getSessionIndex(programme) : null;
   const keywordHits = keywords.map((k) => {
     const byId = new Map<ID, number>();
-    if (talkIndex) for (const [doc, s] of talkIndex.index.search(k)) byId.set(talkIndex.ids[doc], s);
+    if (sessionIndex) for (const [doc, s] of sessionIndex.index.search(k)) byId.set(sessionIndex.ids[doc], s);
     return byId;
   });
 
   const L = lookups(programme);
   const { contents, slots, types, floorOf } = L;
 
-  const candidates: PlannedSession[] = [];
-  for (const session of programme.sessions) {
-    const slot = slots.get(session.timeSlotId);
+  const candidates: PlannedTimeslot[] = [];
+  for (const timeslot of programme.sessions) {
+    const slot = slots.get(timeslot.timeSlotId);
     if (!slot) continue;
     const dayKey = dayKeyOf(programme, slot.startDate);
     if (days.size > 0 && !days.has(dayKey)) continue;
 
     let score = 0;
-    let talkCount = 0;
+    let sessionCount = 0;
     const perTopic = new Map<string, number>();
     const matchedWords = new Set<string>();
-    const matches: (PlannedTalk & { score: number })[] = [];
-    const others: PlannedTalk[] = [];
-    const toTalk = (c: (typeof programme.contents)[number]): PlannedTalk => {
+    const matches: (PlannedSession & { score: number })[] = [];
+    const others: PlannedSession[] = [];
+    const toSession = (c: (typeof programme.contents)[number]): PlannedSession => {
       const type = types.get(c.typeId);
       return {
         id: c.id,
@@ -177,12 +177,12 @@ export function buildSchedule(programme: ProgrammeData, answers: QuizAnswers): P
       };
     };
 
-    for (const id of session.contentIds) {
+    for (const id of timeslot.contentIds) {
       const c = contents.get(id);
       if (!c || c.isBreak) continue;
-      talkCount++;
+      sessionCount++;
       if (typeIds.size > 0 && !typeIds.has(c.typeId)) {
-        others.push(toTalk(c));
+        others.push(toSession(c));
         continue;
       }
 
@@ -203,20 +203,20 @@ export function buildSchedule(programme: ProgrammeData, answers: QuizAnswers): P
         }
       });
       if (s === 0) {
-        others.push(toTalk(c));
+        others.push(toSession(c));
         continue;
       }
 
       score += s;
-      matches.push({ ...toTalk(c), score: s });
+      matches.push({ ...toSession(c), score: s });
     }
     if (score === 0) continue;
 
     candidates.push({
-      id: session.id,
-      name: session.name,
-      room: roomName(L, session.roomId),
-      floor: floorOf.get(session.roomId),
+      id: timeslot.id,
+      name: timeslot.name,
+      room: roomName(L, timeslot.roomId),
+      floor: floorOf.get(timeslot.roomId),
       start: slot.startDate,
       end: slot.endDate,
       dayKey,
@@ -229,14 +229,14 @@ export function buildSchedule(programme: ProgrammeData, answers: QuizAnswers): P
       ],
       matches: matches.sort((a, b) => b.score - a.score).map(({ score: _s, ...t }) => t),
       others,
-      talkCount,
+      sessionCount,
       score,
     });
   }
 
   // Best first; skip clashes and full days
   candidates.sort((a, b) => b.score - a.score || a.start - b.start);
-  const chosen: PlannedSession[] = [];
+  const chosen: PlannedTimeslot[] = [];
   const perDay = new Map<string, number>();
   for (const c of candidates) {
     if ((perDay.get(c.dayKey) ?? 0) >= limit) continue;
@@ -251,10 +251,10 @@ export function buildSchedule(programme: ProgrammeData, answers: QuizAnswers): P
   for (const s of chosen) {
     let day = out[out.length - 1];
     if (!day || day.key !== s.dayKey) {
-      day = { key: s.dayKey, label: dayLabelOf(programme, s.start), sessions: [] };
+      day = { key: s.dayKey, label: dayLabelOf(programme, s.start), timeslots: [] };
       out.push(day);
     }
-    day.sessions.push(s);
+    day.timeslots.push(s);
   }
   return out;
 }
@@ -265,18 +265,18 @@ export function scheduleToText(programme: ProgrammeData, days: PlannedDay[]): st
   const lines = [`My ${name} schedule`];
   for (const day of days) {
     lines.push("", `== ${day.label} ==`);
-    for (const s of day.sessions) {
+    for (const s of day.timeslots) {
       lines.push("", `${s.timeLabel}, ${s.room}${s.floor ? ` (${s.floor})` : ""}`, s.name);
       if (s.reasons.length) lines.push(`Why: ${s.reasons.join("; ")}`);
       if (s.matches.length) {
         lines.push("Sessions to catch:");
-        for (const t of s.matches.slice(0, 20)) { // top 20 per session
+        for (const t of s.matches.slice(0, 20)) { // top 20 per time slot
           const by = t.authors.length
             ? `, ${t.authors.slice(0, 3).join(", ")}${t.authors.length > 3 ? " et al." : ""}`
             : "";
           lines.push(`  • ${t.title} (${t.typeName})${by}`);
         }
-        const others = s.talkCount - Math.min(s.matches.length, 20);
+        const others = s.sessionCount - Math.min(s.matches.length, 20);
         if (others > 0) lines.push(`  + ${plural(others, "more session")} in this time slot`);
       }
     }
@@ -284,12 +284,12 @@ export function scheduleToText(programme: ProgrammeData, days: PlannedDay[]): st
   return lines.join("\n");
 }
 
-// Saved items as days of sessions, so they can be shown and exported like a planned schedule.
-// A whole saved session lists all its talks; otherwise only the added talks.
-export function buildSavedSchedule(programme: ProgrammeData, saved: { sessions: ID[]; talks: { talkId: ID; sessionId: ID }[] }): PlannedDay[] {
+// Saved items as days of time slots, so they can be shown and exported like a planned schedule.
+// A whole saved time slot lists all its sessions; otherwise only the added sessions.
+export function buildSavedSchedule(programme: ProgrammeData, saved: { timeslots: ID[]; sessions: { sessionId: ID; timeslotId: ID }[] }): PlannedDay[] {
   const L = lookups(programme);
-  const { contents, sessions, slots, types, floorOf } = L;
-  const toTalk = (c: (typeof programme.contents)[number]): PlannedTalk => {
+  const { contents, timeslots, slots, types, floorOf } = L;
+  const toSession = (c: (typeof programme.contents)[number]): PlannedSession => {
     const type = types.get(c.typeId);
     return {
       id: c.id,
@@ -301,38 +301,38 @@ export function buildSavedSchedule(programme: ProgrammeData, saved: { sessions: 
     };
   };
 
-  // Session id to talk ids (null means the whole session)
+  // Time slot id to session ids (null means the whole time slot)
   const picked = new Map<ID, Set<ID> | null>();
-  for (const id of saved.sessions) picked.set(id, null);
-  for (const { talkId, sessionId } of saved.talks) {
-    const set = picked.get(sessionId);
+  for (const id of saved.timeslots) picked.set(id, null);
+  for (const { sessionId, timeslotId } of saved.sessions) {
+    const set = picked.get(timeslotId);
     if (set === null) continue;
-    picked.set(sessionId, (set ?? new Set<ID>()).add(talkId));
+    picked.set(timeslotId, (set ?? new Set<ID>()).add(sessionId));
   }
 
-  const list: PlannedSession[] = [];
-  for (const [id, talkIds] of picked) {
-    const session = sessions.get(id);
-    const slot = session && slots.get(session.timeSlotId);
-    if (!session || !slot) continue; // no longer in the programme
-    const talks = session.contentIds
+  const list: PlannedTimeslot[] = [];
+  for (const [id, sessionIds] of picked) {
+    const timeslot = timeslots.get(id);
+    const slot = timeslot && slots.get(timeslot.timeSlotId);
+    if (!timeslot || !slot) continue; // no longer in the programme
+    const sessions = timeslot.contentIds
       .map((cid) => contents.get(cid))
-      .filter((c) => c !== undefined && !c.isBreak && (talkIds === null || talkIds.has(c.id)))
-      .map((c) => toTalk(c!));
-    if (talkIds !== null && talks.length === 0) continue;
+      .filter((c) => c !== undefined && !c.isBreak && (sessionIds === null || sessionIds.has(c.id)))
+      .map((c) => toSession(c!));
+    if (sessionIds !== null && sessions.length === 0) continue;
     list.push({
-      id: session.id,
-      name: session.name,
-      room: roomName(L, session.roomId),
-      floor: floorOf.get(session.roomId),
+      id: timeslot.id,
+      name: timeslot.name,
+      room: roomName(L, timeslot.roomId),
+      floor: floorOf.get(timeslot.roomId),
       start: slot.startDate,
       end: slot.endDate,
       dayKey: dayKeyOf(programme, slot.startDate),
       timeLabel: formatTimeRange(programme, slot.startDate, slot.endDate),
       reasons: [],
-      matches: talks,
+      matches: sessions,
       others: [],
-      talkCount: session.contentIds.filter((cid) => !contents.get(cid)?.isBreak).length,
+      sessionCount: timeslot.contentIds.filter((cid) => !contents.get(cid)?.isBreak).length,
       score: 0,
     });
   }
@@ -342,10 +342,10 @@ export function buildSavedSchedule(programme: ProgrammeData, saved: { sessions: 
   for (const s of list) {
     let day = out[out.length - 1];
     if (!day || day.key !== s.dayKey) {
-      day = { key: s.dayKey, label: dayLabelOf(programme, s.start), sessions: [] };
+      day = { key: s.dayKey, label: dayLabelOf(programme, s.start), timeslots: [] };
       out.push(day);
     }
-    day.sessions.push(s);
+    day.timeslots.push(s);
   }
   return out;
 }

@@ -12,7 +12,7 @@ export interface AboutPageProps {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-2">
-      <h3 className="border-b border-default-medium pb-1 text-base font-semibold text-ink">
+      <h3 className="text-base font-semibold text-ink">
         {title}
       </h3>
       {children}
@@ -34,7 +34,6 @@ export default function AboutPage({
   }, []);
 
   const conf = programme?.conference;
-  const published = programme?.publicationInfo?.publicationDate;
 
   return (
     <QuizFrame
@@ -45,14 +44,14 @@ export default function AboutPage({
       onClose={onClose}
       className={className}
     >
-      <div className="max-w-prose space-y-8 text-sm leading-relaxed">
+      <div className="max-w-prose space-y-10 text-sm leading-relaxed">
         <div>
           <h3
             ref={headingRef}
             tabIndex={-1}
             className="text-2xl font-semibold leading-tight tracking-tight outline-none"
           >
-            About this map
+            About this website
           </h3>
           <p className="mt-3">
             CHI Find Your People is a web app for YOU, a CHI Conference attendee who want to connect with others who have similar research interests as you but you are overwhelmed with where to start. 

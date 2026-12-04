@@ -1,6 +1,6 @@
 // Saves the schedule or saved people as an A4 PDF. Pages are drawn on a canvas so any script
 // renders in the app font, then wrapped in a minimal PDF (no library). Pages break between
-// sessions unless one is taller than a page. Text isn't selectable; "Copy text" covers that.
+// time slots unless one is taller than a page. Text isn't selectable; "Copy text" covers that.
 import { cssVar, resolveColor } from "./cssVars";
 import type { SavedPerson } from "./savedPeople";
 import type { PlannedDay } from "./schedule";
@@ -15,7 +15,7 @@ const PAGE_H = Math.round((W * A4.h) / A4.w);
 // 1.25 x 1080px across A4 is about 165 dpi
 const RENDER_SCALE = 1.25;
 const JPEG_QUALITY = 0.82;
-const TALKS_PER_SESSION = 5;
+const SESSIONS_PER_TIMESLOT = 5;
 // Room for the page number
 const FOOTER = 48;
 
@@ -74,7 +74,7 @@ interface CardWriter {
   x: number;
   max: number;
   // A square in the type's colour, "Title (Type)", and optionally where and when
-  talk: (t: { title: string; typeName: string; color: string }, where?: string) => void;
+  session: (t: { title: string; typeName: string; color: string }, where?: string) => void;
 }
 
 // Lays out one long column, drawing only when `draw` is true. Returns the height and the
@@ -120,7 +120,7 @@ function layout(ctx: CanvasRenderingContext2D, C: Theme, title: string, subtitle
     afterHeading = false;
     const x = PAD + CARD_PAD;
     const max = inner - CARD_PAD * 2;
-    const talk: CardWriter["talk"] = (t, where) => {
+    const session: CardWriter["session"] = (t, where) => {
       const start = y;
       text(`${t.title} (${t.typeName})`, x + 28, 24, 400, C.fg, max - 28);
       if (where) text(where, x + 28, 20, 400, C.mute, max - 28);
@@ -135,7 +135,7 @@ function layout(ctx: CanvasRenderingContext2D, C: Theme, title: string, subtitle
       const was = draw;
       draw = paint;
       y = top + CARD_PAD;
-      body({ text, gap, x, max, talk });
+      body({ text, gap, x, max, session });
       y += CARD_PAD - 6;
       draw = was;
       return y - top;
@@ -164,8 +164,8 @@ const scheduleContent =
   ({ heading, card, gap }: Writer) => {
     for (const day of days) {
       heading(day.label);
-      for (const s of day.sessions) {
-        card(({ text, gap, x, max, talk }) => {
+      for (const s of day.timeslots) {
+        card(({ text, gap, x, max, session }) => {
           text(`${s.timeLabel}, ${s.room}${s.floor ? ` (${s.floor})` : ""}`, x, 26, 600, C.ink, max);
           gap(6);
           text(s.name, x, 34, 600, C.fg, max, 1.3);
@@ -173,10 +173,10 @@ const scheduleContent =
             gap(6);
             text(s.reasons.join(", "), x, 22, 400, C.mute, max);
           }
-          const talks = s.matches.slice(0, TALKS_PER_SESSION);
-          if (talks.length) gap(12);
-          for (const t of talks) talk(t);
-          const more = s.matches.length - talks.length + s.others.length;
+          const sessions = s.matches.slice(0, SESSIONS_PER_TIMESLOT);
+          if (sessions.length) gap(12);
+          for (const t of sessions) session(t);
+          const more = s.matches.length - sessions.length + s.others.length;
           if (more > 0) text(`+ ${more} more session${more === 1 ? "" : "s"} in this time slot`, x + 28, 22, 400, C.mute, max - 28);
         });
       }
@@ -188,15 +188,15 @@ const peopleContent =
   (C: Theme, people: SavedPerson[]) =>
   ({ card }: Writer) => {
     for (const p of people) {
-      card(({ text, gap, x, max, talk }) => {
+      card(({ text, gap, x, max, session }) => {
         text(p.name, x, 34, 600, C.fg, max, 1.3);
         if (p.affiliation) text(p.affiliation, x, 22, 400, C.mute, max);
         if (p.reasons.length) {
           gap(6);
           text(`In common: ${p.reasons.slice(0, 4).join(", ")}`, x, 22, 400, C.ink, max);
         }
-        if (p.talks.length) gap(12);
-        for (const t of p.talks) talk(t, [t.when, t.room, t.session].filter(Boolean).join(", ") || undefined);
+        if (p.sessions.length) gap(12);
+        for (const t of p.sessions) session(t, [t.when, t.room, t.timeslot].filter(Boolean).join(", ") || undefined);
       });
     }
   };

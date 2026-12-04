@@ -1,4 +1,4 @@
-// "Find people like me" asks a few questions, then lists presenters whose talks match
+// "Find people like me" asks a few questions, then lists presenters whose sessions match
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type { ID, ProgrammeData } from "../../types/programmeData";

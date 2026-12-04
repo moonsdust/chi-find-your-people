@@ -168,10 +168,10 @@ export function MapList({
         {isPreviewed && (
           <div id={previewId} className="map-list-preview">
             <p>
-              {plural(t.talkCount, "session")}. Presenting the most:{" "}
+              {plural(t.sessionCount, "session")}. Presenting the most:{" "}
               {t.people
                 .slice(0, PREVIEW_PEOPLE)
-                .map((p) => `${p.name} (${plural(p.talks.length, "session")})`)
+                .map((p) => `${p.name} (${plural(p.sessions.length, "session")})`)
                 .join(", ")}
               .
             </p>

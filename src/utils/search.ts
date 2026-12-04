@@ -10,7 +10,7 @@ import { formatShortDay, formatTimeRange } from "./trackDetails";
 export interface TrackResult {
   trackIndex: number;
   name: string;
-  sessions: number;
+  timeslots: number;
 }
 
 export interface RoomResult {
@@ -21,16 +21,16 @@ export interface RoomResult {
   trackName: string;
 }
 
-export interface TalkResult {
+export interface SessionResult {
   id: ID;
   title: string;
   typeName: string;
   color: string;
   authors: string[];
   abstract?: string;
-  // First session it's in, for the Add button
-  sessionId?: ID;
-  // e.g. "Mon, Apr 13, 11:15–12:45, Room 118 (P1), Session name"
+  // First time slot it's in, for the Add button
+  timeslotId?: ID;
+  // e.g. "Mon, Apr 13, 11:15–12:45, Room 118 (P1), Time slot name"
   where?: string;
 }
 
@@ -39,14 +39,14 @@ export interface PersonResult {
   name: string;
   affiliation: string;
   // In programme order
-  talkIds: ID[];
+  sessionIds: ID[];
 }
 
 export interface SearchResults {
   people: PersonResult[];
   tracks: TrackResult[];
   rooms: RoomResult[];
-  talks: TalkResult[];
+  sessions: SessionResult[];
 }
 
 interface Indexes {
@@ -56,8 +56,8 @@ interface Indexes {
   trackIndex: FuzzyIndex;
   rooms: RoomResult[];
   roomIndex: FuzzyIndex;
-  talks: TalkResult[];
-  talkIndex: FuzzyIndex;
+  sessions: SessionResult[];
+  sessionIndex: FuzzyIndex;
 }
 
 const cache = new WeakMap<ProgrammeData, Indexes>();
@@ -72,13 +72,13 @@ function build(programme: ProgrammeData, tracks: Track[]): Indexes {
   );
 
   const contents = programme.contents.filter((c) => !c.isBreak);
-  const talks: TalkResult[] = contents.map((c) => {
-    const session = c.sessionIds.map((id) => L.sessions.get(id)).find(Boolean);
-    const slot = session && L.slots.get(session.timeSlotId);
+  const sessions: SessionResult[] = contents.map((c) => {
+    const timeslot = c.sessionIds.map((id) => L.timeslots.get(id)).find(Boolean);
+    const slot = timeslot && L.slots.get(timeslot.timeSlotId);
     let where: string | undefined;
-    if (session && slot) {
-      const floor = L.floorOf.get(session.roomId);
-      where = `${formatShortDay(programme, slot.startDate)}, ${formatTimeRange(programme, slot.startDate, slot.endDate)}, ${roomName(L, session.roomId)}${floor ? ` (${floor})` : ""}, ${session.name}`;
+    if (timeslot && slot) {
+      const floor = L.floorOf.get(timeslot.roomId);
+      where = `${formatShortDay(programme, slot.startDate)}, ${formatTimeRange(programme, slot.startDate, slot.endDate)}, ${roomName(L, timeslot.roomId)}${floor ? ` (${floor})` : ""}, ${timeslot.name}`;
     }
     const type = L.types.get(c.typeId);
     return {
@@ -88,12 +88,12 @@ function build(programme: ProgrammeData, tracks: Track[]): Indexes {
       color: getContentTypeColor(c.typeId, type?.color),
       authors: authorNames(L, c),
       abstract: c.abstract,
-      sessionId: session?.id,
+      timeslotId: timeslot?.id,
       where,
     };
   });
 
-  // Each presenter once, with the affiliation from their first talk
+  // Each presenter once, with the affiliation from their first session
   const byPerson = new Map<ID, PersonResult>();
   for (const c of contents) {
     for (const a of c.authors) {
@@ -101,9 +101,9 @@ function build(programme: ProgrammeData, tracks: Track[]): Indexes {
       if (!p) continue;
       const known = byPerson.get(p.id);
       if (known) {
-        if (!known.talkIds.includes(c.id)) known.talkIds.push(c.id);
+        if (!known.sessionIds.includes(c.id)) known.sessionIds.push(c.id);
       } else {
-        byPerson.set(p.id, { id: p.id, name: personName(p), affiliation: affiliationOf(a, p), talkIds: [c.id] });
+        byPerson.set(p.id, { id: p.id, name: personName(p), affiliation: affiliationOf(a, p), sessionIds: [c.id] });
       }
     }
   }
@@ -121,14 +121,14 @@ function build(programme: ProgrammeData, tracks: Track[]): Indexes {
     trackIndex: new FuzzyIndex(tracks.map((t) => [{ text: t.name, weight: 3 }])),
     rooms,
     roomIndex: new FuzzyIndex(rooms.map((r) => [{ text: r.room, weight: 3 }])),
-    talks,
-    talkIndex: new FuzzyIndex(
+    sessions,
+    sessionIndex: new FuzzyIndex(
       contents.map((c, i) => [
         { text: c.title, weight: 3 },
-        { text: talks[i].authors.join(" "), weight: 2.5 },
-        { text: L.sessionNames.get(c.id) ?? "", weight: 2 },
+        { text: sessions[i].authors.join(" "), weight: 2.5 },
+        { text: L.timeslotNames.get(c.id) ?? "", weight: 2 },
         { text: [...(c.keywords ?? []), ...(c.tags ?? [])].join(" "), weight: 2 },
-        { text: talks[i].typeName, weight: 1 },
+        { text: sessions[i].typeName, weight: 1 },
         { text: c.abstract ?? "", weight: 0.5 },
       ]),
     ),
@@ -139,7 +139,7 @@ function build(programme: ProgrammeData, tracks: Track[]): Indexes {
 
 // Best first. An empty query returns nothing.
 export function searchProgramme(programme: ProgrammeData, tracks: Track[], query: string): SearchResults {
-  if (!query.trim()) return { people: [], tracks: [], rooms: [], talks: [] };
+  if (!query.trim()) return { people: [], tracks: [], rooms: [], sessions: [] };
   const ix = build(programme, tracks);
   const ranked = <T,>(index: FuzzyIndex, items: T[], label: (t: T) => string) =>
     [...index.search(query)]
@@ -150,9 +150,9 @@ export function searchProgramme(programme: ProgrammeData, tracks: Track[], query
     tracks: ranked(ix.trackIndex, tracks, (t) => t.name).map((t) => ({
       trackIndex: tracks.indexOf(t),
       name: t.name,
-      sessions: t.locations.reduce((n, l) => n + l.sessions, 0),
+      timeslots: t.locations.reduce((n, l) => n + l.timeslots, 0),
     })),
     rooms: ranked(ix.roomIndex, ix.rooms, (r) => r.room),
-    talks: ranked(ix.talkIndex, ix.talks, (t) => t.title),
+    sessions: ranked(ix.sessionIndex, ix.sessions, (t) => t.title),
   };
 }

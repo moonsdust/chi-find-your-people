@@ -3,11 +3,11 @@ import { useState } from "react";
 import type { Ref } from "react";
 import type { PersonMatch } from "../../utils/people";
 import type { SavedPerson } from "../../utils/savedPeople";
-import { TalkDetails } from "../quiz/QuizFrame";
+import { SessionDetails } from "../quiz/QuizFrame";
 import { SaveButton } from "../ui/SaveButton";
 import { btnQuiet } from "../ui/styles";
 
-const TALKS_SHOWN = 2;
+const SESSIONS_SHOWN = 2;
 const REASONS_SHOWN = 4;
 
 export function PersonCard({
@@ -26,9 +26,9 @@ export function PersonCard({
   className?: string;
   ref?: Ref<HTMLLIElement>;
 }) {
-  const [allTalks, setAllTalks] = useState(false);
-  const talks = allTalks ? p.talks : p.talks.slice(0, TALKS_SHOWN);
-  const hidden = p.talks.length - talks.length;
+  const [allSessions, setAllSessions] = useState(false);
+  const sessions = allSessions ? p.sessions : p.sessions.slice(0, SESSIONS_SHOWN);
+  const hidden = p.sessions.length - sessions.length;
   const extraReasons = p.reasons.length - REASONS_SHOWN;
 
   return (
@@ -48,17 +48,17 @@ export function PersonCard({
           {extraReasons > 0 && ` +${extraReasons}`}
         </p>
       )}
-      <p className="mt-3 border-t border-default-subtle pt-3 text-xs text-mute">
-        {p.talks.length === 1 ? "1 session. Tap it for details." : `${p.talks.length} sessions. Tap one for details.`}
+      <p className="mt-4 text-xs text-mute">
+        {p.sessions.length === 1 ? "1 session. Tap it for details." : `${p.sessions.length} sessions. Tap one for details.`}
       </p>
       <ul className="mt-1 space-y-0.5">
-        {talks.map((t) => (
-          <TalkDetails key={t.id} talk={t} where={[t.when, t.room, t.session].filter(Boolean).join(", ") || undefined} />
+        {sessions.map((t) => (
+          <SessionDetails key={t.id} session={t} where={[t.when, t.room, t.timeslot].filter(Boolean).join(", ") || undefined} />
         ))}
       </ul>
-      {(hidden > 0 || allTalks) && p.talks.length > TALKS_SHOWN && (
-        <button type="button" className={`${btnQuiet} -ml-3 mt-1`} aria-expanded={allTalks} onClick={() => setAllTalks(!allTalks)}>
-          {allTalks ? "Show fewer sessions" : `Show ${hidden} more session${hidden === 1 ? "" : "s"}`}
+      {(hidden > 0 || allSessions) && p.sessions.length > SESSIONS_SHOWN && (
+        <button type="button" className={`${btnQuiet} -ml-3 mt-1`} aria-expanded={allSessions} onClick={() => setAllSessions(!allSessions)}>
+          {allSessions ? "Show fewer sessions" : `Show ${hidden} more session${hidden === 1 ? "" : "s"}`}
         </button>
       )}
     </li>

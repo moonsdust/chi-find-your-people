@@ -2,18 +2,33 @@
 import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import type { ID } from "../types/programmeData";
-import type { PersonMatch } from "./people";
-import { loadJSON, saveJSON } from "./share";
+import type { PersonMatch, PersonSession } from "./people";
+import { loadJSON, removeJSON, saveJSON } from "./share";
 
-const STORAGE_KEY = "chi-saved-people-v1";
+const STORAGE_KEY = "chi-saved-people-v2";
+// v1 called sessions talks, and each one's time slot its session
+const V1_KEY = "chi-saved-people-v1";
+type V1Person = Omit<SavedPerson, "sessions"> & { talks: (Omit<PersonSession, "timeslot"> & { session?: string })[] };
 
 // Stored as matched, so the list survives changed quiz answers
 export type SavedPerson = Omit<PersonMatch, "score">;
 
 const EMPTY: SavedPerson[] = [];
 
+function fromV1(): SavedPerson[] | null {
+  const old = loadJSON<V1Person[]>(V1_KEY);
+  if (!Array.isArray(old)) return null;
+  const moved = old.map(({ talks, ...p }) => ({
+    ...p,
+    sessions: (talks ?? []).map(({ session, ...t }) => ({ ...t, timeslot: session })),
+  }));
+  saveJSON(STORAGE_KEY, moved);
+  removeJSON(V1_KEY);
+  return moved;
+}
+
 let current: SavedPerson[] = (() => {
-  const stored = loadJSON<SavedPerson[]>(STORAGE_KEY);
+  const stored = loadJSON<SavedPerson[]>(STORAGE_KEY) ?? fromV1();
   return Array.isArray(stored) ? stored : EMPTY;
 })();
 const listeners = new Set<() => void>();
@@ -49,8 +64,8 @@ export function togglePerson(person: PersonMatch | SavedPerson) {
   const added = !isPersonSaved(before, person.id);
   if (added) {
     // The score only means something within one set of results
-    const { id, name, affiliation, reasons, talks } = person;
-    set([...before, { id, name, affiliation, reasons, talks }]);
+    const { id, name, affiliation, reasons, sessions } = person;
+    set([...before, { id, name, affiliation, reasons, sessions }]);
   } else {
     set(before.filter((p) => p.id !== person.id));
   }

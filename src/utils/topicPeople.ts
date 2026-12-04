@@ -1,8 +1,8 @@
-// Map topics and their people. A topic holds the talks naming it in their title or session.
+// Map topics and their people. A topic holds the sessions naming it in their title or time slot.
 // Their authors are its people, and the flower size follows the count. People can be in
 // several topics.
 import type { ID, ProgrammeData } from "../types/programmeData";
-import { affiliationOf, toPersonTalk, type PersonTalk } from "./people";
+import { affiliationOf, toPersonSession, type PersonSession } from "./people";
 import { lookups, personName } from "./programme";
 import { getTopicIndex, STRONG } from "./topics";
 
@@ -10,20 +10,20 @@ export interface TopicPerson {
   id: ID;
   name: string;
   affiliation: string;
-  talks: PersonTalk[];
+  sessions: PersonSession[];
 }
 
 export interface TopicFlower {
   id: string;
   label: string;
-  // By talks on the topic, then name
+  // By sessions on the topic, then name
   people: TopicPerson[];
-  talkCount: number;
+  sessionCount: number;
 }
 
 export interface TopicMap {
   topics: TopicFlower[];
-  // Person id to topic indexes, biggest share of their talks first
+  // Person id to topic indexes, biggest share of their sessions first
   topicsOf: Map<ID, number[]>;
 }
 
@@ -35,27 +35,27 @@ export function getTopicMap(programme: ProgrammeData): TopicMap {
 
   const index = getTopicIndex(programme);
   const { people } = lookups(programme);
-  const byTopic = new Map(index.available.map((t) => [t.id, { talks: 0, people: new Map<ID, TopicPerson>() }]));
+  const byTopic = new Map(index.available.map((t) => [t.id, { sessions: 0, people: new Map<ID, TopicPerson>() }]));
 
   for (const c of programme.contents) {
     if (c.isBreak) continue;
     const scores = index.scores.get(c.id);
     if (!scores) continue;
-    let talk: PersonTalk | undefined;
+    let session: PersonSession | undefined;
     for (const [topicId, score] of scores) {
       const topic = byTopic.get(topicId);
-      if (!topic || score < STRONG) continue; // only talks naming the topic in their title or session
-      topic.talks += 1;
-      talk ??= toPersonTalk(programme, c);
+      if (!topic || score < STRONG) continue; // only sessions naming the topic in their title or time slot
+      topic.sessions += 1;
+      session ??= toPersonSession(programme, c);
       for (const a of c.authors) {
         const p = people.get(a.personId);
         if (!p) continue;
         let person = topic.people.get(p.id);
         if (!person) {
-          person = { id: p.id, name: personName(p), affiliation: affiliationOf(a, p), talks: [] };
+          person = { id: p.id, name: personName(p), affiliation: affiliationOf(a, p), sessions: [] };
           topic.people.set(p.id, person);
         }
-        if (!person.talks.some((t) => t.id === c.id)) person.talks.push(talk); // listed twice as an author
+        if (!person.sessions.some((t) => t.id === c.id)) person.sessions.push(session); // listed twice as an author
       }
     }
   }
@@ -63,8 +63,8 @@ export function getTopicMap(programme: ProgrammeData): TopicMap {
   const topics: TopicFlower[] = index.available
     .map((t) => {
       const found = byTopic.get(t.id)!;
-      const list = [...found.people.values()].sort((a, b) => b.talks.length - a.talks.length || a.name.localeCompare(b.name));
-      return { id: t.id, label: t.label, people: list, talkCount: found.talks };
+      const list = [...found.people.values()].sort((a, b) => b.sessions.length - a.sessions.length || a.name.localeCompare(b.name));
+      return { id: t.id, label: t.label, people: list, sessionCount: found.sessions };
     })
     .filter((t) => t.people.length > 0);
 
@@ -76,11 +76,11 @@ export function getTopicMap(programme: ProgrammeData): TopicMap {
       else topicsOf.set(p.id, [i]);
     }),
   );
-  // Main topic first, the one with most of their talks
-  const talkCounts = topics.map((t) => new Map(t.people.map((p) => [p.id, p.talks.length])));
+  // Main topic first, the one with most of their sessions
+  const sessionCounts = topics.map((t) => new Map(t.people.map((p) => [p.id, p.sessions.length])));
   for (const [id, list] of topicsOf) {
-    const talksIn = (i: number) => talkCounts[i].get(id) ?? 0;
-    list.sort((a, b) => talksIn(b) - talksIn(a) || topics[b].people.length - topics[a].people.length);
+    const sessionsIn = (i: number) => sessionCounts[i].get(id) ?? 0;
+    list.sort((a, b) => sessionsIn(b) - sessionsIn(a) || topics[b].people.length - topics[a].people.length);
   }
 
   const map = { topics, topicsOf };

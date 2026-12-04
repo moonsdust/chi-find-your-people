@@ -6,13 +6,13 @@ import type { TopicMap, TopicPerson } from "./topicPeople";
 // "card" isn't a map; it shows the card builder instead
 export type MapView = "all" | "people" | "card";
 
-// Keeps only some people, and optionally only some of their talks, in each topic
+// Keeps only some people, and optionally only some of their sessions, in each topic
 function filterTopicMap(map: TopicMap, keep: (p: TopicPerson) => TopicPerson | null): TopicMap {
   const topics = map.topics
     .map((t) => {
       const people = t.people.map(keep).filter((p): p is TopicPerson => p !== null);
-      const talks = new Set(people.flatMap((p) => p.talks.map((k) => k.id)));
-      return { ...t, people, talkCount: talks.size };
+      const sessions = new Set(people.flatMap((p) => p.sessions.map((k) => k.id)));
+      return { ...t, people, sessionCount: sessions.size };
     })
     .filter((t) => t.people.length > 0);
   const topicsOf = new Map<ID, number[]>();

@@ -11,18 +11,18 @@ import {
   scheduleToText,
   type Pace,
   type PlannedDay,
-  type PlannedSession,
+  type PlannedTimeslot,
   type QuizAnswers,
 } from "../../utils/schedule";
 import { formatTimeRange } from "../../utils/trackDetails";
 import { renderSchedulePdf } from "../../utils/schedulePdf";
-import { SessionBlock } from "../ui/SessionBlock";
+import { TimeslotBlock } from "../ui/TimeslotBlock";
 import { SaveButton } from "../ui/SaveButton";
 import { CheckIcon } from "../ui/CheckIcon";
 import { RedoIcon } from "../ui/RedoIcon";
 import { Chevron } from "../ui/Chevron";
-import { addSessions, isSessionSaved, toggleSession, useSavedSchedule } from "../../utils/savedSchedule";
-import { SessionTalks } from "./SessionTalks";
+import { addTimeslots, isTimeslotSaved, toggleTimeslot, useSavedSchedule } from "../../utils/savedSchedule";
+import { TimeslotSessions } from "./TimeslotSessions";
 import { canShareText, copyText, loadJSON, removeJSON, saveFile, saveJSON, shareText } from "../../utils/share";
 import { btnPrimary, btnQuiet, btnSecondary, chip, chipOff, chipOn, input } from "../ui/styles";
 import { ChoiceChips, QuizFrame, QuizQuestion, toggleIn } from "./QuizFrame";
@@ -42,7 +42,7 @@ const PACES: { id: Pace; label: string; detail: string }[] = [
 // Saved between visits
 type StoredAnswers = QuizAnswers & { savedAt?: number };
 
-const countSessions = (days: PlannedDay[]) => days.reduce((n, d) => n + d.sessions.length, 0);
+const countTimeslots = (days: PlannedDay[]) => days.reduce((n, d) => n + d.timeslots.length, 0);
 
 // e.g. "Accessibility, VR +2"
 const shortList = (names: string[]) =>
@@ -111,30 +111,30 @@ export default function ScheduleQuiz({ programme, onClose, className = "" }: Sch
     () => (programme && step === RESULTS ? buildSchedule(programme, effective(answers)) : []),
     [programme, step, answers, options],
   );
-  const sessionCount = countSessions(schedule);
-  const summary = `We suggest the following ${plural(sessionCount, "time slot")} over ${plural(schedule.length, "day")}.`;
+  const timeslotCount = countTimeslots(schedule);
+  const summary = `We suggest the following ${plural(timeslotCount, "time slot")} over ${plural(schedule.length, "day")}.`;
   const text = programme ? scheduleToText(programme, schedule) : "";
   const heading = text.split("\n")[0];
 
-  // Already saved sessions (whole or partly), to warn about clashes
+  // Already saved time slots (whole or partly), to warn about clashes
   const savedSlots = useMemo(() => {
     if (!programme) return [];
     const L = lookups(programme);
-    const ids = new Set([...savedSchedule.sessions, ...savedSchedule.talks.map((t) => t.sessionId)]);
+    const ids = new Set([...savedSchedule.timeslots, ...savedSchedule.sessions.map((t) => t.timeslotId)]);
     return [...ids].flatMap((id) => {
-      const s = L.sessions.get(id);
+      const s = L.timeslots.get(id);
       const slot = s && L.slots.get(s.timeSlotId);
       return s && slot ? [{ id, name: s.name, start: slot.startDate, end: slot.endDate }] : [];
     });
   }, [programme, savedSchedule]);
-  const clashWith = (s: PlannedSession) => savedSlots.find((o) => o.id !== s.id && s.start < o.end && o.start < s.end);
+  const clashWith = (s: PlannedTimeslot) => savedSlots.find((o) => o.id !== s.id && s.start < o.end && o.start < s.end);
 
   // When nothing matched, only offer quick fixes that return results
   const fixes = useMemo(() => {
-    if (!programme || !options || step !== RESULTS || sessionCount > 0) return [];
+    if (!programme || !options || step !== RESULTS || timeslotCount > 0) return [];
     const out: { label: string; patch: Partial<QuizAnswers>; count: number }[] = [];
     const tryFix = (label: string, patch: Partial<QuizAnswers>) => {
-      const count = countSessions(buildSchedule(programme, effective({ ...answers, ...patch })));
+      const count = countTimeslots(buildSchedule(programme, effective({ ...answers, ...patch })));
       if (count > 0) out.push({ label, patch, count });
     };
     const someTypes = answers.typeIds.length > 0;
@@ -143,7 +143,7 @@ export default function ScheduleQuiz({ programme, onClose, className = "" }: Sch
     if (someDays) tryFix("Include every day", { days: allDays });
     if (out.length === 0 && someTypes && someDays) tryFix("Include every type and day", { typeIds: [], days: allDays });
     return out;
-  }, [programme, options, step, answers, sessionCount]);
+  }, [programme, options, step, answers, timeslotCount]);
 
   // On a new step, scroll to the top and move screen reader focus to the question
   useEffect(() => {
@@ -384,7 +384,7 @@ export default function ScheduleQuiz({ programme, onClose, className = "" }: Sch
           Your schedule
         </h3>
         <p className="mt-2 text-sm text-mute">
-          {sessionCount === 0 ? "Nothing matched your answers." : `${summary} Tap a session for its abstract, authors and room.`}
+          {timeslotCount === 0 ? "Nothing matched your answers." : `${summary} Tap a session for its abstract, authors and room.`}
         </p>
 
         <div className="mt-4">
@@ -411,7 +411,7 @@ export default function ScheduleQuiz({ programme, onClose, className = "" }: Sch
           </button>
         </div>
 
-        {sessionCount === 0 ? (
+        {timeslotCount === 0 ? (
           <div className="mt-6 rounded-control bg-paper-dim p-6 text-center">
             <p className="text-sm text-mute">
               {fixes.length
@@ -434,24 +434,24 @@ export default function ScheduleQuiz({ programme, onClose, className = "" }: Sch
         ) : (
           <div className="mt-8 space-y-10">
             {schedule.map((day) => {
-              const dayEnd = Math.max(...day.sessions.map((s) => s.end));
+              const dayEnd = Math.max(...day.timeslots.map((s) => s.end));
               return (
                 <section key={day.key} aria-labelledby={`day-${day.key}`} className="quiz-reveal">
-                  <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-default-medium pb-2">
+                  <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                     <h4 id={`day-${day.key}`} className="text-lg font-semibold tracking-tight text-ink">
                       {day.label}
                     </h4>
                     <p className="text-sm text-mute">
-                      {plural(day.sessions.length, "time slot")}, {formatTimeRange(programme, day.sessions[0].start, dayEnd)}
+                      {plural(day.timeslots.length, "time slot")}, {formatTimeRange(programme, day.timeslots[0].start, dayEnd)}
                     </p>
                   </div>
                   <ol className="space-y-5">
-                    {day.sessions.map((s) => {
+                    {day.timeslots.map((s) => {
                       const room = `${s.room}${s.floor ? ` (${s.floor})` : ""}`;
                       const where = `${day.label}, ${s.timeLabel}, ${room}, ${s.name}`;
                       const clash = clashWith(s);
                       return (
-                        <SessionBlock
+                        <TimeslotBlock
                           key={s.id}
                           divider="soft"
                           time={s.timeLabel}
@@ -459,9 +459,9 @@ export default function ScheduleQuiz({ programme, onClose, className = "" }: Sch
                           title={s.name}
                           action={
                             <SaveButton
-                              saved={isSessionSaved(savedSchedule, s.id)}
+                              saved={isTimeslotSaved(savedSchedule, s.id)}
                               name={s.name}
-                              onToggle={() => toggleSession(s.id, s.name)}
+                              onToggle={() => toggleTimeslot(s.id, s.name)}
                             />
                           }
                         >
@@ -472,8 +472,8 @@ export default function ScheduleQuiz({ programme, onClose, className = "" }: Sch
                               <span className="font-semibold">Clash:</span> same time as “{clash.name}”, already in your schedule.
                             </p>
                           )}
-                          <SessionTalks session={s} where={where} saved={savedSchedule} />
-                        </SessionBlock>
+                          <TimeslotSessions timeslot={s} where={where} saved={savedSchedule} />
+                        </TimeslotBlock>
                       );
                     })}
                   </ol>
@@ -519,9 +519,9 @@ export default function ScheduleQuiz({ programme, onClose, className = "" }: Sch
         </div>
       </>
     );
-  } else if (programme && sessionCount > 0) {
-    const ids = schedule.flatMap((d) => d.sessions.map((s) => s.id));
-    const notYet = ids.filter((id) => !isSessionSaved(savedSchedule, id)).length;
+  } else if (programme && timeslotCount > 0) {
+    const ids = schedule.flatMap((d) => d.timeslots.map((s) => s.id));
+    const notYet = ids.filter((id) => !isTimeslotSaved(savedSchedule, id)).length;
     footer = (
       <>
         {exportOpen && (
@@ -541,18 +541,18 @@ export default function ScheduleQuiz({ programme, onClose, className = "" }: Sch
         )}
         <div className="flex gap-2">
           {notYet === 0 ? (
-            <button type="button" onClick={() => addSessions(ids)} className={`${btnSecondary} flex-1 px-3 text-sm`}>
-              <CheckIcon /> {sessionCount === 1 ? "In my schedule" : sessionCount === 2 ? "Both in my schedule" : `All ${sessionCount} in my schedule`}
+            <button type="button" onClick={() => addTimeslots(ids)} className={`${btnSecondary} flex-1 px-3 text-sm`}>
+              <CheckIcon /> {timeslotCount === 1 ? "In my schedule" : timeslotCount === 2 ? "Both in my schedule" : `All ${timeslotCount} in my schedule`}
             </button>
           ) : (
-            <button type="button" onClick={() => addSessions(ids)} className={`${btnPrimary} flex-1 px-3 text-sm`}>
-              {notYet < sessionCount
+            <button type="button" onClick={() => addTimeslots(ids)} className={`${btnPrimary} flex-1 px-3 text-sm`}>
+              {notYet < timeslotCount
                 ? `Add the other ${notYet} to my schedule`
-                : sessionCount === 1
+                : timeslotCount === 1
                   ? "Add it to my schedule"
-                  : sessionCount === 2
+                  : timeslotCount === 2
                     ? "Add both to my schedule"
-                    : `Add all ${sessionCount} to my schedule`}
+                    : `Add all ${timeslotCount} to my schedule`}
             </button>
           )}
           <button

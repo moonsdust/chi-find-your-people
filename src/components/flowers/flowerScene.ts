@@ -84,8 +84,8 @@ function readPalette(el: Element): Palette {
   };
 }
 
-// Flower size follows session count on a gentle curve with a minimum, so the biggest flower is
-// about 6x the smallest
+// Flower size follows how many people a topic has, on a gentle curve with a minimum, so the
+// biggest flower is about 6x the smallest
 const SIZE = { min: 2.2, scale: 0.9, power: 0.4 };
 const PETAL = {
   strandsBase: 140,
@@ -765,8 +765,8 @@ export function createFlowerScene(
     return new THREE.CanvasTexture(c);
   })();
 
-  const flowerRadius = (sessions: number) =>
-    SIZE.min + SIZE.scale * Math.pow(Math.max(0, sessions), SIZE.power);
+  const flowerRadius = (people: number) =>
+    SIZE.min + SIZE.scale * Math.pow(Math.max(0, people), SIZE.power);
   const radii = flowerData.map((d) => flowerRadius(d.size));
   // People shared by each pair of flowers. Bridges join the pairs that share the most.
   // Counted per person, which is much faster than comparing every pair of sets.

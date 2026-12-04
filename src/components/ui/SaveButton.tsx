@@ -10,7 +10,7 @@ export function SaveButton({
 }: {
   saved: boolean;
   onToggle: () => void;
-  // For screen readers, e.g. the talk title
+  // For screen readers, e.g. the session title
   name: string;
   // For screen readers, e.g. "my schedule"
   list?: string;

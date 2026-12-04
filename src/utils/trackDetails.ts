@@ -1,4 +1,4 @@
-// Sessions of one track in time order, with their talks, for the sidebar
+// Time slots of one track in time order, with their sessions, for the sidebar
 import type { ID, ProgrammeData } from "../types/programmeData";
 import { authorNames, lookups, roomName, trackLabel } from "./programme";
 import { getContentTypeColor } from "./contentTypeColor";
@@ -14,7 +14,7 @@ export interface DetailContent {
   award?: string;
 }
 
-export interface DetailSession {
+export interface DetailTimeslot {
   id: ID;
   name: string;
   roomId: ID;
@@ -30,7 +30,7 @@ export interface DetailSession {
 export interface TrackDetails {
   id: ID;
   name: string;
-  sessions: DetailSession[];
+  timeslots: DetailTimeslot[];
   contentCount: number;
 }
 
@@ -41,13 +41,13 @@ export function getTrackDetails(programme: ProgrammeData, trackId: ID): TrackDet
   const L = lookups(programme);
   const { slots, types, contents } = L;
 
-  const sessions: DetailSession[] = [];
+  const timeslots: DetailTimeslot[] = [];
   const seen = new Set<ID>();
 
-  for (const session of programme.sessions) {
+  for (const timeslot of programme.sessions) {
     const items: DetailContent[] = [];
 
-    for (const contentId of session.contentIds) {
+    for (const contentId of timeslot.contentIds) {
       const content = contents.get(contentId);
       if (!content || content.trackId !== trackId || content.isBreak) continue;
 
@@ -69,21 +69,21 @@ export function getTrackDetails(programme: ProgrammeData, trackId: ID): TrackDet
 
     if (items.length === 0) continue;
 
-    const slot = slots.get(session.timeSlotId);
-    sessions.push({
-      id: session.id,
-      name: session.name,
-      roomId: session.roomId,
-      room: roomName(L, session.roomId),
-      description: session.description,
+    const slot = slots.get(timeslot.timeSlotId);
+    timeslots.push({
+      id: timeslot.id,
+      name: timeslot.name,
+      roomId: timeslot.roomId,
+      room: roomName(L, timeslot.roomId),
+      description: timeslot.description,
       startDate: slot?.startDate,
       endDate: slot?.endDate,
       contents: items,
     });
   }
 
-  // Sessions without a time slot go last
-  sessions.sort(
+  // Time slots with no start time go last
+  timeslots.sort(
     (a, b) =>
       (a.startDate ?? Infinity) - (b.startDate ?? Infinity) || a.name.localeCompare(b.name),
   );
@@ -91,7 +91,7 @@ export function getTrackDetails(programme: ProgrammeData, trackId: ID): TrackDet
   return {
     id: track.id,
     name: trackLabel(track.name, track.id),
-    sessions,
+    timeslots,
     contentCount: seen.size,
   };
 }

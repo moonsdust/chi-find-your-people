@@ -1,5 +1,5 @@
 // Saved people as a fanned deck of cards. Each card shows a Pittsburgh bridge in dots and
-// flips to show the person's talks. Swipe, scroll, arrow keys, the buttons or a click on a
+// flips to show the person's sessions. Swipe, scroll, arrow keys, the buttons or a click on a
 // fanned card all move through the deck, and each move is announced to screen readers.
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, MouseEvent, PointerEvent } from "react";
@@ -113,7 +113,7 @@ export function PeopleCarousel({ people }: { people: SavedPerson[] }) {
       goRef.current(to);
     };
     const onWheel = (e: WheelEvent) => {
-      // Vertical scrolling over the talks on a card's back scrolls that list instead.
+      // Vertical scrolling over the sessions on a card's back scrolls that list instead.
       // `overscroll-behavior` keeps the page still at its ends.
       const list = (e.target as Element).closest(".pcard-back");
       if (list && list.scrollHeight > list.clientHeight && Math.abs(e.deltaY) >= Math.abs(e.deltaX)) return;
@@ -237,7 +237,7 @@ export function PeopleCarousel({ people }: { people: SavedPerson[] }) {
                   <h3 className="pcard-a">{p.name}</h3>
                   {p.affiliation && <p className="pcard-aff">{p.affiliation}</p>}
                   <div className="pcard-foot">
-                    <span className="pcard-tone">{plural(p.talks.length, "session")}</span>
+                    <span className="pcard-tone">{plural(p.sessions.length, "session")}</span>
                     {isCurrent && (
                       <button ref={moreButton} type="button" className="pcard-flip" onClick={() => setFlipped(true)} aria-label={`More about ${p.name}`}>
                         <FlipIcon /> More
@@ -246,14 +246,14 @@ export function PeopleCarousel({ people }: { people: SavedPerson[] }) {
                   </div>
                 </div>
 
-                {/* The back lists their talks */}
+                {/* The back lists their sessions */}
                 <div className="pface pface-back" inert={!showBack}>
                   <p ref={backHeading} tabIndex={-1} className="pcard-q">
-                    {plural(p.talks.length, "session")} by {p.name}
+                    {plural(p.sessions.length, "session")} by {p.name}
                   </p>
                   {p.reasons.length > 0 && <p className="pcard-common">In common: {p.reasons.slice(0, 4).join(", ")}</p>}
                   <ul className="pcard-back">
-                    {p.talks.map((k) => (
+                    {p.sessions.map((k) => (
                       <li key={k.id}>
                         <strong>{k.title}</strong>
                         {(k.when || k.room) && <small>{[k.when, k.room].filter(Boolean).join(", ")}</small>}
