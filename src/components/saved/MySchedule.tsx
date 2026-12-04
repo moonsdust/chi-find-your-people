@@ -7,6 +7,7 @@ import { peopleToText } from "../../utils/people";
 import { togglePerson, useSavedPeople } from "../../utils/savedPeople";
 import { PersonCard } from "./PersonCard";
 import { peopleCount, plural } from "../../utils/programme";
+import { isMet, metCount, toggleMet, useMetPeople } from "../../utils/metPeople";
 import { buildSavedSchedule, scheduleToText } from "../../utils/schedule";
 import { renderPeoplePdf, renderSchedulePdf } from "../../utils/schedulePdf";
 import {
@@ -51,6 +52,8 @@ export default function MySchedule({
 }: MyScheduleProps) {
   const saved = useSavedSchedule();
   const people = useSavedPeople();
+  const met = useMetPeople();
+  const metTotal = metCount(met, people);
   const [tab, setTab] = useState<SavedTab>("sessions");
   const [status, setStatus] = useState("");
   const [making, setMaking] = useState(false);
@@ -322,7 +325,8 @@ export default function MySchedule({
           ) : (
             <>
               <p className="text-sm text-mute">
-                {peopleCount(people.length)} to meet. Saved on this device. They're also on the “My people” map as cards.{" "}
+                {peopleCount(people.length)} to meet, and you've met{" "}
+                <strong className="text-body">{metTotal === people.length ? `all of them` : `${metTotal} so far`}</strong>. They're also on the “My people” map as cards.{" "}
                 {onShowCards && (
                   <button
                     type="button"
@@ -355,6 +359,8 @@ export default function MySchedule({
                     person={p}
                     saved
                     onToggle={() => togglePerson(p)}
+                    met={isMet(met, p.id)}
+                    onToggleMet={() => toggleMet(p, people)}
                   />
                 ))}
               </ol>
@@ -380,7 +386,7 @@ export default function MySchedule({
         ) : (
           <>
             <p className="text-sm text-mute">
-              {summary} {plural(sessionCount, "session")}. Saved on this device.
+              {summary} {plural(sessionCount, "session")}.
             </p>
             <SearchBox
               id="saved-sessions-search"

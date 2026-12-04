@@ -1,10 +1,12 @@
 // Saved people as a fanned deck of cards. Each card shows a Pittsburgh bridge in dots and
-// flips to show the person's sessions. Swipe, scroll, arrow keys, the buttons or a click on a
-// fanned card all move through the deck, and each move is announced to screen readers.
+// flips to show the person's sessions. Swipe, scroll, arrow keys or a click on a fanned card
+// all move through the deck, and each move is announced to screen readers.
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, MouseEvent, PointerEvent } from "react";
 import type { SavedPerson } from "../../utils/savedPeople";
 import { togglePerson } from "../../utils/savedPeople";
+import { isMet, metCount, toggleMet, useMetPeople } from "../../utils/metPeople";
+import { CheckIcon } from "../ui/CheckIcon";
 import { plural } from "../../utils/programme";
 import { BRIDGE_BOX, BRIDGES, bridgePath } from "./bridgeDots";
 
@@ -67,24 +69,17 @@ function FlipIcon() {
   );
 }
 
-function ArrowIcon({ back = false }: { back?: boolean }) {
-  return (
-    <svg className={`pdeck-arrow ${back ? "is-back" : ""}`} width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-      <path d="M3.5 10h13M11 4.5l5.5 5.5-5.5 5.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
 export function PeopleCarousel({ people }: { people: SavedPerson[] }) {
   const [picked, setPicked] = useState(0);
   const [flipped, setFlipped] = useState(false);
+  const met = useMetPeople();
+  const metTotal = metCount(met, people);
   const press = useRef<{ x: number; moved: boolean } | null>(null);
   const backHeading = useRef<HTMLParagraphElement>(null);
   const moreButton = useRef<HTMLButtonElement>(null);
   // If the current person was removed, fall back to the last one
   const current = Math.min(picked, people.length - 1);
   const person = people[current];
-  const next = people[current + 1];
 
   const go = (i: number) => {
     setPicked(Math.max(0, Math.min(people.length - 1, i)));
@@ -193,6 +188,10 @@ export function PeopleCarousel({ people }: { people: SavedPerson[] }) {
           {current + 1} / {people.length}
         </span>
       </div>
+      <p className={`pdeck-met${metTotal === people.length ? " is-done" : ""}`} aria-live="polite">
+        <CheckIcon className="size-3.5" />
+        {metTotal === people.length ? `Met all ${people.length}!` : `${metTotal} of ${people.length} met`}
+      </p>
 
       <section
         className={`pdeck-stage${scroll !== 0 ? " is-scrolling" : ""}`}
@@ -214,14 +213,15 @@ export function PeopleCarousel({ people }: { people: SavedPerson[] }) {
           const d = i - current;
           const isCurrent = d === 0;
           const showBack = isCurrent && flipped;
+          const pMet = isMet(met, p.id);
           return (
             <div
               key={p.id}
-              className={`pcard look-${i % LOOKS}${isCurrent ? " is-active" : ""}${showBack ? " is-flipped" : ""}${Math.abs(d) > FAN ? " is-far" : ""}`}
+              className={`pcard look-${i % LOOKS}${isCurrent ? " is-active" : ""}${showBack ? " is-flipped" : ""}${Math.abs(d) > FAN ? " is-far" : ""}${pMet ? " is-met" : ""}`}
               style={fanStyle(d - scroll) as React.CSSProperties}
               role="group"
               aria-roledescription="card"
-              aria-label={`${i + 1} of ${people.length}: ${p.name}`}
+              aria-label={`${i + 1} of ${people.length}: ${p.name}${pMet ? ", met" : ""}`}
               aria-hidden={!isCurrent}
               onClick={(e) => onCardClick(e, i)}
             >
@@ -238,11 +238,34 @@ export function PeopleCarousel({ people }: { people: SavedPerson[] }) {
                   {p.affiliation && <p className="pcard-aff">{p.affiliation}</p>}
                   <div className="pcard-foot">
                     <span className="pcard-tone">{plural(p.sessions.length, "session")}</span>
-                    {isCurrent && (
-                      <button ref={moreButton} type="button" className="pcard-flip" onClick={() => setFlipped(true)} aria-label={`More about ${p.name}`}>
-                        <FlipIcon /> More
-                      </button>
-                    )}
+                    <span className="pcard-actions">
+                      {isCurrent ? (
+                        <button
+                          type="button"
+                          className="pcard-flip pcard-met"
+                          aria-pressed={pMet}
+                          aria-label={`Met ${p.name}`}
+                          onClick={() => toggleMet(p, people)}
+                        >
+                          <span className="pcard-met-box">{pMet && <CheckIcon className="size-3" />}</span>
+                          Met
+                        </button>
+                      ) : (
+                        pMet && (
+                          <span className="pcard-flip pcard-met">
+                            <span className="pcard-met-box">
+                              <CheckIcon className="size-3" />
+                            </span>
+                            Met
+                          </span>
+                        )
+                      )}
+                      {isCurrent && (
+                        <button ref={moreButton} type="button" className="pcard-flip" onClick={() => setFlipped(true)} aria-label={`More about ${p.name}`}>
+                          <FlipIcon /> More
+                        </button>
+                      )}
+                    </span>
                   </div>
                 </div>
 
@@ -279,22 +302,6 @@ export function PeopleCarousel({ people }: { people: SavedPerson[] }) {
         })}
       </section>
 
-      <div className="pdeck-nav">
-        <button type="button" className="pdeck-prev" onClick={() => go(current - 1)} disabled={current === 0} aria-label="Previous person">
-          <ArrowIcon back />
-        </button>
-        <button type="button" className="pdeck-next" onClick={() => go(next ? current + 1 : 0)}>
-          {next ? (
-            <>
-              <span className="pdeck-next-k">Next</span>
-              <span className="pdeck-next-name">{next.name}</span>
-              <ArrowIcon />
-            </>
-          ) : (
-            "Start again"
-          )}
-        </button>
-      </div>
     </div>
   );
 }

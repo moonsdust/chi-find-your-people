@@ -225,14 +225,24 @@
   }
 }
 
-/* The map clips fanned cards that run past the edges */
+/* The map clips fanned cards that run past the edges. The deck is centred in the space between
+   the header's button row and the search bar, and cards get shorter when that space is short. */
 .map-people {
   position: absolute;
   left: 0;
   right: 0;
-  top: 50%;
-  translate: 0 -50%;
+  top: var(--start-top);
+  /* search bar: 16px from the bottom, 48px tall, then a gap */
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 16px + 48px + 16px);
   z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  container-type: size;
+}
+.map-people .pdeck {
+  /* 112px covers the progress bar, the met count and the room around the card */
+  --ch: clamp(260px, calc(100cqh - 112px), 440px);
 }
 /* The card builder scrolls between the switcher and the search bar */
 .map-card-builder {
@@ -293,25 +303,14 @@
 .is-compact .map-people {
   top: var(--content-top);
   bottom: calc(env(safe-area-inset-bottom, 0px) + 12px + var(--dock-h, 112px) + 12px);
-  translate: none;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  container-type: size;
 }
-.is-compact .pdeck {
+.is-compact .map-people .pdeck {
   --cw: min(272px, calc(100vw - 96px));
-  /* 104px covers the progress bar, the gaps around the card and the arrows */
-  --ch: clamp(200px, calc(100cqh - 104px), 440px);
+  /* 90px covers the progress bar, the met count and the gaps around the card */
+  --ch: clamp(200px, calc(100cqh - 90px), 440px);
 }
 .is-compact .pdeck-stage {
   height: calc(var(--ch) + 24px);
-}
-.is-compact .pdeck-nav button {
-  height: 44px;
-}
-.is-compact .pdeck-nav .pdeck-prev {
-  width: 44px;
 }
 .is-compact .pcard {
   top: 16px;

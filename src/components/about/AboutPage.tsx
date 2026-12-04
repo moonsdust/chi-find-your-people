@@ -100,7 +100,7 @@ export default function AboutPage({
                 width={1068}
                 height={676}
                 alt="A stack of four saved people cards, the front one showing a name, affiliation, topic, session count and a More button, with a progress bar above and a Next button below"
-                caption="Saved people are stacked as cards. Tap 'Next' or swipe to go through them, and tap 'More' to flip a card and see their sessions."
+                caption="Saved people are stacked as cards. Tap the next card or swipe to go through them, and tap 'More' to flip a card and see their sessions."
               />
             </li>
             <li>
