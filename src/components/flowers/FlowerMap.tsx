@@ -843,7 +843,7 @@ export default function FlowerMap({
           <ol>
             <li>Each flower is a research topic. Bigger flowers have more people presenting on that topic.</li>
             <li>Answer three questions to find people who have similar interests to yours.</li>
-            <li>Save the people you would like to meet, and make your card (similar to a business card) in "My card" to show them.</li>
+            <li>Save the people you would like to meet, and make your card (a hybrid of a business card and trading card) in "My card" to show them.</li>
           </ol>
           <div className="map-welcome-actions">
             {onOpenPeople && (
