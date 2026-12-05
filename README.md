@@ -2,7 +2,7 @@
 <img src = "src/assets/visualization_for_website.png">
 
 ## About 
-CHI Find Your People is a web app for attendees (first-time and returning) who want to connect with others who have similar research interests as them but are overwhelmed as to where to start. This web app not only recommends you people based on your answers from a quiz but also creates a personalized schedule for you to meet people. You can also keep your saved people as a collection of cards and keep track of people have met. Not only that, you can create your own trading card about yourself to show to people as well.   
+CHI Find Your People is a web app for CHI attendees who want to connect with others who have similar research interests as them but are overwhelmed as to where to start. This web app not only recommends you people based on your answers from a quiz but also creates a personalized schedule for you to meet people. You can also keep your saved people as a collection of cards and keep track of people have met. Not only that, you can create your own trading card about yourself to show to people as well.   
 
 ## How to run
 Clone the GitHub repo in to your command line: 
