@@ -1059,6 +1059,17 @@
 .map-list .map-list-status:empty {
   margin: 0;
 }
+/* A saved person with no topic on the map: a row like the buttons, but not clickable */
+.map-list-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  font-size: 15px;
+}
 .map-list-group {
   margin: 14px 0 4px;
   padding: 0 12px;

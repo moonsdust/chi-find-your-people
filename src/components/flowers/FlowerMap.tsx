@@ -903,7 +903,14 @@ export default function FlowerMap({
           topicPanelOpen={topicPanelOpen}
           matchedTips={matchedTips}
           headingRef={listHeadingRef}
+          people={mapView === "people" ? savedPeople : undefined}
           onOpenTopic={(i) => sceneRef.current?.openFlower(i)}
+          onOpenPerson={(topicIndex, tipIndex) => {
+            // Same order as picking a person in search (see selectOption)
+            sceneRef.current?.openFlower(topicIndex);
+            const person = topics[topicIndex]?.people[tipIndex];
+            if (person) onPersonSelect?.(person.id);
+          }}
           onShowAll={() => sceneRef.current?.showAll()}
         />
       )}

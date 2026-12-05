@@ -1,5 +1,6 @@
 // List view shows the map's topics as buttons that act like the flowers. A filter, a sort and
 // the count in the heading make 40 topics quick to scan with a keyboard or screen reader.
+// On the "My people" map, the saved people come first and their topics after.
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, Ref } from "react";
 import type { ID } from "../../types/programmeData";
@@ -61,7 +62,9 @@ export function MapList({
   topicPanelOpen,
   matchedTips,
   headingRef,
+  people,
   onOpenTopic,
+  onOpenPerson,
   onShowAll,
 }: {
   topics: TopicFlower[];
@@ -71,7 +74,11 @@ export function MapList({
   // Positions of matches among each topic's people
   matchedTips: number[][];
   headingRef: Ref<HTMLHeadingElement>;
+  // Saved people, listed before the topics ("My people" map)
+  people?: { id: ID; name: string; affiliation: string }[];
   onOpenTopic: (index: number) => void;
+  // Opens a person's main topic with them picked, as search does
+  onOpenPerson?: (topicIndex: number, tipIndex: number) => void;
   onShowAll: () => void;
 }) {
   const [query, setQuery] = useState("");
@@ -103,6 +110,28 @@ export function MapList({
   const q = query.trim();
   const topicIndex = useMemo(() => new FuzzyIndex(topics.map((t) => [{ text: t.label, weight: 3 }])), [topics]);
 
+  // Each person's main topic, the one with most of their sessions, or none
+  const mainTopic = useMemo(() => {
+    const best = new Map<ID, { topicIndex: number; tipIndex: number; sessions: number }>();
+    topics.forEach((t, topicIndex) =>
+      t.people.forEach((p, tipIndex) => {
+        const was = best.get(p.id);
+        if (!was || p.sessions.length > was.sessions) best.set(p.id, { topicIndex, tipIndex, sessions: p.sessions.length });
+      }),
+    );
+    return best;
+  }, [topics]);
+  const peopleIndex = useMemo(
+    () => new FuzzyIndex((people ?? []).map((p) => [{ text: p.name, weight: 3 }, { text: p.affiliation, weight: 1 }])),
+    [people],
+  );
+  const peopleOrder = useMemo(() => {
+    const list = people ?? [];
+    if (!q) return list;
+    const hits = peopleIndex.search(q, { typing: true });
+    return list.filter((_, i) => hits.has(i));
+  }, [people, q, peopleIndex]);
+
   const topicOrder = useMemo(() => {
     let list = topics.map((_, i) => i);
     if (q) {
@@ -122,9 +151,31 @@ export function MapList({
   const yours = grouped ? topicOrder.filter(hasMatches) : [];
   const rest = grouped ? topicOrder.filter((i) => !hasMatches(i)) : topicOrder;
 
-  const shownCount = topicOrder.length;
-  const totalCount = topics.length;
-  const what = "topics";
+  const shownCount = topicOrder.length + (people ? peopleOrder.length : 0);
+  const totalCount = topics.length + (people?.length ?? 0);
+  const what = people ? "people and topics" : "topics";
+
+  const personRow = (p: { id: ID; name: string; affiliation: string }) => {
+    const main = mainTopic.get(p.id);
+    const label = (
+      <>
+        <span className="map-list-name">{p.name}</span>
+        <span className="map-list-meta">{main ? topics[main.topicIndex].label : p.affiliation.split(",")[0]}</span>
+      </>
+    );
+    return (
+      <li key={`person-${p.id}`}>
+        {main && onOpenPerson ? (
+          <button type="button" onClick={() => onOpenPerson(main.topicIndex, main.tipIndex)}>
+            {label}
+            <span className="sr-only">, opens {topics[main.topicIndex].label}</span>
+          </button>
+        ) : (
+          <div className="map-list-item">{label}</div>
+        )}
+      </li>
+    );
+  };
 
   const topicRow = (i: number) => {
     const t = topics[i];
@@ -189,13 +240,15 @@ export function MapList({
   return (
     <nav ref={navRef} className="map-list" aria-labelledby="map-list-title">
       <h2 id="map-list-title" ref={headingRef} tabIndex={-1}>
-        All topics{" "}
-        <span className="map-list-count">({totalCount})</span>
+        {people ? "My people" : "All topics"}{" "}
+        <span className="map-list-count">({people ? people.length : topics.length})</span>
       </h2>
       <p>
         {topicPanelOpen && open
           ? `${open.label} is open in the panel, with everyone presenting on it.`
-          : "Longer bars have more people. Choose a topic to see who's presenting."}
+          : people
+            ? "Choose a person to see them in their main topic. Their topics are listed after them."
+            : "Longer bars have more people. Choose a topic to see who's presenting."}
       </p>
 
       <div className="map-list-tools">
@@ -206,7 +259,7 @@ export function MapList({
           id="map-list-filter"
           type="search"
           autoComplete="off"
-          placeholder="Filter topics…"
+          placeholder={people ? "Filter people and topics…" : "Filter topics…"}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
@@ -226,6 +279,9 @@ export function MapList({
       <p className="map-list-status" aria-live="polite">
         {q ? (shownCount === 0 ? `No ${what} match “${q}”.` : `Showing ${shownCount} of ${totalCount} ${what}.`) : ""}
       </p>
+
+      {people && peopleOrder.length > 0 && <ul>{peopleOrder.map(personRow)}</ul>}
+      {people && topicOrder.length > 0 && <h3 className="map-list-group">Their topics</h3>}
 
       {yours.length > 0 && (
         <>
