@@ -57,9 +57,9 @@ export default function AboutPage({
             About this website & help
           </h3>
           <p className="mt-3">
-            CHI Find Your People is a web app for YOU, a CHI Conference attendee who want to connect with others who have similar research interests as you but you are overwhelmed with where to start. 
+            CHI Find Your People is a web app for YOU, a CHI Conference attendee, who want to connect with others who have similar research interests as you but are overwhelmed with where to start. 
             <br></br><br></br>
-            Our app can recommend people that you could meet based on your research interests and build a schedule for you to meet people with similar interests as you. You can also find people and sessions to save and personalize your own card about yours to show off to others, 
+            Our app can recommend people that you could meet based on your research interests and build a schedule to meet people with similar interests as you. You can also find people and sessions to save, keep track of people you have met, and personalize your own card about yours to show off to others, 
           </p>
         </div>
 
